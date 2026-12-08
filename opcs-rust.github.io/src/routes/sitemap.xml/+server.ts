@@ -4,7 +4,7 @@ import { localeUrls } from '#lib/server/content.js';
 
 export const prerender = true;
 
-const ORIGIN = 'https://opcs.github.io';
+const ORIGIN = 'https://opcs-rust.github.io';
 
 const urlset = (paths: string[]): string =>
 	`<?xml version="1.0" encoding="UTF-8"?>

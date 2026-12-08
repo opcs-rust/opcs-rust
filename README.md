@@ -7,7 +7,7 @@ Procedures.
 |---|---|
 | [`opcs/`](opcs) | The `opcs` crate |
 | [`spec/`](spec) | Distillation of the National Clinical Coding Standards OPCS-4 (2025) |
-| [`opcs.github.io/`](opcs.github.io) | Website (SvelteKit + Lily Design System, GitHub Pages) |
+| [`opcs-rust.github.io/`](opcs-rust.github.io) | Website (SvelteKit + Lily Design System, GitHub Pages) |
 
 ## The `opcs` crate
 

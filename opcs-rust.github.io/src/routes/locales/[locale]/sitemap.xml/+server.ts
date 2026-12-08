@@ -8,7 +8,7 @@ export const trailingSlash = 'never';
 
 export const entries: EntryGenerator = () => LOCALES.map((locale) => ({ locale }));
 
-const ORIGIN = 'https://opcs.github.io';
+const ORIGIN = 'https://opcs-rust.github.io';
 
 const urlset = (paths: string[]): string =>
 	`<?xml version="1.0" encoding="UTF-8"?>

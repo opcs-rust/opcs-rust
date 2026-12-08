@@ -17,7 +17,7 @@ export default defineConfig({
 				precompress: false,
 				strict: true
 			}),
-			paths: { origin: 'https://opcs.github.io' }
+			paths: { origin: 'https://opcs-rust.github.io' }
 		})
 	]
 });

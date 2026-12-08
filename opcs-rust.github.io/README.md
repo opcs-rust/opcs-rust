@@ -1,4 +1,4 @@
-# opcs.github.io
+# opcs-rust.github.io
 
 Source for the GitHub Pages site of [`opcs`](https://github.com/opcs-rust/opcs-rust), a Rust crate for
 OPCS-4 (UK OPCS Classification of Interventions and Procedures).

@@ -58,7 +58,7 @@ texts, with the MIT and BSD-3-Clause copyright lines filled in; the root
 It covers everything in this repository that this project wrote: the Rust
 source in the workspace crates, the specifications in `spec/`, the
 documentation, and the build and CI configuration. The website in
-`opcs.github.io/` is licensed Apache-2.0 only (see its own `LICENSE`).
+`opcs-rust.github.io/` is licensed Apache-2.0 only (see its own `LICENSE`).
 
 ## Scope: what it does not cover
 

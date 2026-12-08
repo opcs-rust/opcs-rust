@@ -4,4 +4,4 @@
 
 - [Source](https://github.com/opcs-rust/opcs-rust)
 - [Spec](https://github.com/opcs-rust/opcs-rust/blob/main/spec/README.md)
-- [Chapters](https://opcs.github.io/chapters)
+- [Chapters](https://opcs-rust.github.io/chapters)

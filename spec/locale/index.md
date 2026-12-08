@@ -1,6 +1,6 @@
 # Locales
 
-How the website (`opcs.github.io/`) is translated, per
+How the website (`opcs-rust.github.io/`) is translated, per
 [spec/locales-for-global-sharing-with-svelte](../locales-for-global-sharing-with-svelte/index.md).
 
 ## Locales
@@ -21,12 +21,12 @@ How the website (`opcs.github.io/`) is translated, per
 
 ## Where things live
 
-- Content: `opcs.github.io/locales/<code>/index.md` (home) and
-  `opcs.github.io/locales/<code>/topics/<slug>/index.md` (topics), each with
+- Content: `opcs-rust.github.io/locales/<code>/index.md` (home) and
+  `opcs-rust.github.io/locales/<code>/topics/<slug>/index.md` (topics), each with
   a `README.md` symlink and a `.locale-peer-id`.
 - Peer ids: home `5ca140dc8ae55597bdadeeda3719c875`, chapters
   `90cf02e3371baa330281d36acffea9db` — byte-identical in every locale.
-- UI chrome: `opcs.github.io/src/lib/i18n.ts` (`LOCALE_LABELS`, `ui(locale)`).
+- UI chrome: `opcs-rust.github.io/src/lib/i18n.ts` (`LOCALE_LABELS`, `ui(locale)`).
 - Routes: `/locales/<code>/`, `/locales/<code>/<slug>/`, `/locales/<code>/sitemap.xml`;
   site-wide `/sitemap.xml`.
 

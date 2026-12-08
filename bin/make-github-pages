@@ -1,6 +1,6 @@
 #!/bin/sh
-# Push opcs.github.io/ to the `pages` remote via git subtree.
+# Push opcs-rust.github.io/ to the `pages` remote via git subtree.
 # Prefer `make publish` (dirty-tree guard, --force-with-lease).
 # Run from the workspace root.
 set -eu
-git subtree push --prefix=opcs.github.io pages main
+git subtree push --prefix=opcs-rust.github.io pages main

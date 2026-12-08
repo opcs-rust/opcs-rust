@@ -1,14 +1,14 @@
 # Publishing the website.
 #
-# opcs.github.io/ is a git subtree. `git subtree split` replays that
+# opcs-rust.github.io/ is a git subtree. `git subtree split` replays that
 # directory's history as a standalone commit whose root is the site itself;
 # pushing it to the pages repo fires that repo's deploy workflow.
 #
 # Requires a `pages` remote pointing at the pages repo, e.g.
-#   git remote add pages git@github.com:opcs/opcs.github.io.git
+#   git remote add pages git@github.com:opcs-rust/opcs-rust.github.io.git
 
 PAGES_REMOTE := pages
-PAGES_PREFIX := opcs.github.io
+PAGES_PREFIX := opcs-rust.github.io
 
 .PHONY: publish github-pages
 

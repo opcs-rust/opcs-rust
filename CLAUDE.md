@@ -11,9 +11,9 @@ Index of Standards, and a release-file loader. Plus the website.
 - Test: `cargo test`
 - Lint (must stay clean): `cargo clippy --all-targets -- -D warnings`
 - Format: `cargo fmt`
-- Website: `cd opcs.github.io && pnpm install && pnpm run dev`
+- Website: `cd opcs-rust.github.io && pnpm install && pnpm run dev`
 - Publish the website: `make publish` (git subtree split of
-  `opcs.github.io/` pushed to the `pages` remote).
+  `opcs-rust.github.io/` pushed to the `pages` remote).
 
 ## Layout
 
@@ -24,9 +24,9 @@ Every crate is a top-level directory.
   `standards.rs` + `standards_data.rs` (spec/04), `classification.rs`
   (spec/05).
 - `spec/` — distillation of the NCCS OPCS-4 (2025). Normative here.
-- `opcs.github.io/` — SvelteKit 3 + Svelte 5 + Lily Design System site,
+- `opcs-rust.github.io/` — SvelteKit 3 + Svelte 5 + Lily Design System site,
   static via adapter-static, deployed to GitHub Pages. Translated into 11
-  locales: content in `opcs.github.io/locales/<code>/`, chrome in
+  locales: content in `opcs-rust.github.io/locales/<code>/`, chrome in
   `src/lib/i18n.ts`; see `spec/locale/index.md`. A content change in one
   locale must be made in every locale (same `.locale-peer-id`).
 

@@ -91,7 +91,7 @@
 			© {year}
 			<a href="https://github.com/opcs-rust/opcs-rust">opcs-rust</a>
 			· {t.license}
-			<a href="https://github.com/opcs-rust/opcs-rust/blob/main/opcs.github.io/LICENSE">Apache-2.0</a>
+			<a href="https://github.com/opcs-rust/opcs-rust/blob/main/opcs-rust.github.io/LICENSE">Apache-2.0</a>
 			· {t.builtWith}
 			<a href="https://svelte.dev">SvelteKit</a>,
 			<a href="https://lilydesignsystem.github.io/">Lily Design System</a>
