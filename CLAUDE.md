@@ -37,6 +37,9 @@ Every crate is a top-level directory.
   `src/lib/i18n.ts`; see `spec/locale/index.md`. A content change in one
   locale must be made in every locale (same `.locale-peer-id`).
 
+Pending work lives in `tasks.md`; check items off in the same change that
+completes them.
+
 ## Rules that matter here
 
 1. **Spec-driven:** behaviour changes start in `spec/*.md`; code cites the
