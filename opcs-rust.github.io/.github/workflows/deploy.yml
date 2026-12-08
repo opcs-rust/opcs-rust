@@ -27,6 +27,9 @@ jobs:
         uses: actions/checkout@v7
         with:
           repository: opcs-rust/opcs-rust
+          # Repo variable MONOREPO_REF picks the monorepo branch the crates table
+          # is generated from; unset means main.
+          ref: ${{ vars.MONOREPO_REF || 'main' }}
           path: .monorepo
           persist-credentials: false
 

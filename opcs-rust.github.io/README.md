@@ -4,9 +4,11 @@ Source for the GitHub Pages site of [`opcs`](https://github.com/opcs-rust/opcs-r
 OPCS-4 (UK OPCS Classification of Interventions and Procedures).
 
 > [!NOTE]
-> This directory lives in the `opcs-rust` monorepo and is published to the
-> pages repo with `git subtree` via `make publish` from the monorepo root.
-> Never commit to the pages repo directly.
+> This directory lives in the `opcs-rust/opcs-rust` monorepo. `make publish`
+> (from the monorepo root) exports it with `git subtree` to the sibling
+> read-only repo `../opcs-rust.github.io` and pushes that to
+> `opcs-rust/opcs-rust.github.io` — see `spec/monorepo-github-pages`.
+> Never commit to the export repo directly.
 
 Built with:
 

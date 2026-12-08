@@ -1,6 +1,9 @@
 #!/bin/sh
-# Push opcs-rust.github.io/ to the `pages` remote via git subtree.
-# Prefer `make publish` (dirty-tree guard, --force-with-lease).
-# Run from the workspace root.
+# Publish opcs-rust.github.io/ via git subtree to the sibling read-only
+# export repo ../opcs-rust.github.io, then push it, per
+# spec/monorepo-github-pages/index.md. Run from the workspace root.
 set -eu
-git subtree push --prefix=opcs-rust.github.io pages main
+rev="$(git subtree split -q --prefix=opcs-rust.github.io)"
+git -C ../opcs-rust.github.io fetch -q "$(pwd)" "$rev"
+git -C ../opcs-rust.github.io merge -q --ff-only FETCH_HEAD
+git -C ../opcs-rust.github.io push origin main
