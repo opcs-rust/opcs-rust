@@ -11,6 +11,10 @@ Index of Standards, and a release-file loader. Plus the website.
 - Test: `cargo test`
 - Lint (must stay clean): `cargo clippy --all-targets -- -D warnings`
 - Format: `cargo fmt`
+- Integration tests: one binary, `opcs/tests/main.rs`; add a suite as
+  `opcs/tests/<name>/mod.rs`. `spec_citations` checks every
+  `spec/NN rule M` citation resolves — renumbering a rule means updating
+  its citations in the same change.
 - Website: `cd opcs-rust.github.io && pnpm install && pnpm run dev`
 - Publish the website: `make publish` (git subtree split of
   `opcs-rust.github.io/` pushed to the `pages` remote).
