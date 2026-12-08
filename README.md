@@ -6,6 +6,7 @@ Procedures.
 | Path | What |
 |---|---|
 | [`opcs/`](opcs) | The `opcs` crate |
+| [`opcs-cli/`](opcs-cli) | The `opcs` command-line tool |
 | [`spec/`](spec) | Distillation of the National Clinical Coding Standards OPCS-4 (2025) |
 | [`opcs-rust.github.io/`](opcs-rust.github.io) | Website (SvelteKit + Lily Design System, GitHub Pages) |
 

@@ -1,0 +1,22 @@
+[package]
+name = "opcs-cli"
+description = "Command-line tool for OPCS-4: parse and check procedure codes, list chapters and standards, and query your own release file."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+keywords.workspace = true
+categories.workspace = true
+authors.workspace = true
+readme = "README.md"
+
+[[bin]]
+name = "opcs"
+path = "src/main.rs"
+
+[lints]
+workspace = true
+
+[dependencies]
+opcs = { workspace = true }

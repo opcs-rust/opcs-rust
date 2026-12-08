@@ -3,7 +3,7 @@ import generated from './generated/crates.json';
 export type Crate = { name: string; path: string; purpose: string };
 
 // Crates in display order; any crate not named here still appears, at the end.
-const ORDER = ['opcs'];
+const ORDER = ['opcs', 'opcs-cli'];
 
 const rank = (name: string) => {
 	const i = ORDER.indexOf(name);

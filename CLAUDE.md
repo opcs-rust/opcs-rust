@@ -27,6 +27,9 @@ Every crate is a top-level directory.
   `sequence.rs` + `status.rs` + `laterality.rs` (spec/03),
   `standards.rs` + `standards_data.rs` (spec/04), `classification.rs`
   (spec/05).
+- `opcs-cli/` — the `opcs` binary (spec/06): `parse`, `check`, `chapters`,
+  `standard`, `title`/`search` against a release file. Run with
+  `cargo run -p opcs-cli -- <command> [args...]`.
 - `spec/` — distillation of the NCCS OPCS-4 (2025). Normative here.
 - `opcs-rust.github.io/` — SvelteKit 3 + Svelte 5 + Lily Design System site,
   static via adapter-static, deployed to GitHub Pages. Translated into 11

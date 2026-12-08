@@ -5,4 +5,5 @@
     reason = "test helpers read the repo checkout; failing loudly is the point"
 )]
 
+mod no_panic;
 mod spec_citations;

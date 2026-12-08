@@ -1,0 +1,22 @@
+# 06 — Command-line interface
+
+The `opcs` binary (crate `opcs-cli`) exposes the library on the command
+line. Output is plain text, one record per line, deterministic.
+
+1. `opcs parse <CODE>...` prints, per code: canonical form, category,
+   chapter letter and title (or `unknown chapter`), and `other specified`
+   / `unspecified` for `.8` / `.9`. Any unparsable code is an error.
+2. `opcs check <CODE>...` runs `check_sequence` (spec/03) on the codes in
+   order and prints each finding's `Display` line. Exit status is 1 when
+   any finding is an error, else 0 (warnings alone exit 0).
+3. `opcs chapters` prints the 24 chapters: letter, title, and published
+   ranges (spec/02), tab-separated.
+4. `opcs standard <ID>` prints a standard's id, title, and page (spec/04);
+   an unknown id is an error.
+5. `opcs title --release <FILE> <CODE>...` and
+   `opcs search --release <FILE> <WORDS>...` load a release file (spec/05)
+   and print `CODE<TAB>TITLE` lines; a code absent from the release prints
+   `CODE<TAB>(not in release)` and makes the exit status 1.
+6. Usage errors, parse errors, unreadable files, and unknown ids print a
+   message to stderr and exit 2. `opcs --help` (or no arguments) prints
+   usage to stdout and exits 0.

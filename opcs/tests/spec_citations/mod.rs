@@ -13,7 +13,11 @@ fn repo_root() -> PathBuf {
 /// Files that may carry citations: crate sources, the crate README, and spec/.
 fn cited_files(root: &Path) -> Vec<PathBuf> {
     let mut out = vec![root.join("opcs/README.md"), root.join("README.md")];
-    let mut stack = vec![root.join("opcs/src"), root.join("spec")];
+    let mut stack = vec![
+        root.join("opcs/src"),
+        root.join("opcs-cli/src"),
+        root.join("spec"),
+    ];
     while let Some(dir) = stack.pop() {
         for entry in fs::read_dir(&dir).unwrap() {
             let path = entry.unwrap().path();
