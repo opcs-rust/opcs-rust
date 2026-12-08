@@ -1,0 +1,7 @@
+/target
+Cargo.lock
+*.zip
+
+# OPCS-4 release content (TRUD downloads) is licensed material — never commit it.
+/data/
+OPCS4*.txt

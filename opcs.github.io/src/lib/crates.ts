@@ -1,0 +1,15 @@
+import generated from './generated/crates.json';
+
+export type Crate = { name: string; path: string; purpose: string };
+
+// Crates in display order; any crate not named here still appears, at the end.
+const ORDER = ['opcs'];
+
+const rank = (name: string) => {
+	const i = ORDER.indexOf(name);
+	return i === -1 ? ORDER.length : i;
+};
+
+export const crates: Crate[] = [...(generated as Crate[])].sort(
+	(a, b) => rank(a.name) - rank(b.name) || a.name.localeCompare(b.name)
+);

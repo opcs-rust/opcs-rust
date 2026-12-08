@@ -1,0 +1,7 @@
+# opcs
+
+> Rust crate for OPCS-4, the UK OPCS Classification of Interventions and Procedures: code parsing, chapters and overflow categories, sequencing checks from the National Clinical Coding Standards OPCS-4 (2025), and a release-file loader. Zero external dependencies. Ships no classification content.
+
+- [Source](https://github.com/opcs-rust/opcs-rust)
+- [Spec](https://github.com/opcs-rust/opcs-rust/blob/main/spec/README.md)
+- [Chapters](https://opcs.github.io/chapters)

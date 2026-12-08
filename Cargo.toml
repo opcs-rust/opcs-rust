@@ -1,0 +1,60 @@
+[workspace]
+resolver = "2"
+members = [
+    "opcs",
+]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2021"
+rust-version = "1.98"
+license = "MIT OR Apache-2.0 OR BSD-3-Clause OR GPL-2.0-only OR GPL-3.0-only OR OGL-UK-3.0 OR CC-BY-SA-4.0"
+repository = "https://github.com/opcs-rust/opcs-rust"
+keywords = ["opcs", "opcs-4", "nhs", "healthcare", "clinical-coding"]
+categories = ["science", "parser-implementations"]
+authors = ["Joel Parker Henderson <joel@joelparkerhenderson.com>"]
+
+[workspace.lints.rust]
+unexpected_cfgs = { level = "warn", check-cfg = ['cfg(coverage_nightly)'] }
+
+# RCA-ENF-1: checked-arithmetic, conversion, float, panic, placeholder, and lint-exception guards.
+[workspace.lints.clippy]
+arithmetic_side_effects = "deny"
+integer_division = "deny"
+modulo_arithmetic = "deny"
+as_conversions = "deny"
+cast_lossless = "deny"
+cast_possible_truncation = "deny"
+cast_possible_wrap = "deny"
+cast_precision_loss = "deny"
+cast_sign_loss = "deny"
+checked_conversions = "deny"
+float_arithmetic = "deny"
+float_cmp = "deny"
+lossy_float_literal = "deny"
+unwrap_used = "deny"
+expect_used = "deny"
+panic = "deny"
+unreachable = "deny"
+todo = "deny"
+unimplemented = "deny"
+allow_attributes = "deny"
+allow_attributes_without_reason = "deny"
+
+[profile.dev]
+debug = "line-tables-only"
+split-debuginfo = "unpacked"
+
+[profile.dev.package."*"]
+debug = false
+
+# cargo-mutants builds every mutant once in a throwaway copy of the tree: no debug information and no
+# incremental state make each build quicker and smaller (`--profile mutants`).
+[profile.mutants]
+inherits = "test"
+debug = "none"
+incremental = false
+
+# RCA-ENF-4: overflow checks are a backstop in release builds.
+[profile.release]
+overflow-checks = true

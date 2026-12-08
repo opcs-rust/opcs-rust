@@ -1,0 +1,187 @@
+<script lang="ts">
+	import {
+		Hero,
+		HeroHeadline,
+		ActionLink,
+		Card,
+		Tag,
+		TagGroup,
+		Alert,
+		DataTable,
+		DataTableHead,
+		DataTableBody,
+		DataTableRow,
+		DataTableTH,
+		DataTableTD
+	} from '@lilydesignsystem/svelte-headless';
+	import { page } from '$app/state';
+	import { crates } from '#lib/crates.js';
+
+	const gh = 'https://github.com/opcs-rust/opcs-rust';
+
+	const quickStart = `use opcs::{check_sequence_str, Chapter, Code, Rule};
+
+// Parse and place a code; O29 is an overflow category of Chapter W.
+let code: Code = "O29.1".parse()?;
+assert_eq!(code.chapter(), Some(Chapter::W));
+
+// Check an episode's codes against the NCCS sequencing rules.
+let findings = check_sequence_str(&["Z94.2", "M10.4"]).map_err(|(_, e)| e)?;
+assert_eq!(findings[0].rule, Rule::SubsidiaryInPrimaryPosition); // PRule 7
+println!("{}", findings[0]);
+// error: Z94.2 (position 0): Chapter Y and Z codes must only be coded
+// in a secondary position [PRule7]`;
+
+	const rules = [
+		['PRule 7', 'Chapter Y and Z codes only ever in a secondary position'],
+		['PGCS14', 'A Chapter Y code precedes the Chapter Z codes of the same procedure'],
+		['PRule 6', 'Retired codes and categories must not be used'],
+		['Appendix 1', 'Paused mesh procedures are flagged for confirmation'],
+		['PCSZ2', 'No Z94 laterality in addition to Chapter K (Heart) procedures']
+	];
+</script>
+
+<svelte:head>
+	<title>{page.data.title}</title>
+	<meta
+		name="description"
+		content="A Rust crate for OPCS-4, the UK classification of interventions and procedures: code parsing, chapters and overflow categories, NCCS sequencing checks, and a release-file loader — zero external dependencies."
+	/>
+</svelte:head>
+
+<main id="content">
+	<Hero>
+		<div class="container">
+			<HeroHeadline label="opcs">
+				{#snippet media()}
+					<TagGroup label="Project tags">
+						<Tag label="Language">Rust</Tag>
+						<Tag label="Domain">NHS clinical coding</Tag>
+						<Tag label="Dependencies">Zero</Tag>
+					</TagGroup>
+				{/snippet}
+				<h1>OPCS-4 for Rust</h1>
+				<p>
+					OPCS-4, the OPCS Classification of Interventions and Procedures, is the UK clinical
+					coding standard used across the NHS to record operations, procedures, and interventions
+					for hospital reporting, service planning, and funding. The <code>opcs</code> crate parses
+					and validates OPCS-4 codes, places them in their chapters, and checks coded sequences
+					against the National Clinical Coding Standards.
+				</p>
+				<div class="cta-row">
+					<ActionLink href={gh}>View on GitHub</ActionLink>
+					<ActionLink class="secondary" href="/chapters">Browse the chapters</ActionLink>
+				</div>
+			</HeroHeadline>
+		</div>
+	</Hero>
+
+	<section aria-labelledby="content-note-heading">
+		<div class="container">
+			<h2 id="content-note-heading" class="visually-hidden">Content note</h2>
+			<Alert type="info" heading="Code only">
+				<p>
+					This project ships <strong>no OPCS-4 classification content</strong>. The Tabular List
+					and code titles are published by NHS England; download a release from TRUD under its
+					own terms and load it with <code>Classification::from_reader</code>.
+				</p>
+			</Alert>
+		</div>
+	</section>
+
+	<section aria-labelledby="features-heading">
+		<div class="container">
+			<h2 id="features-heading">Features</h2>
+			<div class="card-grid">
+				<Card heading="Codes" headingLevel={3}>
+					<p>
+						Parse <code>H22.9</code>, <code>H229</code>, and categories like <code>H22</code>, with typed
+						errors. Read <code>.8</code> (other specified) and <code>.9</code> (unspecified).
+					</p>
+				</Card>
+				<Card heading="Chapters" headingLevel={3} href="/chapters">
+					<p>
+						All 24 chapters, their published ranges, and which chapter owns each overflow
+						<code>O</code> category.
+					</p>
+				</Card>
+				<Card heading="Standards" headingLevel={3}>
+					<p>All 203 identifiers in the NCCS OPCS-4 (2025) Index of Standards, for citation.</p>
+				</Card>
+			</div>
+
+			<h3>Sequencing checks</h3>
+			<div class="table-scroll">
+				<DataTable label="Rules checked by check_sequence">
+					<DataTableHead>
+						<DataTableRow>
+							<DataTableTH scope="col">Standard</DataTableTH>
+							<DataTableTH scope="col">Check</DataTableTH>
+						</DataTableRow>
+					</DataTableHead>
+					<DataTableBody>
+						{#each rules as [id, text] (id)}
+							<DataTableRow>
+								<DataTableTD><code>{id}</code></DataTableTD>
+								<DataTableTD>{text}</DataTableTD>
+							</DataTableRow>
+						{/each}
+					</DataTableBody>
+				</DataTable>
+			</div>
+		</div>
+	</section>
+
+	<section aria-labelledby="quick-start-heading">
+		<div class="container">
+			<h2 id="quick-start-heading">Quick start</h2>
+			<pre><code>cargo add opcs</code></pre>
+			<pre><code>{quickStart}</code></pre>
+		</div>
+	</section>
+
+	<section aria-labelledby="crates-heading">
+		<div class="container">
+			<h2 id="crates-heading">Workspace</h2>
+			<div class="table-scroll">
+				<DataTable label="Crates in the opcs-rust workspace">
+					<DataTableHead>
+						<DataTableRow>
+							<DataTableTH scope="col">Crate</DataTableTH>
+							<DataTableTH scope="col">Purpose</DataTableTH>
+						</DataTableRow>
+					</DataTableHead>
+					<DataTableBody>
+						{#each crates as crate (crate.name)}
+							<DataTableRow>
+								<DataTableTD>
+									<a href={`${gh}/tree/main/${crate.path}`}><code>{crate.name}</code></a>
+								</DataTableTD>
+								<DataTableTD>{crate.purpose}</DataTableTD>
+							</DataTableRow>
+						{/each}
+					</DataTableBody>
+				</DataTable>
+			</div>
+			<div class="card-grid">
+				<Card heading="Read the spec" headingLevel={3} href={`${gh}/blob/main/spec/README.md`}>
+					<p>The project's distillation of the National Clinical Coding Standards OPCS-4 (2025).</p>
+				</Card>
+				<Card heading="Source standard" headingLevel={3} href="https://classbrowser.nhs.uk/ref_books/OPCS-4.10_NCCS-2025.pdf">
+					<p>National Clinical Coding Standards OPCS-4 (2025), NHS England (PDF).</p>
+				</Card>
+			</div>
+		</div>
+	</section>
+</main>
+
+<style>
+	.visually-hidden {
+		position: absolute;
+		width: 1px;
+		height: 1px;
+		overflow: hidden;
+		clip: rect(0 0 0 0);
+		white-space: nowrap;
+	}
+</style>

@@ -1,0 +1,17 @@
+[package]
+name = "opcs"
+description = "OPCS-4 (OPCS Classification of Interventions and Procedures): code parsing, chapters, overflow categories, sequencing rules from the National Clinical Coding Standards, and a release-file loader. Independent work; ships no classification content."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+keywords.workspace = true
+categories.workspace = true
+authors.workspace = true
+readme = "README.md"
+
+[lints]
+workspace = true
+
+[dependencies]

@@ -1,0 +1,235 @@
+//! An OPCS-4 Tabular List loaded from a release file, per
+//! spec/05-release-file.md.
+//!
+//! This crate ships no classification content. Load the codes-and-titles
+//! file from your own OPCS-4 release (NHS England TRUD) with
+//! [`Classification::from_reader`].
+
+use std::collections::BTreeMap;
+use std::fmt;
+use std::io::BufRead;
+
+use crate::code::{Category, Code, ParseError};
+
+/// Why a release file could not be loaded.
+#[derive(Debug)]
+#[non_exhaustive]
+pub enum LoadError {
+    /// Reading the input failed.
+    Io(std::io::Error),
+    /// A line has no tab between the code and the title (spec/05 rule 1).
+    MissingTab {
+        /// One-based line number.
+        line: usize,
+    },
+    /// A line's code column is neither a category nor a code (spec/05 rule 2).
+    BadCode {
+        /// One-based line number.
+        line: usize,
+        /// Why the code column did not parse.
+        error: ParseError,
+    },
+    /// A line's title column is empty (spec/05 rule 1).
+    EmptyTitle {
+        /// One-based line number.
+        line: usize,
+    },
+    /// The same category or code appears on two lines (spec/05 rule 3).
+    Duplicate {
+        /// One-based line number of the second occurrence.
+        line: usize,
+        /// The repeated code or category, canonical form.
+        code: String,
+    },
+}
+
+impl fmt::Display for LoadError {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self {
+            Self::Io(e) => write!(f, "read failed: {e}"),
+            Self::MissingTab { line } => write!(f, "line {line}: no tab between code and title"),
+            Self::BadCode { line, error } => write!(f, "line {line}: {error}"),
+            Self::EmptyTitle { line } => write!(f, "line {line}: empty title"),
+            Self::Duplicate { line, code } => write!(f, "line {line}: duplicate {code}"),
+        }
+    }
+}
+
+impl std::error::Error for LoadError {
+    fn source(&self) -> Option<&(dyn std::error::Error + 'static)> {
+        match self {
+            Self::Io(e) => Some(e),
+            Self::BadCode { error, .. } => Some(error),
+            _ => None,
+        }
+    }
+}
+
+impl From<std::io::Error> for LoadError {
+    fn from(e: std::io::Error) -> Self {
+        Self::Io(e)
+    }
+}
+
+/// The categories and codes of one OPCS-4 release, with their titles.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct Classification {
+    categories: BTreeMap<Category, String>,
+    codes: BTreeMap<Code, String>,
+}
+
+impl Classification {
+    /// Load tab-separated `CODE<TAB>TITLE` lines (spec/05). A code column of
+    /// three characters is a category heading; four (`A011`) or five
+    /// (`A01.1`) is a code. Blank lines and a leading UTF-8 byte order mark
+    /// are skipped; trailing `\r` is removed. Columns after the title are
+    /// ignored.
+    ///
+    /// # Errors
+    ///
+    /// Returns [`LoadError`] for the first bad line, with its line number.
+    pub fn from_reader<R: BufRead>(reader: R) -> Result<Self, LoadError> {
+        let mut out = Self::default();
+        for (line_no, line) in (1_usize..).zip(reader.lines()) {
+            let raw = line?;
+            let text = raw
+                .strip_prefix('\u{feff}')
+                .unwrap_or(&raw)
+                .trim_end_matches('\r');
+            if text.trim().is_empty() {
+                continue;
+            }
+            let mut cols = text.split('\t');
+            let key = cols.next().unwrap_or("").trim();
+            let title = cols
+                .next()
+                .ok_or(LoadError::MissingTab { line: line_no })?
+                .trim();
+            if title.is_empty() {
+                return Err(LoadError::EmptyTitle { line: line_no });
+            }
+            out.insert(key, title, line_no)?;
+        }
+        Ok(out)
+    }
+
+    fn insert(&mut self, key: &str, title: &str, line: usize) -> Result<(), LoadError> {
+        let dup = |code: String| LoadError::Duplicate { line, code };
+        if key.chars().count() == 3 {
+            let c = Category::parse(key).map_err(|error| LoadError::BadCode { line, error })?;
+            if self.categories.insert(c, title.to_owned()).is_some() {
+                return Err(dup(c.to_string()));
+            }
+        } else {
+            let c = Code::parse(key).map_err(|error| LoadError::BadCode { line, error })?;
+            if self.codes.insert(c, title.to_owned()).is_some() {
+                return Err(dup(c.to_string()));
+            }
+        }
+        Ok(())
+    }
+
+    /// Number of four-character codes.
+    #[must_use]
+    pub fn len(&self) -> usize {
+        self.codes.len()
+    }
+
+    /// True when no codes were loaded.
+    #[must_use]
+    pub fn is_empty(&self) -> bool {
+        self.codes.is_empty()
+    }
+
+    /// True when the release contains this code.
+    #[must_use]
+    pub fn contains(&self, code: Code) -> bool {
+        self.codes.contains_key(&code)
+    }
+
+    /// The title of a code.
+    #[must_use]
+    pub fn title(&self, code: Code) -> Option<&str> {
+        self.codes.get(&code).map(String::as_str)
+    }
+
+    /// The title of a category heading.
+    #[must_use]
+    pub fn category_title(&self, category: Category) -> Option<&str> {
+        self.categories.get(&category).map(String::as_str)
+    }
+
+    /// Every code with its title, in Tabular List order.
+    pub fn codes(&self) -> impl Iterator<Item = (Code, &str)> {
+        self.codes.iter().map(|(c, t)| (*c, t.as_str()))
+    }
+
+    /// Every category heading with its title, in Tabular List order.
+    pub fn categories(&self) -> impl Iterator<Item = (Category, &str)> {
+        self.categories.iter().map(|(c, t)| (*c, t.as_str()))
+    }
+
+    /// The codes in one category, in order.
+    pub fn codes_in(&self, category: Category) -> impl Iterator<Item = (Code, &str)> {
+        self.codes().filter(move |(c, _)| c.category() == category)
+    }
+
+    /// Codes whose title contains every whitespace-separated word of `query`,
+    /// ignoring case, in Tabular List order. An empty query matches nothing.
+    #[must_use]
+    pub fn search(&self, query: &str) -> Vec<(Code, &str)> {
+        let words: Vec<String> = query.split_whitespace().map(str::to_lowercase).collect();
+        if words.is_empty() {
+            return Vec::new();
+        }
+        self.codes()
+            .filter(|(_, t)| {
+                let t = t.to_lowercase();
+                words.iter().all(|w| t.contains(w.as_str()))
+            })
+            .collect()
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    // Hand-written rows (spec/05 rule 4): not a release extract.
+    const SAMPLE: &str = "\u{feff}C47\tClosure of cornea\r\nC47.8\tOther specified closure of cornea\r\nC479\tUnspecified closure of cornea\r\n\nZ94.2\tRight sided operation\textra\n";
+
+    #[test]
+    fn loads_and_queries() {
+        let c = Classification::from_reader(SAMPLE.as_bytes()).unwrap();
+        assert_eq!(c.len(), 3);
+        assert!(!c.is_empty());
+        let cat = Category::parse("C47").unwrap();
+        assert_eq!(c.category_title(cat), Some("Closure of cornea"));
+        assert_eq!(
+            c.title(Code::parse("C47.9").unwrap()),
+            Some("Unspecified closure of cornea")
+        );
+        assert_eq!(c.codes_in(cat).count(), 2);
+        assert_eq!(c.categories().count(), 1);
+        assert!(c.contains(Code::parse("Z94.2").unwrap()));
+        let hits = c.search("CLOSURE unspecified");
+        assert_eq!(hits.len(), 1);
+        assert_eq!(hits[0].0.as_str(), "C47.9");
+        assert!(c.search("   ").is_empty());
+    }
+
+    #[test]
+    fn errors_name_the_line() {
+        let e = |s: &str| {
+            Classification::from_reader(s.as_bytes())
+                .unwrap_err()
+                .to_string()
+        };
+        assert_eq!(e("A01.1 no tab"), "line 1: no tab between code and title");
+        assert_eq!(e("\nA01.1\t "), "line 2: empty title");
+        assert!(e("I01.1\tx").starts_with("line 1: "));
+        assert!(e("A01\tx\nA01\ty").contains("duplicate A01"));
+        assert!(e("A011\tx\nA01.1\ty").contains("duplicate A01.1"));
+        assert!(e("A1\tx").contains("wrong length"));
+    }
+}
