@@ -1,0 +1,47 @@
+# Locales
+
+How the website (`opcs.github.io/`) is translated, per
+[spec/locales-for-global-sharing-with-svelte](../locales-for-global-sharing-with-svelte/index.md).
+
+## Locales
+
+| Code | Label | Chapters slug | Notes |
+|---|---|---|---|
+| `en-us` | English (United States) | `chapters` | Source text; American spelling. Canonical: also served at `/` and `/chapters`. |
+| `en-001` | English (World) | `chapters` | Copy of en-us, adjusted to en-gb. |
+| `en-gb` | English (United Kingdom) | `chapters` | British spelling (UI: "Colour theme"). |
+| `zh-cn` | 普通话（中国） | `章节` | Simplified Chinese. |
+| `zh-001` | 普通话（世界） | `章节` | Copy of zh-cn. |
+| `hi-in` | हिन्दी (भारत) | `अध्याय` | |
+| `hi-001` | हिन्दी (विश्व) | `अध्याय` | Copy of hi-in. |
+| `cy-gb` | Cymraeg (Y Deyrnas Unedig) | `penodau` | NHS → GIG in running text; "NHS England" kept as a proper noun. |
+| `cy-001` | Cymraeg (Y Byd) | `penodau` | Copy of cy-gb. |
+| `ar-eg` | العربية (مصر) | `الفصول` | Modern Standard Arabic; `dir="rtl"`. |
+| `ar-001` | العربية (العالم) | `الفصول` | Copy of ar-eg. |
+
+## Where things live
+
+- Content: `opcs.github.io/locales/<code>/index.md` (home) and
+  `opcs.github.io/locales/<code>/topics/<slug>/index.md` (topics), each with
+  a `README.md` symlink and a `.locale-peer-id`.
+- Peer ids: home `5ca140dc8ae55597bdadeeda3719c875`, chapters
+  `90cf02e3371baa330281d36acffea9db` — byte-identical in every locale.
+- UI chrome: `opcs.github.io/src/lib/i18n.ts` (`LOCALE_LABELS`, `ui(locale)`).
+- Routes: `/locales/<code>/`, `/locales/<code>/<slug>/`, `/locales/<code>/sitemap.xml`;
+  site-wide `/sitemap.xml`.
+
+## Kept untranslated
+
+Proper nouns and identifiers: OPCS-4, NHS England, TRUD, Rust, crate and
+API names (`opcs`, `Classification::from_reader`), standard ids
+(`PRule 7`, `PGCS14`, `PCSZ2`, `Appendix 1`), and code text in code
+blocks (comments are translated).
+
+## Adding a locale
+
+1. Add the code to `LOCALES`, a label to `LOCALE_LABELS`, and a `Ui` in
+   `src/lib/i18n.ts`.
+2. Create `locales/<code>/` with `index.md`, `README.md` → `index.md`, and
+   the shared home `.locale-peer-id`; the same under `topics/<native slug>/`
+   with the chapters peer id.
+3. `pnpm run check && pnpm run build`, then check links and the hero.

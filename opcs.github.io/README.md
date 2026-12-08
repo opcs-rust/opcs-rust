@@ -17,6 +17,10 @@ Built with:
 - A custom theme in [`src/lib/theme.css`](src/lib/theme.css), with the
   theme picker's stylesheets in [`static/themes/`](static/themes)
 
+Translated into 11 locales under `/locales/<code>/` — see
+`spec/locale/index.md` in the monorepo. Content is in `locales/`, UI chrome
+in `src/lib/i18n.ts`.
+
 The crates table is generated from the workspace's `Cargo.toml` files by
 `scripts/gen-crates.js`; the chapters table in `src/lib/chapters.ts`
 mirrors `spec/02-chapters.md`.

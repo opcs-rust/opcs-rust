@@ -25,7 +25,10 @@ Every crate is a top-level directory.
   (spec/05).
 - `spec/` — distillation of the NCCS OPCS-4 (2025). Normative here.
 - `opcs.github.io/` — SvelteKit 3 + Svelte 5 + Lily Design System site,
-  static via adapter-static, deployed to GitHub Pages.
+  static via adapter-static, deployed to GitHub Pages. Translated into 11
+  locales: content in `opcs.github.io/locales/<code>/`, chrome in
+  `src/lib/i18n.ts`; see `spec/locale/index.md`. A content change in one
+  locale must be made in every locale (same `.locale-peer-id`).
 
 ## Rules that matter here
 

@@ -17,5 +17,7 @@ first.
 | [03-sequencing.md](03-sequencing.md) | Sequencing and usage checks (PRule 6, PRule 7, PGCS14, PCSZ2, Appendix 1) |
 | [04-standards.md](04-standards.md) | The Index of Standards table |
 | [05-release-file.md](05-release-file.md) | Loading a codes-and-titles release file |
+| [locale/index.md](locale/index.md) | The website's locales |
+| [locales-for-global-sharing-with-svelte/](locales-for-global-sharing-with-svelte/index.md) | How sites are localized |
 
 Nothing here reproduces the OPCS-4 Tabular List or Alphabetical Index.

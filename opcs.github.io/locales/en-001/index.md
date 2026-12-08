@@ -1,0 +1,52 @@
+# OPCS-4 for Rust
+
+Parse, place, and check UK procedure codes with a zero-dependency Rust crate.
+
+OPCS-4, the OPCS Classification of Interventions and Procedures, is the UK clinical coding standard used across the NHS to record operations, procedures, and interventions for hospital reporting, service planning, and funding. The `opcs` crate parses and validates OPCS-4 codes, places them in their chapters, and checks coded sequences against the National Clinical Coding Standards.
+
+## Code only
+
+This project ships no OPCS-4 classification content. NHS England publishes the Tabular List and the code titles: download a release from TRUD under its own terms, and load it with `Classification::from_reader`.
+
+## Features
+
+- **Codes:** parse `H22.9`, `H229`, and categories such as `H22`, with typed errors; read `.8` (other specified) and `.9` (unspecified).
+- **Chapters:** all 24 chapters, their published ranges, and the chapter that owns each overflow `O` category. See [Chapters](chapters/).
+- **Sequencing checks:** check an episode's codes against the rules below, with each finding citing its standard.
+- **Standards:** all 203 identifiers in the Index of Standards of the National Clinical Coding Standards OPCS-4 (2025).
+- **Release loader:** load code titles from your own OPCS-4 release file.
+- **Safe by design:** zero dependencies, no `unsafe` code, and no panics on any input.
+
+## Sequencing checks
+
+| Standard | Check |
+|---|---|
+| `PRule 7` | Chapter Y and Z codes are only ever coded in a secondary position. |
+| `PGCS14` | A Chapter Y code precedes the Chapter Z codes of the same procedure. |
+| `PRule 6` | Retired codes and categories must not be used. |
+| `Appendix 1` | Paused mesh procedures are flagged for confirmation with the responsible consultant. |
+| `PCSZ2` | No Z94 laterality code in addition to Chapter K (Heart) procedures. |
+
+## Quick start
+
+```sh
+cargo add opcs
+```
+
+```rust
+use opcs::{check_sequence_str, Chapter, Code, Rule};
+
+// O29 is an overflow category of Chapter W.
+let code: Code = "O29.1".parse()?;
+assert_eq!(code.chapter(), Some(Chapter::W));
+
+// A laterality code must never come first (PRule 7).
+let findings = check_sequence_str(&["Z94.2", "M10.4"]).map_err(|(_, e)| e)?;
+assert_eq!(findings[0].rule, Rule::SubsidiaryInPrimaryPosition);
+```
+
+## Learn more
+
+- [Source code on GitHub](https://github.com/opcs-rust/opcs-rust)
+- [Project specification](https://github.com/opcs-rust/opcs-rust/blob/main/spec/README.md)
+- [National Clinical Coding Standards OPCS-4 (2025), NHS England (PDF)](https://classbrowser.nhs.uk/ref_books/OPCS-4.10_NCCS-2025.pdf)

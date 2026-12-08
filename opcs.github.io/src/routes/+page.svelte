@@ -16,6 +16,7 @@
 	} from '@lilydesignsystem/svelte-headless';
 	import { page } from '$app/state';
 	import { crates } from '#lib/crates.js';
+	import Translations from '#lib/Translations.svelte';
 
 	const gh = 'https://github.com/opcs-rust/opcs-rust';
 
@@ -68,6 +69,7 @@ println!("{}", findings[0]);
 					and validates OPCS-4 codes, places them in their chapters, and checks coded sequences
 					against the National Clinical Coding Standards.
 				</p>
+				<Translations />
 				<div class="cta-row">
 					<ActionLink href={gh}>View on GitHub</ActionLink>
 					<ActionLink class="secondary" href="/chapters">Browse the chapters</ActionLink>
