@@ -62,7 +62,11 @@ This is an independent work, not affiliated with or endorsed by NHS England.
 cargo test
 cargo clippy --all-targets -- -D warnings
 cargo fmt
+make ci-minimum-supported-rust-version   # Rust N-2 and N-1
+make test-coverage                       # cargo-llvm-cov, 95% line floor
 ```
+
+Agents: see [llms.txt](llms.txt) and [skills/](skills).
 
 ## License
 

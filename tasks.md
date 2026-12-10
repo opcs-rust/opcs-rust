@@ -37,14 +37,20 @@ that completes them.
 
 ## Hardening (optional)
 
-- [ ] Line-coverage check (cargo-llvm-cov), as in snomed-rust.
+- [ ] Run `make test-coverage` in CI (local floor is 95%; currently 96.8%
+  lines). Raise `classification.rs` (91%) and `code.rs` (96%).
 - [ ] Fuzz targets for `Code::parse`, `Category::parse`, and
   `Classification::from_reader` in a `fuzz/` package outside the workspace.
+- [ ] Benchmarks: the update checklist asks for criterion, but CLAUDE.md
+  rule 2 forbids external dev-dependencies. Decide: a criterion package
+  outside the workspace (as snomed-rust `benches/`), or none.
 - [ ] MSRV: keep `rust-version` and the CI `msrv` job at stable minus two
   as Rust releases.
 
 ## Done
 
+- [x] `bin/make-ci-minimum-supported-rust-version` and `bin/test-coverage`
+  with Makefile targets; root `llms.txt`/`llms.json`; `skills/`.
 - [x] `opcs` crate: codes, chapters and overflow categories, sequencing
   checks, standards index, release loader (spec/01-05).
 - [x] `opcs-cli`: the `opcs` binary (spec/06).

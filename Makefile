@@ -10,7 +10,7 @@
 PAGES_PREFIX := opcs-rust.github.io
 PAGES_SIBLING := ../opcs-rust.github.io
 
-.PHONY: publish github-pages
+.PHONY: publish github-pages ci-minimum-supported-rust-version test-coverage
 
 publish:
 	@git diff --quiet --ignore-submodules HEAD -- $(PAGES_PREFIX) \
@@ -25,3 +25,11 @@ publish:
 # Same as publish; kept as the standalone script form.
 github-pages:
 	bin/make-github-pages
+
+# Check and test on Rust N-2 (the MSRV) and N-1; see bin/make-ci-minimum-supported-rust-version.
+ci-minimum-supported-rust-version:
+	bin/make-ci-minimum-supported-rust-version
+
+# cargo-llvm-cov line coverage with a 95% floor; see bin/test-coverage.
+test-coverage:
+	bin/test-coverage

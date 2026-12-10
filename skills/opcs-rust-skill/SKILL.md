@@ -1,0 +1,50 @@
+---
+name: opcs-rust-skill
+description: Help someone use opcs-rust, a zero-dependency Rust workspace for OPCS-4 (UK OPCS Classification of Interventions and Procedures) - parse and validate codes, find a code's chapter (including overflow O categories), run NCCS 2025 sequencing checks, look up Index of Standards entries, and load titles from their own release file, via the `opcs` crate or the `opcs` binary. Use when a task involves OPCS-4 procedure codes in Rust. Not for changing this repository - see opcs-rust-maintainer-skill.
+---
+
+# opcs-rust-skill - using the opcs crate and CLI
+
+Version 0.1.x, MSRV 1.98, no external dependencies, no `unsafe`, no panics on any input.
+It ships **no OPCS-4 content** (Tabular List, Alphabetical Index): get the release from
+NHS England TRUD under its own terms and load it at run time. Facts it does carry (chapter
+titles and ranges, retired/paused codes, the 203-entry Index of Standards) are transcribed
+from the NCCS OPCS-4 (2025), which describes OPCS-4.10.
+
+## Library (`opcs` crate)
+
+```rust
+use opcs::{check_sequence_str, Chapter, Code, Laterality};
+
+let code: Code = "O29.1".parse()?;              // also "O291"; "O29" parses as a Category
+assert_eq!(code.chapter(), Some(Chapter::W));   // O is overflow, not a chapter
+let findings = check_sequence_str(&["O29.1", "Y76.7", "W84.4", "Z81.2", "Z94.2"])
+    .map_err(|(_, e)| e)?;
+assert!(findings.is_empty());
+assert_eq!(Laterality::from_code("Z94.2".parse()?), Some(Laterality::Right));
+# Ok::<(), opcs::ParseError>(())
+```
+
+- Always decide chapter questions with `Code::chapter()`, never the first letter.
+- `check_sequence` returns ordered findings (errors and warnings) citing the NCCS rule
+  (PRule 6, PRule 7, PGCS14, PCSZ2, Appendix 1).
+- `Classification::from_reader` loads a tab-separated codes-and-titles file (spec/05).
+
+## CLI (`opcs` binary, crate `opcs-cli`; verified `opcs --help`)
+
+```sh
+opcs parse O29.1 H22.9          # O29.1<TAB>O29<TAB>W Other Bones and Joints
+opcs check Z94.2 W84.4          # prints findings; exit 1 on any error, warnings exit 0
+opcs chapters                   # the 24 chapters and published ranges
+opcs standard PRule7            # an NCCS standard's title and page
+opcs title --release FILE CODE...
+opcs search --release FILE WORDS...
+```
+
+Usage, parse and file errors exit 2. Until published, run from a checkout:
+`cargo run -p opcs-cli -- <command> [args...]`.
+
+## Pitfalls
+
+- Only the principal category's `.8`/`.9` may be used (PRule 5); not checked yet.
+- OPCS-4.11 (2026) may change chapter ranges and retired codes; this crate tracks NCCS 2025.

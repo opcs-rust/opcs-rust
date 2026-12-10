@@ -1,0 +1,48 @@
+---
+name: opcs-rust-maintainer-skill
+description: Maintain the opcs-rust workspace - spec-driven rules (spec/ is the source of truth, cite rules as spec/NN rule M), zero dependencies, no unsafe, strict lints, no OPCS-4 release content, the 11-locale website, build/test/clippy/MSRV/coverage commands, and publishing. Use when changing code, specs, site or docs in this repo, reviewing a change, or cutting a release. For using the crate or CLI, see opcs-rust-skill.
+---
+
+# opcs-rust-maintainer-skill - changing this repository
+
+Canonical rules: `CLAUDE.md`. Pending work: `tasks.md` (check items off in the change that
+completes them). **`spec/` is normative**: change the spec first, then code that cites it.
+
+## Layout
+
+- `opcs/` - the crate: `code.rs` (spec/01), `chapter.rs` (spec/02), `sequence.rs`,
+  `status.rs`, `laterality.rs` (spec/03), `standards.rs` + `standards_data.rs` (spec/04),
+  `classification.rs` (spec/05). Integration tests: one binary, `opcs/tests/main.rs`, suites
+  in `opcs/tests/<name>/mod.rs` (`spec_citations`, `no_panic`).
+- `opcs-cli/` - the `opcs` binary (spec/06).
+- `opcs-rust.github.io/` - SvelteKit 3 + Svelte 5 + Lily Design System, 11 locales
+  (spec/locale). A content change in one locale goes into every locale.
+- `bin/`, `Makefile`, `rust-toolchain.toml` (pinned current stable), workspace
+  `rust-version` = stable minus two (move the CI `msrv` job in the same change).
+
+## Commands
+
+```sh
+cargo test
+cargo clippy --all-targets -- -D warnings   # must stay clean
+cargo fmt
+make ci-minimum-supported-rust-version      # check + test on N-2 and N-1
+make test-coverage                          # cargo-llvm-cov, 95% line floor
+cd opcs-rust.github.io && pnpm install && pnpm run check && pnpm run build
+make publish                                # website: subtree split to ../opcs-rust.github.io, push
+```
+
+## Ground rules
+
+1. Zero external dependencies, dev-dependencies included (so no criterion, proptest, etc.).
+2. Never commit OPCS-4 release content; tests use tiny hand-written rows.
+3. `#![forbid(unsafe_code)]`; public error and rule enums are `#[non_exhaustive]`.
+4. No public API panics; output deterministic (`BTreeMap`, ordered findings).
+5. Strict workspace lints (no `as`, checked arithmetic, no unwrap outside tests) are deliberate.
+6. Renumbering a spec rule means fixing every `spec/NN rule M` citation in the same change.
+7. `O` is the overflow letter; use `Code::chapter()`.
+
+## Release
+
+crates.io publishing happens only when the maintainer asks: `opcs` first, then `opcs-cli`.
+If a publish login is missing or fails, stop and report.

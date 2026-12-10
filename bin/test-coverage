@@ -1,0 +1,11 @@
+#!/bin/sh
+# Line coverage with cargo-llvm-cov (a cargo subcommand, not a crate
+# dependency), failing below the floor.
+#
+# Run from anywhere:  make test-coverage
+# Override the floor: COVERAGE_FLOOR=90 bin/test-coverage
+set -eu
+cd "$(dirname "$0")/.."
+exec cargo llvm-cov --workspace --summary-only \
+  --ignore-filename-regex '(^|/)tests/' \
+  --fail-under-lines "${COVERAGE_FLOOR:-95}" "$@"

@@ -1,0 +1,106 @@
+{
+  "name": "opcs-rust",
+  "summary": "Rust workspace for OPCS-4, the UK OPCS Classification of Interventions and Procedures: code parsing, chapters and overflow categories, sequencing checks from the National Clinical Coding Standards OPCS-4 (2025), the Index of Standards, and a release-file loader, plus the opcs command-line tool. Zero external dependencies. Ships no classification content.",
+  "repository": "https://github.com/opcs-rust/opcs-rust",
+  "homepage": "https://opcs-rust.github.io/",
+  "license": "MIT OR Apache-2.0 OR BSD-3-Clause OR GPL-2.0-only OR GPL-3.0-only OR OGL-UK-3.0 OR CC-BY-SA-4.0",
+  "affiliation": "Independent work, not affiliated with or endorsed by NHS England. Ships no OPCS-4 Tabular List or Alphabetical Index; obtain the classification from NHS England (TRUD) under its own terms.",
+  "link_targets": "Repo-relative; resolves inside this git checkout.",
+  "sections": [
+    {
+      "title": "Start here",
+      "items": [
+        {
+          "title": "README.md",
+          "url": "README.md",
+          "description": "project overview, quickstart, licensing"
+        },
+        {
+          "title": "CLAUDE.md",
+          "url": "CLAUDE.md",
+          "description": "agent and contributor rules, commands, layout"
+        },
+        {
+          "title": "tasks.md",
+          "url": "tasks.md",
+          "description": "pending work"
+        },
+        {
+          "title": "opcs-rust.github.io",
+          "url": "https://opcs-rust.github.io/",
+          "description": "project homepage (11 locales)"
+        }
+      ]
+    },
+    {
+      "title": "Specification (normative single source of truth)",
+      "items": [
+        {
+          "title": "spec/README.md",
+          "url": "spec/README.md",
+          "description": "index of every spec"
+        },
+        {
+          "title": "spec/01-code-structure.md",
+          "url": "spec/01-code-structure.md",
+          "description": "category and code syntax (PRule 4)"
+        },
+        {
+          "title": "spec/02-chapters.md",
+          "url": "spec/02-chapters.md",
+          "description": "the 24 chapters, ranges, overflow O categories"
+        },
+        {
+          "title": "spec/03-sequencing.md",
+          "url": "spec/03-sequencing.md",
+          "description": "sequencing and usage checks (PRule 6, PRule 7, PGCS14, PCSZ2, Appendix 1)"
+        },
+        {
+          "title": "spec/04-standards.md",
+          "url": "spec/04-standards.md",
+          "description": "the Index of Standards"
+        },
+        {
+          "title": "spec/05-release-file.md",
+          "url": "spec/05-release-file.md",
+          "description": "loading a codes-and-titles release file"
+        },
+        {
+          "title": "spec/06-cli.md",
+          "url": "spec/06-cli.md",
+          "description": "the opcs command-line tool"
+        }
+      ]
+    },
+    {
+      "title": "Crates",
+      "items": [
+        {
+          "title": "opcs",
+          "url": "opcs/README.md",
+          "description": "the library: Code, Category, Chapter, check_sequence, Laterality, standards, Classification"
+        },
+        {
+          "title": "opcs-cli",
+          "url": "opcs-cli/README.md",
+          "description": "the opcs binary: parse, check, chapters, standard, title, search"
+        }
+      ]
+    },
+    {
+      "title": "Agent skills",
+      "items": [
+        {
+          "title": "opcs-rust-skill",
+          "url": "skills/opcs-rust-skill/SKILL.md",
+          "description": "using the opcs crate and CLI"
+        },
+        {
+          "title": "opcs-rust-maintainer-skill",
+          "url": "skills/opcs-rust-maintainer-skill/SKILL.md",
+          "description": "changing this repository"
+        }
+      ]
+    }
+  ]
+}

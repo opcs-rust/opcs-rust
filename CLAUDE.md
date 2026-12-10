@@ -16,8 +16,11 @@ Index of Standards, and a release-file loader. Plus the website.
   `spec/NN rule M` citation resolves — renumbering a rule means updating
   its citations in the same change.
 - Website: `cd opcs-rust.github.io && pnpm install && pnpm run dev`
+- MSRV (N-2 and N-1): `make ci-minimum-supported-rust-version`
+- Coverage (cargo-llvm-cov, 95% line floor): `make test-coverage`
 - Publish the website: `make publish` (git subtree split of
-  `opcs-rust.github.io/` pushed to the `pages` remote).
+  `opcs-rust.github.io/` fast-forwarded into the sibling export repo
+  `../opcs-rust.github.io`, then pushed).
 
 ## Layout
 
@@ -30,6 +33,8 @@ Every crate is a top-level directory.
 - `opcs-cli/` — the `opcs` binary (spec/06): `parse`, `check`, `chapters`,
   `standard`, `title`/`search` against a release file. Run with
   `cargo run -p opcs-cli -- <command> [args...]`.
+- `skills/` — agent skills (user, maintainer); `llms.txt`/`llms.json` —
+  agent-readable project map. Keep them in step with spec and CLI.
 - `spec/` — distillation of the NCCS OPCS-4 (2025). Normative here.
 - `opcs-rust.github.io/` — SvelteKit 3 + Svelte 5 + Lily Design System site,
   static via adapter-static, deployed to GitHub Pages. Translated into 11
