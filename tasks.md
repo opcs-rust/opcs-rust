@@ -32,8 +32,9 @@ that completes them.
 
 ## Release
 
-- [ ] **Publish `opcs` and `opcs-cli` to crates.io** (only when asked;
-  outward-facing). Publish `opcs` first; `opcs-cli` depends on it.
+- [ ] Next release: publish `opcs` first, then `opcs-cli` (only when asked).
+  A fresh `opcs` trips the 2-day minimum-age resolver policy; publish
+  `opcs-cli` with `CARGO_RESOLVER_INCOMPATIBLE_PUBLISH_AGE=allow`.
 
 ## Hardening (optional)
 
@@ -49,6 +50,7 @@ that completes them.
 
 ## Done
 
+- [x] Published `opcs` 0.1.0 and `opcs-cli` 0.1.0 to crates.io (2026-12-10).
 - [x] `bin/make-ci-minimum-supported-rust-version` and `bin/test-coverage`
   with Makefile targets; root `llms.txt`/`llms.json`; `skills/`.
 - [x] `opcs` crate: codes, chapters and overflow categories, sequencing
