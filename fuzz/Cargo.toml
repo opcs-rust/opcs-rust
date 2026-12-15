@@ -1,0 +1,38 @@
+[package]
+name = "opcs-fuzz"
+version = "0.0.0"
+edition = "2021"
+publish = false
+
+[package.metadata]
+cargo-fuzz = true
+
+[workspace]
+
+[dependencies]
+opcs = { path = "../opcs" }
+libfuzzer-sys = "0.4"
+
+[[bin]]
+name = "code"
+path = "fuzz_targets/code.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "category"
+path = "fuzz_targets/category.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "classification"
+path = "fuzz_targets/classification.rs"
+test = false
+doc = false
+bench = false
+
+[profile.release]
+overflow-checks = true

@@ -1,15 +1,16 @@
 ---
 name: opcs-rust-skill
-description: Help someone use opcs-rust, a zero-dependency Rust workspace for OPCS-4 (UK OPCS Classification of Interventions and Procedures) - parse and validate codes, find a code's chapter (including overflow O categories), run NCCS 2025 sequencing checks, look up Index of Standards entries, and load titles from their own release file, via the `opcs` crate or the `opcs` binary. Use when a task involves OPCS-4 procedure codes in Rust. Not for changing this repository - see opcs-rust-maintainer-skill.
+description: Help someone use opcs-rust, a zero-dependency Rust workspace for OPCS-4 (UK OPCS Classification of Interventions and Procedures) - parse and validate codes, find a code's chapter (including overflow O categories), run NCCS 2026 sequencing checks, look up Index of Standards entries, and load titles from their own release file, via the `opcs` crate or the `opcs` binary. Use when a task involves OPCS-4 procedure codes in Rust. Not for changing this repository - see opcs-rust-maintainer-skill.
 ---
 
 # opcs-rust-skill - using the opcs crate and CLI
 
-Version 0.1.x, MSRV 1.98, no external dependencies, no `unsafe`, no panics on any input.
+Version 0.2.0, MSRV 1.98, no external dependencies, no `unsafe`, no panics on any input.
 It ships **no OPCS-4 content** (Tabular List, Alphabetical Index): get the release from
 NHS England TRUD under its own terms and load it at run time. Facts it does carry (chapter
-titles and ranges, retired/paused codes, the 203-entry Index of Standards) are transcribed
-from the NCCS OPCS-4 (2025), which describes OPCS-4.10.
+titles and ranges, retired/paused codes, the 171-entry Index of Standards) are transcribed
+from the NCCS OPCS-4 (2026) and the OPCS-4.11 Tabular List. The
+0.1.0 crates implement the 2025 edition.
 
 ## Library (`opcs` crate)
 
@@ -41,10 +42,10 @@ opcs title --release FILE CODE...
 opcs search --release FILE WORDS...
 ```
 
-Usage, parse and file errors exit 2. Until published, run from a checkout:
+Usage, parse and file errors exit 2. To run from a checkout, use
 `cargo run -p opcs-cli -- <command> [args...]`.
 
 ## Pitfalls
 
-- Only the principal category's `.8`/`.9` may be used (PRule 5); not checked yet.
-- OPCS-4.11 (2026) may change chapter ranges and retired codes; this crate tracks NCCS 2025.
+- Only the principal category may use `.8` or `.9` (PRule 5). Use `Category::principal` to find it.
+- Loading a different release changes title lookups only. Checks still use OPCS-4.11.

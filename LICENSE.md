@@ -72,16 +72,17 @@ accident.
 The small set of published facts this code needs to work — chapter titles
 and ranges, retired and paused code lists, and the identifiers, titles and
 page numbers of the Index of Standards — are transcribed from *National
-Clinical Coding Standards OPCS-4 (2025)*, Copyright © 2025 NHS England, for
-interoperability and citation. Copyright in that publication remains with
-NHS England.
+Clinical Coding Standards OPCS-4 (2026)*, Copyright © 2026 NHS England, for
+interoperability and citation. Category relationships and the F and N
+ranges come from the OPCS-4.11 Tabular List (© NHS England). Copyright in
+those publications remains with NHS England.
 
 This project is an independent work: it is not affiliated with, endorsed
 by, or certified by NHS England.
 
 ## Third-party code and dependencies
 
-There is none: the published crates have zero external dependencies,
+The published crates have zero external dependencies,
 dev-dependencies included (see rule 2 in [CLAUDE.md](CLAUDE.md)). The
 software bill of materials for anything you consume from crates.io is this
 crate, under the seven-way choice above, and the Rust standard library.

@@ -1,4 +1,4 @@
-//! Lookup over the NCCS OPCS-4 (2025) Index of Standards, per
+//! Lookup over the NCCS OPCS-4 (2026) Index of Standards, per
 //! spec/04-standards.md.
 
 pub use crate::standards_data::{Standard, STANDARDS};
@@ -74,13 +74,13 @@ mod tests {
 
     #[test]
     fn table_is_well_formed() {
-        assert_eq!(STANDARDS.len(), 203);
+        assert_eq!(STANDARDS.len(), 171);
         let ids: BTreeSet<&str> = STANDARDS.iter().map(|s| s.id).collect();
         assert_eq!(ids.len(), STANDARDS.len(), "duplicate identifiers");
         for s in STANDARDS {
             assert!(s.kind().is_some(), "{}", s.id);
             assert!(!s.title.is_empty() && !s.title.contains(".."), "{}", s.id);
-            assert!((19..=203).contains(&s.page), "{}", s.id);
+            assert!((19..=204).contains(&s.page), "{}", s.id);
         }
     }
 
@@ -90,7 +90,7 @@ mod tests {
             standard("PRule 7").unwrap().title,
             "Subsidiary Chapters Y and Z"
         );
-        assert_eq!(standard("PGCS14").unwrap().page, 47);
+        assert_eq!(standard("PGCS14").unwrap().page, 50);
         assert_eq!(
             standard("PCSZ2").unwrap().kind(),
             Some(StandardKind::Coding(Chapter::Z))
@@ -99,6 +99,8 @@ mod tests {
             standard("PChSK2").unwrap().kind(),
             Some(StandardKind::Chapter(Chapter::K))
         );
+        assert_eq!(standard("PRule13").unwrap().page, 28);
+        assert!(standard("PCSA2").is_none());
         assert!(standard("prule7").is_none());
         assert!(standards_for_chapter(Chapter::Z).count() >= 3);
         assert_eq!(standards_for_chapter(Chapter::F).count(), 0);
@@ -114,6 +116,7 @@ mod tests {
             Rule::Retired,
             Rule::LateralityWithHeart,
             Rule::UnknownOverflowCategory,
+            Rule::ExtendedCategoryResidual,
         ] {
             assert!(standard(r.standard()).is_some(), "{r:?}");
         }

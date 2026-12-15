@@ -2,7 +2,7 @@
 
 Rust workspace for OPCS-4 (UK OPCS Classification of Interventions and
 Procedures): code parsing, chapters and overflow categories, sequencing
-checks from the National Clinical Coding Standards OPCS-4 (2025), the
+checks from the National Clinical Coding Standards OPCS-4 (2026), the
 Index of Standards, and a release-file loader. Plus the website.
 
 ## Commands
@@ -26,7 +26,7 @@ Index of Standards, and a release-file loader. Plus the website.
 
 Every crate is a top-level directory.
 
-- `opcs/` — the crate. `code.rs` (spec/01), `chapter.rs` (spec/02),
+- `opcs/` — the crate. `code.rs` (spec/01), `chapter.rs` + `extended.rs` (spec/02),
   `sequence.rs` + `status.rs` + `laterality.rs` (spec/03),
   `standards.rs` + `standards_data.rs` (spec/04), `classification.rs`
   (spec/05).
@@ -35,7 +35,7 @@ Every crate is a top-level directory.
   `cargo run -p opcs-cli -- <command> [args...]`.
 - `skills/` — agent skills (user, maintainer); `llms.txt`/`llms.json` —
   agent-readable project map. Keep them in step with spec and CLI.
-- `spec/` — distillation of the NCCS OPCS-4 (2025). Normative here.
+- `spec/` — distillation of the NCCS OPCS-4 (2026). Normative here.
 - `opcs-rust.github.io/` — SvelteKit 3 + Svelte 5 + Lily Design System site,
   static via adapter-static, deployed to GitHub Pages. Translated into 11
   locales: content in `opcs-rust.github.io/locales/<code>/`, chrome in
@@ -49,7 +49,8 @@ completes them.
 
 1. **Spec-driven:** behaviour changes start in `spec/*.md`; code cites the
    spec file. Cite rules as `spec/NN rule M`.
-2. **Zero external dependencies**, dev-dependencies included.
+2. **Zero external dependencies** in the published workspace, including
+   dev-dependencies. Keep `fuzz/` and `benches/` as standalone workspaces.
 3. **Never commit OPCS-4 release content** (Tabular List titles, index).
    Tests use tiny hand-written rows only.
 4. **No `unsafe`**: `#![forbid(unsafe_code)]` at every crate root.
@@ -64,5 +65,5 @@ completes them.
 - `O` is the overflow letter, not a chapter: an `Onn` category belongs to
   L, W, Y, or Z by number (spec/02 rule 3). Use `Code::chapter()`, never
   the letter, to decide anything chapter-based.
-- Facts transcribed from NCCS 2025 describe OPCS-4.10. OPCS-4.11 (2026)
-  may change them; update spec first.
+- Facts transcribed from NCCS 2026 describe OPCS-4.11. Update the specs first
+  when moving to a later edition.

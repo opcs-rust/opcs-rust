@@ -115,33 +115,34 @@ pub enum Chapter {
     Z,
 }
 
-// Published ranges, transcribed from the chapter headings of NCCS OPCS-4
-// (2025) — spec/02 rule 2. Chapter F has no standards in that publication
-// and so no heading to transcribe.
+// OPCS-4.11 ranges from the NCCS and Tabular List (spec/02 rule 2).
 const A_R: &[CategoryRange] = &[CategoryRange::new('A', 1, 84)];
 const B_R: &[CategoryRange] = &[CategoryRange::new('B', 1, 45)];
-const C_R: &[CategoryRange] = &[CategoryRange::new('C', 1, 91)];
+const C_R: &[CategoryRange] = &[CategoryRange::new('C', 1, 92)];
 const D_R: &[CategoryRange] = &[CategoryRange::new('D', 1, 28)];
 const E_R: &[CategoryRange] = &[CategoryRange::new('E', 1, 98)];
-const G_R: &[CategoryRange] = &[CategoryRange::new('G', 1, 82)];
-const H_R: &[CategoryRange] = &[CategoryRange::new('H', 1, 73)];
-const J_R: &[CategoryRange] = &[CategoryRange::new('J', 1, 77)];
-const K_R: &[CategoryRange] = &[CategoryRange::new('K', 1, 78)];
+const F_R: &[CategoryRange] = &[CategoryRange::new('F', 1, 67)];
+const G_R: &[CategoryRange] = &[CategoryRange::new('G', 1, 84)];
+const H_R: &[CategoryRange] = &[CategoryRange::new('H', 1, 74)];
+const J_R: &[CategoryRange] = &[CategoryRange::new('J', 1, 78)];
+const K_R: &[CategoryRange] = &[CategoryRange::new('K', 1, 79)];
 const L_R: &[CategoryRange] = &[
     CategoryRange::new('L', 1, 99),
     CategoryRange::new('O', 1, 5),
     CategoryRange::new('O', 15, 15),
     CategoryRange::new('O', 20, 20),
+    CategoryRange::new('O', 54, 54),
+    CategoryRange::new('O', 56, 56),
 ];
-const M_R: &[CategoryRange] = &[CategoryRange::new('M', 1, 86)];
+const M_R: &[CategoryRange] = &[CategoryRange::new('M', 1, 92)];
 const N_R: &[CategoryRange] = &[CategoryRange::new('N', 1, 35)];
-const P_R: &[CategoryRange] = &[CategoryRange::new('P', 1, 32)];
-const Q_R: &[CategoryRange] = &[CategoryRange::new('Q', 1, 58)];
-const R_R: &[CategoryRange] = &[CategoryRange::new('R', 1, 43)];
+const P_R: &[CategoryRange] = &[CategoryRange::new('P', 1, 33)];
+const Q_R: &[CategoryRange] = &[CategoryRange::new('Q', 1, 63)];
+const R_R: &[CategoryRange] = &[CategoryRange::new('R', 1, 44)];
 const S_R: &[CategoryRange] = &[CategoryRange::new('S', 1, 70)];
 const T_R: &[CategoryRange] = &[CategoryRange::new('T', 1, 98)];
 const U_R: &[CategoryRange] = &[CategoryRange::new('U', 1, 54)];
-const V_R: &[CategoryRange] = &[CategoryRange::new('V', 1, 70)];
+const V_R: &[CategoryRange] = &[CategoryRange::new('V', 1, 71)];
 const W_R: &[CategoryRange] = &[
     CategoryRange::new('W', 1, 99),
     CategoryRange::new('O', 6, 10),
@@ -153,6 +154,7 @@ const W_R: &[CategoryRange] = &[
     CategoryRange::new('O', 37, 41),
     CategoryRange::new('O', 49, 49),
     CategoryRange::new('O', 51, 51),
+    CategoryRange::new('O', 55, 55),
 ];
 const X_R: &[CategoryRange] = &[CategoryRange::new('X', 1, 98)];
 const Y_R: &[CategoryRange] = &[
@@ -294,11 +296,10 @@ impl Chapter {
         matches!(self, Self::Y | Self::Z)
     }
 
-    /// The category ranges printed under the chapter heading in NCCS OPCS-4
-    /// (2025), overflow ranges included. `None` for Chapter F, which that
-    /// publication has no heading for (spec/02 rule 2).
+    /// The published OPCS-4.11 ranges, including overflow categories.
+    /// All chapters have ranges in this edition (spec/02 rule 2).
     ///
-    /// These describe OPCS-4.10. A later release can add categories, so the
+    /// These describe OPCS-4.11. A later release can add categories, so the
     /// ranges are informative; membership of a real code is decided by a
     /// loaded [`crate::Classification`].
     #[must_use]
@@ -309,7 +310,7 @@ impl Chapter {
             Self::C => C_R,
             Self::D => D_R,
             Self::E => E_R,
-            Self::F => return None,
+            Self::F => F_R,
             Self::G => G_R,
             Self::H => H_R,
             Self::J => J_R,
@@ -378,8 +379,8 @@ mod tests {
     }
 
     #[test]
-    fn every_overflow_category_o01_to_o53_has_exactly_one_owner() {
-        for n in 1..=53u8 {
+    fn every_overflow_category_o01_to_o56_has_exactly_one_owner() {
+        for n in 1..=56u8 {
             let c = cat(&format!("O{n:02}"));
             let owners: Vec<Chapter> = OVERFLOW_OWNERS
                 .into_iter()
@@ -387,7 +388,7 @@ mod tests {
                 .collect();
             assert_eq!(owners.len(), 1, "O{n:02} owners: {owners:?}");
         }
-        assert_eq!(Chapter::of_category(cat("O54")), None);
+        assert_eq!(Chapter::of_category(cat("O57")), None);
         assert_eq!(Chapter::of_category(cat("O00")), None);
     }
 
@@ -395,9 +396,10 @@ mod tests {
     fn overflow_examples_from_the_standards() {
         // PRule 5: "O28.1 Artery Basilar site (Z)".
         assert_eq!(Chapter::of_category(cat("O28")), Some(Chapter::Z));
-        // PCSL7: Aneurysm sizes (O01).
+        assert_eq!(cat("O54").chapter(), Some(Chapter::L));
+        assert_eq!(cat("O55").chapter(), Some(Chapter::W));
+        assert_eq!(cat("O56").chapter(), Some(Chapter::L));
         assert_eq!(Chapter::of_category(cat("O01")), Some(Chapter::L));
-        // PCSW11: Hybrid knee replacement (O18.1).
         assert_eq!(Chapter::of_category(cat("O18")), Some(Chapter::W));
         assert_eq!(Chapter::of_category(cat("O44")), Some(Chapter::Y));
         assert_eq!(Chapter::of_category(cat("H22")), Some(Chapter::H));
@@ -408,6 +410,9 @@ mod tests {
         assert_eq!(Chapter::K.to_string(), "Chapter K Heart");
         assert_eq!(CategoryRange::new('O', 37, 41).to_string(), "O37-O41");
         assert_eq!(CategoryRange::new('O', 29, 29).to_string(), "O29");
-        assert!(Chapter::F.published_ranges().is_none());
+        assert_eq!(
+            Chapter::F.published_ranges().unwrap()[0].to_string(),
+            "F01-F67"
+        );
     }
 }

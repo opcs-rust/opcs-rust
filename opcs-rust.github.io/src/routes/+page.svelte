@@ -36,6 +36,7 @@ println!("{}", findings[0]);
 	const rules = [
 		['PRule 7', 'Chapter Y and Z codes only ever in a secondary position'],
 		['PGCS14', 'A Chapter Y code precedes the Chapter Z codes of the same procedure'],
+		['PRule 5', 'Only the principal category may use .8 or .9.'],
 		['PRule 6', 'Retired codes and categories must not be used'],
 		['Appendix 1', 'Paused mesh procedures are flagged for confirmation'],
 		['PCSZ2', 'No Z94 laterality in addition to Chapter K (Heart) procedures']
@@ -108,7 +109,7 @@ println!("{}", findings[0]);
 					</p>
 				</Card>
 				<Card heading="Standards" headingLevel={3}>
-					<p>All 203 identifiers in the NCCS OPCS-4 (2025) Index of Standards, for citation.</p>
+					<p>All 171 identifiers in the NCCS OPCS-4 (2026) Index of Standards, for citation.</p>
 				</Card>
 			</div>
 
@@ -137,6 +138,7 @@ println!("{}", findings[0]);
 	<section aria-labelledby="quick-start-heading">
 		<div class="container">
 			<h2 id="quick-start-heading">Quick start</h2>
+			<p>Version 0.2.0 targets OPCS-4.11. Version 0.1.0 targets OPCS-4.10.</p>
 			<pre><code>cargo add opcs</code></pre>
 			<pre><code>{quickStart}</code></pre>
 		</div>
@@ -167,10 +169,10 @@ println!("{}", findings[0]);
 			</div>
 			<div class="card-grid">
 				<Card heading="Read the spec" headingLevel={3} href={`${gh}/blob/main/spec/README.md`}>
-					<p>The project's distillation of the National Clinical Coding Standards OPCS-4 (2025).</p>
+					<p>The project's distillation of the National Clinical Coding Standards OPCS-4 (2026).</p>
 				</Card>
-				<Card heading="Source standard" headingLevel={3} href="https://classbrowser.nhs.uk/ref_books/OPCS-4.10_NCCS-2025.pdf">
-					<p>National Clinical Coding Standards OPCS-4 (2025), NHS England (PDF).</p>
+				<Card heading="Source standard" headingLevel={3} href="https://classbrowser.nhs.uk/ref_books/OPCS-4.11_NCCS-2026.pdf">
+					<p>National Clinical Coding Standards OPCS-4 (2026), NHS England (PDF).</p>
 				</Card>
 			</div>
 		</div>

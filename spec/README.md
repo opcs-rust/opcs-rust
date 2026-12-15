@@ -4,11 +4,12 @@ Project-local distillation of the normative sources this workspace implements.
 Code and doc comments cite these files (e.g. "per spec/03-sequencing.md"), and
 rules are cited as `spec/NN rule M`.
 
-Primary source: *National Clinical Coding Standards OPCS-4 (2025), version 12.0, April 2025, © NHS England — https://classbrowser.nhs.uk/ref_books/OPCS-4.10_NCCS-2025.pdf*. That publication accompanies OPCS-4.10. OPCS-4.11
-(spring 2026) and its NCCS (2026) may add categories and standards; where this
-workspace transcribes published facts (chapter ranges, retired codes, the
-standards index), they are the 2025 facts, and updating them is a spec change
-first.
+Primary source — [National Clinical Coding Standards OPCS-4 (2026), version
+13.1, April 2026](https://classbrowser.nhs.uk/ref_books/OPCS-4.11_NCCS-2026.pdf),
+© NHS England. This workspace targets OPCS-4.11. The [NHS Classifications
+Browser](https://classbrowser.nhs.uk/) supplies the missing chapter ranges
+and principal/extended category relationships described in spec/02.
+Update the specs before changing the edition implemented in code.
 
 | File | Covers |
 |---|---|
@@ -21,4 +22,4 @@ first.
 | [locale/index.md](locale/index.md) | The website's locales |
 | [locales-for-global-sharing-with-svelte/](locales-for-global-sharing-with-svelte/index.md) | How sites are localized |
 
-Nothing here reproduces the OPCS-4 Tabular List or Alphabetical Index.
+No Tabular List titles or Alphabetical Index entries are included.

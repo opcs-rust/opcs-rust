@@ -1,6 +1,6 @@
 # 01 — Code structure
 
-Source: NCCS OPCS-4 (2025), PRule 4 "Category and code structure".
+Source: NCCS OPCS-4 (2026), PRule 4 "Category and code structure".
 
 1. A **category** is three characters: a letter then two digits (`H22`). A
    **code** is four characters: a letter then three digits, written with a

@@ -5,3 +5,10 @@ Cargo.lock
 # OPCS-4 release content (TRUD downloads) is licensed material — never commit it.
 /data/
 OPCS4*.txt
+
+# Standalone development tools
+/benches/target/
+/fuzz/target/
+/fuzz/corpus/
+/fuzz/artifacts/
+/fuzz/coverage/

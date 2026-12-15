@@ -6,6 +6,11 @@
 # Override the floor: COVERAGE_FLOOR=90 bin/test-coverage
 set -eu
 cd "$(dirname "$0")/.."
+# Cached objects can remap the same source to both /src and the checkout,
+# splitting unit and integration coverage across duplicate files.
+case "${RUSTC_WRAPPER:-}" in
+  kache|*/kache) export RUSTC_WRAPPER='' ;;
+esac
 exec cargo llvm-cov --workspace --summary-only \
   --ignore-filename-regex '(^|/)tests/' \
   --fail-under-lines "${COVERAGE_FLOOR:-95}" "$@"

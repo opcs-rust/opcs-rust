@@ -55,6 +55,20 @@ fn check_rule_2() {
     let (code, out, _) = opcs(&["check", "M53.3"]);
     assert_eq!(code, 0);
     assert!(out.starts_with("warning: "));
+    let (code, out, _) = opcs(&["check", "K40.1", "Z94.2", "Y76.1", "O57.1"]);
+    assert_eq!(code, 1);
+    let lines: Vec<_> = out.lines().collect();
+    assert_eq!(lines.len(), 4);
+    assert!(lines[0].ends_with("[PCSZ2]"));
+    assert!(lines[1].ends_with("[PGCS14]"));
+    assert!(lines[2].ends_with("[PRule6]"));
+    assert!(lines[3].contains("NCCS OPCS-4 (2026) [PRule5]"));
+    let (code, out, _) = opcs(&["check", "E07.8"]);
+    assert_eq!(code, 1);
+    assert_eq!(
+        out,
+        "error: E07.8 (position 0): only the principal category may use .8 or .9 [PRule5]\n"
+    );
 }
 
 #[test]
@@ -65,7 +79,7 @@ fn chapters_rule_3() {
     assert!(
         out.contains("Y\tSubsidiary Classification of Methods of Operation\tY01-Y99, O44, O48\n")
     );
-    assert!(out.contains("F\tMouth\t(not listed in NCCS 2025)\n"));
+    assert!(out.contains("F\tMouth\tF01-F67\n"));
     assert_eq!(opcs(&["chapters", "x"]).0, 2);
 }
 
@@ -73,7 +87,7 @@ fn chapters_rule_3() {
 fn standard_rule_4() {
     assert_eq!(
         opcs(&["standard", "PGCS14"]).1,
-        "PGCS14\tSequencing of codes in Chapter Y with codes in Chapter Z\tpage 47\n"
+        "PGCS14\tSequencing of codes in Chapter Y with codes in Chapter Z\tpage 50\n"
     );
     assert_eq!(opcs(&["standard", "Nope"]).0, 2);
     assert_eq!(opcs(&["standard"]).0, 2);
@@ -96,7 +110,28 @@ fn release_rule_5() {
         (0, "C47.8\tOther specified closure of cornea\n")
     );
     assert_eq!(opcs(&["search", "--release", p]).0, 2);
+    assert_eq!(opcs(&["search", "--release", p, "  "]).0, 2);
+    assert_eq!(opcs(&["title", "--file", p, "C47.8"]).0, 2);
+    std::fs::write(&f, "invalid row").unwrap();
+    let (code, out, err) = opcs(&["title", "--release", p, "C47.8"]);
+    assert_eq!(code, 2);
+    assert!(out.is_empty());
+    assert!(err.contains("line 1: no tab"));
     std::fs::remove_file(f).unwrap();
+}
+
+#[cfg(unix)]
+#[test]
+fn invalid_argument_encoding_is_a_usage_error() {
+    use std::os::unix::ffi::OsStrExt;
+    let output = Command::new(env!("CARGO_BIN_EXE_opcs"))
+        .arg("parse")
+        .arg(std::ffi::OsStr::from_bytes(b"H22\xff"))
+        .output()
+        .unwrap();
+    assert_eq!(output.status.code(), Some(2));
+    assert!(output.stdout.is_empty());
+    assert_eq!(output.stderr, b"opcs: arguments must be UTF-8\n");
 }
 
 #[test]

@@ -13,7 +13,7 @@ This project ships no OPCS-4 classification content. NHS England publishes the T
 - **Codes:** parse `H22.9`, `H229`, and categories such as `H22`, with typed errors; read `.8` (other specified) and `.9` (unspecified).
 - **Chapters:** all 24 chapters, their published ranges, and the chapter that owns each overflow `O` category. See [Chapters](chapters/).
 - **Sequencing checks:** check an episode's codes against the rules below, with each finding citing its standard.
-- **Standards:** all 203 identifiers in the Index of Standards of the National Clinical Coding Standards OPCS-4 (2025).
+- **Standards:** all 171 identifiers in the Index of Standards of the National Clinical Coding Standards OPCS-4 (2026).
 - **Release loader:** load code titles from your own OPCS-4 release file.
 - **Safe by design:** zero dependencies, no `unsafe` code, and no panics on any input.
 
@@ -23,11 +23,14 @@ This project ships no OPCS-4 classification content. NHS England publishes the T
 |---|---|
 | `PRule 7` | Chapter Y and Z codes are only ever coded in a secondary position. |
 | `PGCS14` | A Chapter Y code precedes the Chapter Z codes of the same procedure. |
+| `PRule 5` | Only the principal category may use .8 or .9. |
 | `PRule 6` | Retired codes and categories must not be used. |
 | `Appendix 1` | Paused mesh procedures are flagged for confirmation with the responsible consultant. |
 | `PCSZ2` | No Z94 laterality code in addition to Chapter K (Heart) procedures. |
 
 ## Quick start
+
+Version 0.2.0 targets OPCS-4.11. Version 0.1.0 targets OPCS-4.10.
 
 ```sh
 cargo add opcs
@@ -49,4 +52,4 @@ assert_eq!(findings[0].rule, Rule::SubsidiaryInPrimaryPosition);
 
 - [Source code on GitHub](https://github.com/opcs-rust/opcs-rust)
 - [Project specification](https://github.com/opcs-rust/opcs-rust/blob/main/spec/README.md)
-- [National Clinical Coding Standards OPCS-4 (2025), NHS England (PDF)](https://classbrowser.nhs.uk/ref_books/OPCS-4.10_NCCS-2025.pdf)
+- [National Clinical Coding Standards OPCS-4 (2026), NHS England (PDF)](https://classbrowser.nhs.uk/ref_books/OPCS-4.11_NCCS-2026.pdf)

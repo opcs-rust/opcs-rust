@@ -17,6 +17,7 @@ line. Output is plain text, one record per line, deterministic.
    `opcs search --release <FILE> <WORDS>...` load a release file (spec/05)
    and print `CODE<TAB>TITLE` lines; a code absent from the release prints
    `CODE<TAB>(not in release)` and makes the exit status 1.
-6. Usage errors, parse errors, unreadable files, and unknown ids print a
-   message to stderr and exit 2. `opcs --help` (or no arguments) prints
+6. Usage errors (including non-UTF-8 arguments), parse errors, unreadable
+   files, empty search queries, and unknown ids print a message to stderr
+   and exit 2. `opcs --help` (or no arguments) prints
    usage to stdout and exits 0.

@@ -6,4 +6,5 @@
 )]
 
 mod no_panic;
+mod published_data;
 mod spec_citations;

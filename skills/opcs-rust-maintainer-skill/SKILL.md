@@ -10,10 +10,10 @@ completes them). **`spec/` is normative**: change the spec first, then code that
 
 ## Layout
 
-- `opcs/` - the crate: `code.rs` (spec/01), `chapter.rs` (spec/02), `sequence.rs`,
+- `opcs/` - the crate: `code.rs` (spec/01), `chapter.rs` + `extended.rs` (spec/02), `sequence.rs`,
   `status.rs`, `laterality.rs` (spec/03), `standards.rs` + `standards_data.rs` (spec/04),
   `classification.rs` (spec/05). Integration tests: one binary, `opcs/tests/main.rs`, suites
-  in `opcs/tests/<name>/mod.rs` (`spec_citations`, `no_panic`).
+  in `opcs/tests/<name>/mod.rs` (`spec_citations`, `no_panic`, `published_data`).
 - `opcs-cli/` - the `opcs` binary (spec/06).
 - `opcs-rust.github.io/` - SvelteKit 3 + Svelte 5 + Lily Design System, 11 locales
   (spec/locale). A content change in one locale goes into every locale.
@@ -34,7 +34,8 @@ make publish                                # website: subtree split to ../opcs-
 
 ## Ground rules
 
-1. Zero external dependencies, dev-dependencies included (so no criterion, proptest, etc.).
+1. Keep external dependencies out of the published workspace, including dev-dependencies.
+   Criterion and libFuzzer live only in the standalone `benches/` and `fuzz/` workspaces.
 2. Never commit OPCS-4 release content; tests use tiny hand-written rows.
 3. `#![forbid(unsafe_code)]`; public error and rule enums are `#[non_exhaustive]`.
 4. No public API panics; output deterministic (`BTreeMap`, ordered findings).

@@ -13,7 +13,7 @@ OPCS-4（OPCS 干预和操作分类）是英国的临床编码标准，在整个
 - **编码：** 解析 `H22.9`、`H229` 以及 `H22` 等类目，并返回带类型的错误；识别 `.8`（其他特指）和 `.9`（未特指）。
 - **章节：** 全部 24 个章节、其公布的范围，以及每个溢出类目 `O` 所属的章节。参见[章节](章节/)。
 - **序列检查：** 依据下列规则检查一次诊疗的编码，每项发现都会引用对应的标准。
-- **标准：** 《国家临床编码标准 OPCS-4（2025）》标准索引中的全部 203 个标识符。
+- **标准：** 《国家临床编码标准 OPCS-4（2026）》标准索引中的全部 171 个标识符。
 - **发布文件加载器：** 从您自己的 OPCS-4 发布文件中加载编码标题。
 - **安全设计：** 零依赖、无 `unsafe` 代码，且对任何输入都不会 panic。
 
@@ -23,11 +23,14 @@ OPCS-4（OPCS 干预和操作分类）是英国的临床编码标准，在整个
 |---|---|
 | `PRule 7` | 第 Y 章和第 Z 章的编码只能用于次要位置。 |
 | `PGCS14` | 同一操作中，第 Y 章编码须位于第 Z 章编码之前。 |
+| `PRule 5` | 只有主类目可以使用 .8 或 .9。 |
 | `PRule 6` | 不得使用已停用的编码和类目。 |
 | `Appendix 1` | 已暂停的网片手术会被标记，需与负责的顾问医师确认。 |
 | `PCSZ2` | 第 K 章（心脏）操作不得另加 Z94 侧别编码。 |
 
 ## 快速开始
+
+0.2.0 版使用 OPCS-4.11。0.1.0 版使用 OPCS-4.10。
 
 ```sh
 cargo add opcs
@@ -49,4 +52,4 @@ assert_eq!(findings[0].rule, Rule::SubsidiaryInPrimaryPosition);
 
 - [GitHub 上的源代码](https://github.com/opcs-rust/opcs-rust)
 - [项目规范](https://github.com/opcs-rust/opcs-rust/blob/main/spec/README.md)
-- [《国家临床编码标准 OPCS-4（2025）》，NHS England（PDF，英文）](https://classbrowser.nhs.uk/ref_books/OPCS-4.10_NCCS-2025.pdf)
+- [《国家临床编码标准 OPCS-4（2026）》，NHS England（PDF，英文）](https://classbrowser.nhs.uk/ref_books/OPCS-4.11_NCCS-2026.pdf)

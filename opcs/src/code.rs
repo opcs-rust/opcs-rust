@@ -285,6 +285,7 @@ mod tests {
         let b = Code::parse("H229").unwrap();
         assert_eq!(a, b);
         assert_eq!(a.to_string(), "H22.9");
+        assert_eq!(a.letter(), 'H');
         assert_eq!(a.category().as_str(), "H22");
         assert_eq!(a.subdivision(), 9);
         assert!(a.is_unspecified());
@@ -293,6 +294,14 @@ mod tests {
 
     #[test]
     fn rejects_bad_input() {
+        assert_eq!(
+            Code::parse("H2é9").unwrap_err().to_string(),
+            "expected a digit at position 2, found 'é'"
+        );
+        assert_eq!(
+            Code::parse("H22-9").unwrap_err().to_string(),
+            "expected '.' before the last digit, found '-'"
+        );
         assert_eq!(Code::parse(""), Err(ParseError::Length { found: 0 }));
         assert_eq!(Code::parse("H22"), Err(ParseError::Length { found: 3 }));
         assert_eq!(Code::parse("I22.9"), Err(ParseError::Letter { found: 'I' }));

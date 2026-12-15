@@ -3,7 +3,7 @@
 //! the NHS.
 //!
 //! This crate implements the structural rules of OPCS-4 as set out in the
-//! *National Clinical Coding Standards OPCS-4 (2025)* (for OPCS-4.10), as
+//! *National Clinical Coding Standards OPCS-4 (2026)* (for OPCS-4.11), as
 //! distilled in this repository's `spec/`:
 //!
 //! - [`Code`] and [`Category`]: parse and validate `H22.9` / `H22`
@@ -11,7 +11,7 @@
 //! - [`Chapter`]: the 24 chapters, their published ranges, and the overflow
 //!   `O` categories (spec/02-chapters.md).
 //! - [`check_sequence`]: sequencing and usage rules for an episode's codes —
-//!   subsidiary Chapters Y/Z, retired and paused codes, laterality
+//!   subsidiary Chapters Y/Z, retired and paused codes, laterality, extended categories
 //!   (spec/03-sequencing.md).
 //! - [`standards`]: the Index of Standards, for citation (spec/04-standards.md).
 //! - [`Classification`]: load the code titles from your own OPCS-4 release
@@ -37,6 +37,7 @@
 mod chapter;
 mod classification;
 mod code;
+mod extended;
 mod laterality;
 mod sequence;
 pub mod standards;

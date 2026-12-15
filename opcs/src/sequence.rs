@@ -34,9 +34,11 @@ pub enum Rule {
     /// A Z94 laterality code is attached to a Chapter K procedure
     /// (spec/03 rule 5; PCSZ2, PChSK2).
     LateralityWithHeart,
-    /// An overflow code whose chapter the 2025 standards do not list, so the
+    /// An overflow code whose chapter the 2026 standards do not list, so the
     /// other checks cannot place it (spec/03 rule 6).
     UnknownOverflowCategory,
+    /// An extended category uses .8 or .9 (spec/03 rule 7, PRule 5).
+    ExtendedCategoryResidual,
 }
 
 impl Rule {
@@ -49,7 +51,7 @@ impl Rule {
             Self::Retired => "PRule6",
             Self::Paused => "Appendix 1",
             Self::LateralityWithHeart => "PCSZ2",
-            Self::UnknownOverflowCategory => "PRule5",
+            Self::UnknownOverflowCategory | Self::ExtendedCategoryResidual => "PRule5",
         }
     }
 
@@ -99,8 +101,9 @@ impl fmt::Display for Finding {
                 "Z94 laterality must not be assigned in addition to Chapter K procedures"
             }
             Rule::UnknownOverflowCategory => {
-                "overflow category not listed under any chapter in NCCS OPCS-4 (2025)"
+                "overflow category not listed under any chapter in NCCS OPCS-4 (2026)"
             }
+            Rule::ExtendedCategoryResidual => "only the principal category may use .8 or .9",
         };
         let level = match self.severity() {
             Severity::Error => "error",
@@ -159,6 +162,11 @@ pub fn check_sequence(codes: &[Code]) -> Vec<Finding> {
         }
         if is_paused(code) {
             push(Rule::Paused);
+        }
+        if (code.is_other_specified() || code.is_unspecified())
+            && code.category().principal().is_some()
+        {
+            push(Rule::ExtendedCategoryResidual);
         }
     }
     findings
@@ -233,11 +241,35 @@ mod tests {
 
     #[test]
     fn retired_and_paused() {
+        assert_eq!(
+            rules(&["Y76.1", "H68.9", "G80.3"]),
+            [
+                (0, Rule::SubsidiaryInPrimaryPosition),
+                (0, Rule::Retired),
+                (1, Rule::Retired),
+                (2, Rule::Retired)
+            ]
+        );
         assert_eq!(rules(&["G80.2"]), [(0, Rule::Retired)]);
         assert_eq!(rules(&["A01.1", "X63.1"]), [(1, Rule::Retired)]);
         let f = check_sequence_str(&["M53.3"]).unwrap();
         assert_eq!(f.len(), 1);
         assert_eq!(f[0].severity(), Severity::Warning);
+    }
+
+    #[test]
+    fn extended_categories_and_ordering() {
+        assert!(rules(&["E02.8", "E07.1", "K57.9", "O55.1"]).is_empty());
+        assert_eq!(
+            rules(&["O48.8", "E07.9", "K62.8", "O55.9"]),
+            [
+                (0, Rule::SubsidiaryInPrimaryPosition),
+                (0, Rule::ExtendedCategoryResidual),
+                (1, Rule::ExtendedCategoryResidual),
+                (2, Rule::ExtendedCategoryResidual),
+                (3, Rule::ExtendedCategoryResidual)
+            ]
+        );
     }
 
     #[test]

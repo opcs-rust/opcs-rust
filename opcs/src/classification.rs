@@ -219,6 +219,28 @@ mod tests {
     }
 
     #[test]
+    fn error_sources_preserve_io_and_parse_failures() {
+        use std::error::Error;
+        let io = Classification::from_reader(&b"A01\tx\nA011\t\xff"[..]).unwrap_err();
+        assert!(io.to_string().starts_with("read failed: "));
+        assert_eq!(
+            io.source()
+                .unwrap()
+                .downcast_ref::<std::io::Error>()
+                .unwrap()
+                .kind(),
+            std::io::ErrorKind::InvalidData
+        );
+        let bad = Classification::from_reader(&b"I01\tx"[..]).unwrap_err();
+        assert_eq!(
+            bad.source().unwrap().downcast_ref::<ParseError>(),
+            Some(&ParseError::Letter { found: 'I' })
+        );
+        let missing = Classification::from_reader(&b"A01"[..]).unwrap_err();
+        assert!(missing.source().is_none());
+    }
+
+    #[test]
     fn errors_name_the_line() {
         let e = |s: &str| {
             Classification::from_reader(s.as_bytes())

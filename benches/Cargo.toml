@@ -1,0 +1,19 @@
+[package]
+name = "opcs-benchmarks"
+version = "0.0.0"
+edition = "2021"
+publish = false
+
+[workspace]
+
+[dev-dependencies]
+opcs = { path = "../opcs" }
+criterion = { version = "0.8", default-features = false, features = ["cargo_bench_support"] }
+
+[[bench]]
+name = "opcs"
+path = "opcs.rs"
+harness = false
+
+[profile.release]
+overflow-checks = true

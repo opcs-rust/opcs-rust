@@ -13,7 +13,7 @@ Nid yw'r prosiect hwn yn cynnwys unrhyw gynnwys o ddosbarthiad OPCS-4. NHS Engla
 - **Codau:** dosrannu `H22.9`, `H229` a chategorïau fel `H22`, gyda gwallau wedi'u teipio; adnabod `.8` (arall penodedig) a `.9` (amhenodol).
 - **Penodau:** pob un o'r 24 pennod, eu hystodau cyhoeddedig, a'r bennod y mae pob categori gorlif `O` yn perthyn iddi. Gweler [Penodau](penodau/).
 - **Gwiriadau dilyniant:** gwirio codau cyfnod gofal yn erbyn y rheolau isod, gyda phob canfyddiad yn dyfynnu ei safon.
-- **Safonau:** pob un o'r 203 dynodydd ym Mynegai Safonau'r Safonau Codio Clinigol Cenedlaethol OPCS-4 (2025).
+- **Safonau:** pob un o'r 171 dynodydd ym Mynegai Safonau'r Safonau Codio Clinigol Cenedlaethol OPCS-4 (2026).
 - **Llwythwr rhyddhad:** llwytho teitlau codau o'ch ffeil rhyddhad OPCS-4 eich hun.
 - **Diogel o ran dyluniad:** dim dibyniaethau, dim cod `unsafe`, a dim panig ar unrhyw fewnbwn.
 
@@ -23,11 +23,14 @@ Nid yw'r prosiect hwn yn cynnwys unrhyw gynnwys o ddosbarthiad OPCS-4. NHS Engla
 |---|---|
 | `PRule 7` | Dim ond mewn safle eilaidd y caiff codau Pennod Y a Z eu codio. |
 | `PGCS14` | Daw cod Pennod Y o flaen codau Pennod Z yr un driniaeth. |
+| `PRule 5` | Dim ond y prif gategori a all ddefnyddio .8 neu .9. |
 | `PRule 6` | Ni ddylid defnyddio codau a chategorïau sydd wedi'u hymddeol. |
 | `Appendix 1` | Caiff triniaethau rhwyll sydd wedi'u hoedi eu nodi i'w cadarnhau gyda'r ymgynghorydd cyfrifol. |
 | `PCSZ2` | Dim cod ochroldeb Z94 yn ychwanegol at driniaethau Pennod K (Y Galon). |
 
 ## Cychwyn cyflym
+
+Mae fersiwn 0.2.0 yn defnyddio OPCS-4.11. Mae fersiwn 0.1.0 yn defnyddio OPCS-4.10.
 
 ```sh
 cargo add opcs
@@ -49,4 +52,4 @@ assert_eq!(findings[0].rule, Rule::SubsidiaryInPrimaryPosition);
 
 - [Cod ffynhonnell ar GitHub](https://github.com/opcs-rust/opcs-rust)
 - [Manyleb y prosiect](https://github.com/opcs-rust/opcs-rust/blob/main/spec/README.md)
-- [Safonau Codio Clinigol Cenedlaethol OPCS-4 (2025), NHS England (PDF, Saesneg)](https://classbrowser.nhs.uk/ref_books/OPCS-4.10_NCCS-2025.pdf)
+- [Safonau Codio Clinigol Cenedlaethol OPCS-4 (2026), NHS England (PDF, Saesneg)](https://classbrowser.nhs.uk/ref_books/OPCS-4.11_NCCS-2026.pdf)

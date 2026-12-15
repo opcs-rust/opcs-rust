@@ -3,7 +3,7 @@
 
 use crate::code::Code;
 
-/// The laterality codes in category Z94 that NCCS OPCS-4 (2025) uses in its
+/// The laterality codes in category Z94 that NCCS OPCS-4 (2026) uses in its
 /// examples.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum Laterality {

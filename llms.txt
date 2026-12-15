@@ -1,6 +1,6 @@
 # opcs-rust
 
-> Rust workspace for OPCS-4, the UK OPCS Classification of Interventions and Procedures: code parsing, chapters and overflow categories, sequencing checks from the National Clinical Coding Standards OPCS-4 (2025), the Index of Standards, and a release-file loader, plus the opcs command-line tool. Zero external dependencies. Ships no classification content.
+> Rust workspace for OPCS-4, the UK OPCS Classification of Interventions and Procedures: code parsing, chapters and overflow categories, sequencing checks from the National Clinical Coding Standards OPCS-4 (2026), the Index of Standards, and a release-file loader, plus the opcs command-line tool. Zero external dependencies. Ships no classification content.
 
 Independent work, not affiliated with or endorsed by NHS England. Ships no OPCS-4 Tabular List or Alphabetical Index; obtain the classification from NHS England (TRUD) under its own terms.
 

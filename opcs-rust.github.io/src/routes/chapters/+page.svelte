@@ -27,7 +27,7 @@
 				are only ever coded in a secondary position. When a chapter is full, overflow categories
 				use the letter <code>O</code> whatever chapter they belong to.
 			</p>
-			<p>Ranges as published in the National Clinical Coding Standards OPCS-4 (2025), for OPCS-4.10.</p>
+			<p>Ranges come from the National Clinical Coding Standards OPCS-4 (2026) and the OPCS-4.11 Tabular List (F and N).</p>
 			<div class="table-scroll">
 				<DataTable label="OPCS-4 chapters">
 					<DataTableHead>
@@ -42,7 +42,7 @@
 							<DataTableRow>
 								<DataTableTD><code>{ch.letter}</code></DataTableTD>
 								<DataTableTD>{ch.title}</DataTableTD>
-								<DataTableTD>{ch.ranges || 'Not listed in NCCS 2025'}</DataTableTD>
+								<DataTableTD>{ch.ranges}</DataTableTD>
 							</DataTableRow>
 						{/each}
 					</DataTableBody>

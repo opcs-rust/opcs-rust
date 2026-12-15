@@ -75,15 +75,13 @@ fn cmd_chapters(out: &mut String, args: &[String]) -> Outcome {
         return Err(Fatal("chapters takes no arguments".into()));
     }
     for c in Chapter::ALL {
-        let ranges = c.published_ranges().map_or_else(
-            || "(not listed in NCCS 2025)".to_owned(),
-            |rs| {
-                rs.iter()
-                    .map(ToString::to_string)
-                    .collect::<Vec<_>>()
-                    .join(", ")
-            },
-        );
+        let ranges = c
+            .published_ranges()
+            .unwrap_or(&[])
+            .iter()
+            .map(ToString::to_string)
+            .collect::<Vec<_>>()
+            .join(", ");
         out.push_str(&format!("{}\t{}\t{ranges}\n", c.letter(), c.title()));
     }
     Ok(true)
@@ -131,7 +129,7 @@ fn cmd_title(out: &mut String, args: &[String]) -> Outcome {
 /// spec/06 rule 5.
 fn cmd_search(out: &mut String, args: &[String]) -> Outcome {
     let (release, rest) = load_release(args)?;
-    if rest.is_empty() {
+    if rest.iter().all(|word| word.trim().is_empty()) {
         return Err(Fatal("expected search words".into()));
     }
     for (code, t) in release.search(&rest.join(" ")) {
@@ -161,9 +159,15 @@ fn run(args: &[String], out: &mut String) -> Outcome {
 }
 
 fn main() -> ExitCode {
-    let args: Vec<String> = std::env::args().skip(1).collect();
+    let args = std::env::args_os()
+        .skip(1)
+        .map(|arg| {
+            arg.into_string()
+                .map_err(|_| Fatal("arguments must be UTF-8".into()))
+        })
+        .collect::<Result<Vec<_>, _>>();
     let mut out = String::new();
-    let result = run(&args, &mut out);
+    let result = args.and_then(|args| run(&args, &mut out));
     // A closed stdout (e.g. piped into `head`) is not worth a panic.
     let _ignored = std::io::stdout().write_all(out.as_bytes());
     match result {
