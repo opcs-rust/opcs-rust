@@ -17,11 +17,11 @@ that completes them.
   zh-cn/zh-001 and ar-eg/ar-001. Content: `opcs-rust.github.io/locales/`;
   UI chrome: `opcs-rust.github.io/src/lib/i18n.ts`. See spec/locale/index.md.
 
-## Release
+## Release procedure
 
-- [ ] Next release: publish `opcs` first, then `opcs-cli` (only when asked).
-  A fresh `opcs` trips the 2-day minimum-age resolver policy; publish
-  `opcs-cli` with `CARGO_RESOLVER_INCOMPATIBLE_PUBLISH_AGE=allow`.
+Only publish when asked. Publish `opcs` first, then `opcs-cli`. For a
+same-day release, use `CARGO_RESOLVER_INCOMPATIBLE_PUBLISH_AGE=allow` for
+the CLI so Cargo can resolve the new library within the two-day window.
 
 ## Ongoing maintenance
 
@@ -30,6 +30,7 @@ that completes them.
 
 ## Done
 
+- [x] Published `opcs` 0.2.0 and `opcs-cli` 0.2.0 to crates.io (2026-12-15).
 - [x] Updated to NCCS OPCS-4 (2026) v13.1 and OPCS-4.11 across the specs,
   library, CLI, website and all 11 locales. The index has 171 standards.
 - [x] Filled the Chapter F range (F01–F67) and verified Chapter N against
