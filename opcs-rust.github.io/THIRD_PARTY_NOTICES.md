@@ -1,11 +1,12 @@
 # Third-party notices
 
-This site depends on four **Lily Design System** npm packages (Svelte 5
+This site depends on five **Lily Design System** npm packages (Svelte 5
 editions), used under the MIT License. Vite bundles the components it
 actually imports into the static output in `build/`.
 
 - Packages:
   - https://www.npmjs.com/package/@lilydesignsystem/svelte-headless
+  - https://www.npmjs.com/package/@lilydesignsystem/svelte-locale-picker
   - https://www.npmjs.com/package/@lilydesignsystem/svelte-theme-picker
   - https://www.npmjs.com/package/@lilydesignsystem/svelte-text-size-picker
   - https://www.npmjs.com/package/@lilydesignsystem/svelte-share-picker

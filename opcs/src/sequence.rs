@@ -136,13 +136,8 @@ pub fn check_sequence(codes: &[Code]) -> Vec<Finding> {
     for (index, &code) in codes.iter().enumerate() {
         let mut push = |rule| findings.push(Finding { index, code, rule });
         let chapter = code.chapter();
-        match chapter {
-            None => push(Rule::UnknownOverflowCategory),
-            Some(ch) if !ch.is_subsidiary() => {
-                primary = Some(ch);
-                seen_site = false;
-            }
-            Some(ch) => {
+        if let Some(ch) = chapter {
+            if ch.is_subsidiary() {
                 if index == 0 {
                     push(Rule::SubsidiaryInPrimaryPosition);
                 }
@@ -152,9 +147,9 @@ pub fn check_sequence(codes: &[Code]) -> Vec<Finding> {
                 if ch == Chapter::Z {
                     seen_site = true;
                 }
-                if primary == Some(Chapter::K) && is_laterality_code(code) {
-                    push(Rule::LateralityWithHeart);
-                }
+            } else {
+                primary = Some(ch);
+                seen_site = false;
             }
         }
         if is_retired(code) {
@@ -162,6 +157,12 @@ pub fn check_sequence(codes: &[Code]) -> Vec<Finding> {
         }
         if is_paused(code) {
             push(Rule::Paused);
+        }
+        if primary == Some(Chapter::K) && is_laterality_code(code) {
+            push(Rule::LateralityWithHeart);
+        }
+        if chapter.is_none() {
+            push(Rule::UnknownOverflowCategory);
         }
         if (code.is_other_specified() || code.is_unspecified())
             && code.category().principal().is_some()

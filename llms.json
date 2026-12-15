@@ -48,12 +48,12 @@
         {
           "title": "spec/02-chapters.md",
           "url": "spec/02-chapters.md",
-          "description": "the 24 chapters, ranges, overflow O categories"
+          "description": "the 24 chapters, ranges, overflow O and extended categories (PRule 3, PRule 5)"
         },
         {
           "title": "spec/03-sequencing.md",
           "url": "spec/03-sequencing.md",
-          "description": "sequencing and usage checks (PRule 6, PRule 7, PGCS14, PCSZ2, Appendix 1)"
+          "description": "sequencing and usage checks (PRule 5, PRule 6, PRule 7, PGCS14, PCSZ2, Appendix 1)"
         },
         {
           "title": "spec/04-standards.md",

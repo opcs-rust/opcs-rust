@@ -28,9 +28,6 @@ terms are available by arrangement.
 | Declared in | `[workspace.package] license` in [`Cargo.toml`](Cargo.toml), inherited by every published crate |
 | Copyright holder | Joel Parker Henderson (joel@joelparkerhenderson.com) |
 
-History: until this change the expression was `Apache-2.0 OR MIT`. The
-authoritative list is [spec/licenses/index.md](spec/licenses/index.md).
-
 ## What "OR" means
 
 You choose. The expression is disjunctive: a recipient may comply with

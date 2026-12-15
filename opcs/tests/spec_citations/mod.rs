@@ -10,12 +10,23 @@ fn repo_root() -> PathBuf {
     Path::new(env!("CARGO_MANIFEST_DIR")).join("..")
 }
 
-/// Files that may carry citations: crate sources, the crate README, and spec/.
+/// Files that may carry citations: crate sources, tests, READMEs, skills,
+/// site sources, and spec/.
 fn cited_files(root: &Path) -> Vec<PathBuf> {
-    let mut out = vec![root.join("opcs/README.md"), root.join("README.md")];
+    let mut out = vec![
+        root.join("CLAUDE.md"),
+        root.join("README.md"),
+        root.join("tasks.md"),
+        root.join("opcs/README.md"),
+        root.join("opcs-cli/README.md"),
+    ];
     let mut stack = vec![
         root.join("opcs/src"),
+        root.join("opcs/tests"),
         root.join("opcs-cli/src"),
+        root.join("opcs-cli/tests"),
+        root.join("opcs-rust.github.io/src"),
+        root.join("skills"),
         root.join("spec"),
     ];
     while let Some(dir) = stack.pop() {
@@ -23,7 +34,11 @@ fn cited_files(root: &Path) -> Vec<PathBuf> {
             let path = entry.unwrap().path();
             if path.is_dir() {
                 stack.push(path);
-            } else if path.extension().is_some_and(|e| e == "rs" || e == "md") {
+            } else if path
+                .extension()
+                .and_then(|e| e.to_str())
+                .is_some_and(|e| matches!(e, "rs" | "md" | "ts" | "svelte"))
+            {
                 out.push(path);
             }
         }

@@ -1,4 +1,5 @@
 //! Compare the lookup tables to the normative spec/02 data in the checkout.
+use opcs::status::{PAUSED_CODES, RETIRED_CATEGORIES, RETIRED_CODES};
 use opcs::{check_sequence, Category, Chapter, Code, Rule};
 use std::collections::BTreeMap;
 use std::fs;
@@ -100,4 +101,49 @@ fn chapter_ranges_agree_across_spec_library_and_site() {
             );
         }
     }
+}
+
+#[test]
+fn status_lists_match_the_spec() {
+    let spec = fs::read_to_string(root().join("spec/03-sequencing.md")).unwrap();
+
+    let (_, from_rule3) = spec.split_once("3. **Retired codes**").unwrap();
+    let (rule3, from_rule4) = from_rule3.split_once("4. **Paused procedures**").unwrap();
+    let (_, retired_body) = rule3.split_once("— error.").unwrap();
+    let (codes_part, categories_part) = retired_body
+        .split_once("and every code in categories")
+        .unwrap();
+
+    let retired_codes: Vec<String> = codes_part
+        .split_whitespace()
+        .map(|token| {
+            Code::parse(token.trim_end_matches(','))
+                .unwrap()
+                .to_string()
+        })
+        .collect();
+    assert_eq!(retired_codes, RETIRED_CODES);
+
+    let retired_categories: Vec<String> = categories_part
+        .split_whitespace()
+        .map(|token| {
+            Category::parse(token.trim_end_matches([',', '.']))
+                .unwrap()
+                .to_string()
+        })
+        .collect();
+    assert_eq!(retired_categories, RETIRED_CATEGORIES);
+
+    let (rule4, _) = from_rule4.split_once("5. **No laterality").unwrap();
+    let (_, paused_body) = rule4.split_once("— warning.").unwrap();
+    let (paused_part, _) = paused_body.split_once(':').unwrap();
+    let paused_codes: Vec<String> = paused_part
+        .split_whitespace()
+        .map(|token| {
+            Code::parse(token.trim_end_matches(','))
+                .unwrap()
+                .to_string()
+        })
+        .collect();
+    assert_eq!(paused_codes, PAUSED_CODES);
 }

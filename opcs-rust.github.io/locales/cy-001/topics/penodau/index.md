@@ -2,7 +2,7 @@
 
 24 pennod OPCS-4, gyda'r ystodau categorïau a gyhoeddwyd ar gyfer OPCS-4.11.
 
-Mae gan OPCS-4 24 pennod: 20 pennod ar gyfer systemau'r corff (A–T a V–W), Pennod U ar gyfer delweddu diagnostig, profion ac adsefydlu, Pennod X ar gyfer llawdriniaethau amrywiol, a dwy bennod atodol, Y (dulliau llawdriniaeth) a Z (safleoedd ac ochroldeb llawdriniaeth), na chaiff eu codau eu codio ond mewn safle eilaidd. Pan fo pennod yn llawn, mae ei chategorïau gorlif yn defnyddio'r llythyren `O`, pa bennod bynnag y maent yn perthyn iddi. Daw'r ystodau o'r Safonau Codio Clinigol Cenedlaethol OPCS-4 (2026). Daw’r ystodau ar gyfer F ac N o Restr Dablau OPCS-4.11.
+Mae gan OPCS-4 24 pennod: 20 pennod ar gyfer systemau'r corff (A–T a V–W), Pennod U ar gyfer delweddu diagnostig, profion ac adsefydlu, Pennod X ar gyfer llawdriniaethau amrywiol, a dwy bennod atodol, Y (dulliau llawdriniaeth) a Z (safleoedd ac ochroldeb llawdriniaeth), na chaiff eu codau eu codio ond mewn safle eilaidd. Pan fo pennod yn llawn, mae ei chategorïau gorlif yn defnyddio'r llythyren `O`, pa bennod bynnag y maent yn perthyn iddi. Daw'r ystodau o'r Safonau Codio Clinigol Cenedlaethol OPCS-4 (2026). Daw'r ystodau ar gyfer F ac N o Restr Dablaidd OPCS-4.11.
 
 | Pennod | Teitl | Categorïau |
 |---|---|---|
@@ -23,7 +23,7 @@ Mae gan OPCS-4 24 pennod: 20 pennod ar gyfer systemau'r corff (A–T a V–W), P
 | `Q` | Llwybr Cenhedlu Benywaidd Uchaf | Q01–Q63 |
 | `R` | Llwybr Cenhedlu Benywaidd sy'n Gysylltiedig â Beichiogrwydd, Genedigaeth a'r Cyfnod Ôl-enedigol | R01–R44 |
 | `S` | Croen | S01–S70 |
-| `T` | Meinwe Meddal | T01–T98 |
+| `T` | Meinwe Feddal | T01–T98 |
 | `U` | Delweddu Diagnostig, Profion ac Adsefydlu | U01–U54 |
 | `V` | Esgyrn a Chymalau'r Benglog a'r Asgwrn Cefn | V01–V71 |
 | `W` | Esgyrn a Chymalau Eraill | W01–W99, O06–O10, O17–O19, O21–O27, O29, O32, O35, O37–O41, O49, O51, O55 |
