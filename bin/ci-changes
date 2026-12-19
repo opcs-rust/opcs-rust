@@ -1,0 +1,192 @@
+#!/bin/sh
+# Classify changed files for local CI and scripts.
+#
+# Usage:
+#   bin/ci-changes [--stdin | --base REF] [--format=env|human]
+#
+# Sources (default: working tree + staged + untracked files):
+#   --stdin      read repo-relative paths, one per line, from standard input
+#   --base REF   diff REF..HEAD plus working tree and untracked files
+#
+# Formats (default: env):
+#   --format=env     POSIX sh assignments (rust, crates, docs, site, scripts, ci, benches, fuzz)
+#   --format=human   human-readable summary
+set -eu
+
+source_mode="worktree"
+base_ref=""
+format="env"
+
+usage() {
+  echo "usage: bin/ci-changes [--stdin | --base REF] [--format=env|human]" >&2
+  exit 64
+}
+
+while [ $# -gt 0 ]; do
+  case "$1" in
+    --stdin)
+      [ "$source_mode" = "worktree" ] || usage
+      source_mode="stdin"
+      ;;
+    --base)
+      [ "$source_mode" = "worktree" ] || usage
+      [ $# -ge 2 ] || usage
+      shift
+      base_ref="$1"
+      source_mode="base"
+      ;;
+    --base=*)
+      [ "$source_mode" = "worktree" ] || usage
+      base_ref="${1#--base=}"
+      [ -n "$base_ref" ] || usage
+      source_mode="base"
+      ;;
+    --format=env | --format=human)
+      format="${1#--format=}"
+      ;;
+    --format)
+      [ $# -ge 2 ] || usage
+      shift
+      case "$1" in
+        env | human) format="$1" ;;
+        *) usage ;;
+      esac
+      ;;
+    -h | --help)
+      usage
+      ;;
+    *)
+      usage
+      ;;
+  esac
+  shift
+done
+
+rust=false
+need_opcs=false
+need_cli=false
+docs=false
+site=false
+scripts=false
+ci=false
+benches=false
+fuzz=false
+
+classify_path() {
+  p="${1#./}"
+  [ -n "$p" ] || return 0
+  case "$p" in
+    opcs-rust.github.io/*)
+      site=true
+      ;;
+    benches/*)
+      benches=true
+      ;;
+    fuzz/*)
+      fuzz=true
+      ;;
+    .github/*)
+      ci=true
+      ;;
+    bin/* | .githooks/* | Makefile)
+      scripts=true
+      ;;
+    opcs/*.md | opcs/*/*.md | opcs-cli/*.md | opcs-cli/*/*.md | *.md | spec/* | skills/* | llms.txt | llms.json | LICENSE* | LICENSES/* | .gitignore)
+      docs=true
+      ;;
+    opcs/*)
+      rust=true
+      need_opcs=true
+      need_cli=true
+      ;;
+    opcs-cli/*)
+      rust=true
+      need_cli=true
+      ;;
+    Cargo.toml | Cargo.lock | rust-toolchain.toml | clippy.toml | .config/*)
+      rust=true
+      need_opcs=true
+      need_cli=true
+      ;;
+    *)
+      rust=true
+      need_opcs=true
+      need_cli=true
+      docs=true
+      site=true
+      scripts=true
+      ci=true
+      benches=true
+      fuzz=true
+      ;;
+  esac
+}
+
+collect_paths() {
+  case "$source_mode" in
+    stdin)
+      cat
+      ;;
+    worktree)
+      {
+        git diff --name-only HEAD 2>/dev/null || true
+        git diff --cached --name-only 2>/dev/null || true
+        git ls-files --others --exclude-standard 2>/dev/null || true
+      } | awk 'NF && !seen[$0]++'
+      ;;
+    base)
+      git cat-file -e "$base_ref^{commit}" 2>/dev/null || {
+        echo "ci-changes: unknown base revision '$base_ref'" >&2
+        exit 64
+      }
+      {
+        git diff --name-only "$base_ref" HEAD 2>/dev/null || true
+        git diff --name-only HEAD 2>/dev/null || true
+        git diff --cached --name-only 2>/dev/null || true
+        git ls-files --others --exclude-standard 2>/dev/null || true
+      } | awk 'NF && !seen[$0]++'
+      ;;
+  esac
+}
+
+tmp_list="$(mktemp "${TMPDIR:-/tmp}/ci-changes.XXXXXX")"
+trap 'rm -f "$tmp_list"' EXIT HUP INT TERM
+collect_paths >"$tmp_list"
+
+while IFS= read -r line; do
+  classify_path "$line"
+done <"$tmp_list"
+
+crates=""
+if [ "$rust" = true ]; then
+  if [ "$need_opcs" = true ]; then
+    crates="-p opcs -p opcs-cli"
+  elif [ "$need_cli" = true ]; then
+    crates="-p opcs-cli"
+  else
+    crates="-p opcs -p opcs-cli"
+  fi
+fi
+
+case "$format" in
+  env)
+    printf "rust=%s\n" "$rust"
+    printf "crates='%s'\n" "$crates"
+    printf "docs=%s\n" "$docs"
+    printf "site=%s\n" "$site"
+    printf "scripts=%s\n" "$scripts"
+    printf "ci=%s\n" "$ci"
+    printf "benches=%s\n" "$benches"
+    printf "fuzz=%s\n" "$fuzz"
+    ;;
+  human)
+    printf 'rust: %s\n' "$rust"
+    printf 'crates: %s\n' "${crates:-none}"
+    printf 'docs: %s\n' "$docs"
+    printf 'site: %s\n' "$site"
+    printf 'scripts: %s\n' "$scripts"
+    printf 'ci: %s\n' "$ci"
+    printf 'benches: %s\n' "$benches"
+    printf 'fuzz: %s\n' "$fuzz"
+    ;;
+esac

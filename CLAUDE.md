@@ -8,7 +8,12 @@ Index of Standards, and a release-file loader. Plus the website.
 ## Commands
 
 - Build: `cargo build`
-- Test: `cargo test`
+- Smoke checks (default pre-push gate): `make smoke` or `bin/ci-local --smoke`
+- Changed-only checks: `make test-changed` or `bin/ci-local --changed`
+- Fast full local checks: `make ci-fast` or `bin/ci-local --fast`
+- Script & hook self-tests: `make test-ci-local` or `bin/test-ci-local`
+- Install git hooks (4-mirror deduplicated pre-push): `make install-hooks` or `bin/install-hooks`
+- Test: `cargo test` (or `cargo nextest run`)
 - Lint (must stay clean): `cargo clippy --all-targets -- -D warnings`
 - Format: `cargo fmt`
 - Integration tests: one binary, `opcs/tests/main.rs`; add a suite as

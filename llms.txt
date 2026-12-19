@@ -11,6 +11,7 @@ website serves its own version at https://opcs-rust.github.io/llms.txt.
 
 - [README.md](README.md): project overview, quickstart, licensing
 - [CLAUDE.md](CLAUDE.md): agent and contributor rules, commands, layout
+- [AGENTS.md](AGENTS.md): quick-start guide and local CI workflow
 - [tasks.md](tasks.md): pending work
 - [opcs-rust.github.io](https://opcs-rust.github.io/): project homepage (11 locales)
 
@@ -23,6 +24,7 @@ website serves its own version at https://opcs-rust.github.io/llms.txt.
 - [spec/04-standards.md](spec/04-standards.md): the Index of Standards
 - [spec/05-release-file.md](spec/05-release-file.md): loading a codes-and-titles release file
 - [spec/06-cli.md](spec/06-cli.md): the opcs command-line tool
+- [spec/tests/optimizations/index.md](spec/tests/optimizations/index.md): local CI, nextest profiles, change classification, and pre-push deduplication
 
 ## Crates
 

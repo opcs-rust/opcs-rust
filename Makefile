@@ -10,7 +10,7 @@
 PAGES_PREFIX := opcs-rust.github.io
 PAGES_SIBLING := ../opcs-rust.github.io
 
-.PHONY: publish github-pages ci-minimum-supported-rust-version test-coverage
+.PHONY: publish github-pages ci-minimum-supported-rust-version test-coverage smoke test-changed ci-fast test-ci-local install-hooks
 
 publish:
 	@git diff --quiet --ignore-submodules HEAD -- $(PAGES_PREFIX) \
@@ -33,3 +33,23 @@ ci-minimum-supported-rust-version:
 # cargo-llvm-cov line coverage with a 95% floor; see bin/test-coverage.
 test-coverage:
 	bin/test-coverage
+
+# Cheap-first local smoke checks; see bin/ci-local and spec/tests/optimizations/index.md.
+smoke:
+	bin/ci-local --smoke
+
+# Classify changed files and run only affected local checks.
+test-changed:
+	bin/ci-local --changed
+
+# Full local check pass without coverage, website build, or MSRV.
+ci-fast:
+	bin/ci-local --fast
+
+# Self-tests for bin/ci-changes, bin/ci-local, and .githooks/pre-push.
+test-ci-local:
+	bin/test-ci-local
+
+# Point this clone at the versioned .githooks/ directory.
+install-hooks:
+	bin/install-hooks

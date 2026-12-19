@@ -22,5 +22,6 @@ Update the specs before changing the edition implemented in code.
 | [locale/index.md](locale/index.md) | The website's locales |
 | [locales-for-global-sharing-with-svelte/](locales-for-global-sharing-with-svelte/index.md) | How sites are localized |
 | [monorepo-github-pages/](monorepo-github-pages/index.md) | Publishing the website via git subtree |
+| [tests/optimizations/](tests/optimizations/index.md) | Local CI, nextest profiles, change classification, and pre-push deduplication |
 
 No Tabular List titles or Alphabetical Index entries are included.

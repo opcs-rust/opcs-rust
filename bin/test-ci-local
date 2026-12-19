@@ -1,0 +1,217 @@
+#!/bin/sh
+# Self-tests for bin/ci-changes, bin/ci-local, and .githooks/pre-push.
+set -eu
+
+unset $(git rev-parse --local-env-vars) 2>/dev/null || true
+
+root="$(cd "$(dirname "$0")/.." && pwd)"
+tmpdir="$(mktemp -d "${TMPDIR:-/tmp}/test-ci-local.XXXXXX")"
+trap 'rm -rf "$tmpdir"' EXIT HUP INT TERM
+
+fail() {
+  echo "FAIL: $*" >&2
+  exit 1
+}
+
+assert_eq() {
+  actual="$1"
+  expected="$2"
+  label="$3"
+  if [ "$actual" != "$expected" ]; then
+    fail "$label: expected '$expected', got '$actual'"
+  fi
+}
+
+assert_contains() {
+  haystack="$1"
+  needle="$2"
+  label="$3"
+  case "$haystack" in
+    *"$needle"*) ;;
+    *) fail "$label: expected output to contain '$needle', got: $haystack" ;;
+  esac
+}
+
+assert_not_contains() {
+  haystack="$1"
+  needle="$2"
+  label="$3"
+  case "$haystack" in
+    *"$needle"*) fail "$label: expected output NOT to contain '$needle', got: $haystack" ;;
+    *) ;;
+  esac
+}
+
+# 1. Test bin/ci-changes classification via --stdin and --format=env|human.
+classify_stdin() {
+  printf '%s\n' "$@" | "$root/bin/ci-changes" --stdin --format=env
+}
+
+eval "$(classify_stdin 'opcs/src/code.rs')"
+assert_eq "$rust" "true" "opcs/ rust"
+assert_eq "$crates" "-p opcs -p opcs-cli" "opcs/ crates"
+
+eval "$(classify_stdin 'Cargo.toml')"
+assert_eq "$rust" "true" "root Cargo.toml rust"
+assert_eq "$crates" "-p opcs -p opcs-cli" "root Cargo.toml crates"
+
+eval "$(classify_stdin 'opcs-cli/src/main.rs')"
+assert_eq "$rust" "true" "opcs-cli only rust"
+assert_eq "$crates" "-p opcs-cli" "opcs-cli only crates"
+
+eval "$(classify_stdin 'opcs/src/lib.rs' 'opcs-cli/src/main.rs')"
+assert_eq "$rust" "true" "opcs + opcs-cli rust"
+assert_eq "$crates" "-p opcs -p opcs-cli" "opcs + opcs-cli crates"
+
+eval "$(classify_stdin 'spec/01-code-structure.md' 'README.md')"
+assert_eq "$rust" "false" "docs-only rust"
+assert_eq "$crates" "" "docs-only crates"
+assert_eq "$docs" "true" "docs-only docs"
+assert_eq "$site" "false" "docs-only site"
+
+eval "$(classify_stdin 'opcs-rust.github.io/src/routes/+page.svelte')"
+assert_eq "$rust" "false" "site-only rust"
+assert_eq "$crates" "" "site-only crates"
+assert_eq "$site" "true" "site-only site"
+
+eval "$(classify_stdin 'bin/ci-local')"
+assert_eq "$rust" "false" "scripts-only rust"
+assert_eq "$scripts" "true" "scripts-only scripts"
+
+eval "$(classify_stdin '.github/workflows/ci.yml')"
+assert_eq "$rust" "false" "ci-only rust"
+assert_eq "$ci" "true" "ci-only ci"
+
+eval "$(classify_stdin 'benches/opcs.rs')"
+assert_eq "$rust" "false" "benches-only rust"
+assert_eq "$benches" "true" "benches-only benches"
+
+eval "$(classify_stdin 'fuzz/fuzz_targets/code.rs')"
+assert_eq "$rust" "false" "fuzz-only rust"
+assert_eq "$fuzz" "true" "fuzz-only fuzz"
+
+human_out="$(printf 'opcs-cli/src/main.rs\n' | "$root/bin/ci-changes" --stdin --format=human)"
+assert_contains "$human_out" "rust: true" "human format rust"
+assert_contains "$human_out" "crates: -p opcs-cli" "human format crates"
+
+# 2. Test bin/ci-local --list across modes.
+smoke_list="$("$root/bin/ci-local" --smoke --list)"
+assert_contains "$smoke_list" "docs-check" "smoke list docs-check"
+assert_contains "$smoke_list" "rust-fmt" "smoke list rust-fmt"
+assert_contains "$smoke_list" "rust-clippy" "smoke list rust-clippy"
+assert_contains "$smoke_list" "rust-test-smoke" "smoke list rust-test-smoke"
+assert_not_contains "$smoke_list" "rust-coverage" "smoke list excludes coverage"
+assert_not_contains "$smoke_list" "rust-msrv" "smoke list excludes msrv"
+
+fast_list="$("$root/bin/ci-local" --fast --list)"
+assert_contains "$fast_list" "rust-test" "fast list rust-test"
+assert_contains "$fast_list" "rust-doc" "fast list rust-doc"
+assert_contains "$fast_list" "benches-check" "fast list benches-check"
+assert_contains "$fast_list" "fuzz-check" "fast list fuzz-check"
+assert_contains "$fast_list" "site-check" "fast list site-check"
+assert_not_contains "$fast_list" "rust-coverage" "fast list excludes coverage"
+
+full_list="$("$root/bin/ci-local" --full --list)"
+assert_contains "$full_list" "site-build" "full list site-build"
+assert_contains "$full_list" "rust-coverage" "full list rust-coverage"
+assert_contains "$full_list" "rust-msrv" "full list rust-msrv"
+
+# 3. Test docs-only zero-Cargo skip in an isolated temp repo.
+docs_repo="$tmpdir/docs-repo"
+fake_bin="$tmpdir/fake-bin"
+mkdir -p "$docs_repo/bin" "$docs_repo/spec" "$fake_bin"
+cp "$root/bin/ci-changes" "$docs_repo/bin/ci-changes"
+cp "$root/bin/ci-local" "$docs_repo/bin/ci-local"
+chmod +x "$docs_repo/bin/ci-changes" "$docs_repo/bin/ci-local"
+cat >"$fake_bin/cargo" <<'EOF'
+#!/bin/sh
+echo "unexpected cargo invocation: $*" >&2
+exit 99
+EOF
+chmod +x "$fake_bin/cargo"
+
+git -C "$docs_repo" init -q -b main
+git -C "$docs_repo" config user.name "Test User"
+git -C "$docs_repo" config user.email "test@example.com"
+printf '# Repo\n' >"$docs_repo/README.md"
+git -C "$docs_repo" add README.md bin/ci-changes bin/ci-local
+git -C "$docs_repo" commit -q -m "initial"
+
+printf '# Updated docs\nTwo business days.\n' >"$docs_repo/README.md"
+docs_list="$(cd "$docs_repo" && ./bin/ci-local --changed --list)"
+assert_contains "$docs_list" "docs-check" "docs-only list has docs-check"
+assert_not_contains "$docs_list" "rust-fmt" "docs-only list skips rust-fmt"
+assert_not_contains "$docs_list" "rust-clippy" "docs-only list skips rust-clippy"
+assert_not_contains "$docs_list" "rust-test-smoke" "docs-only list skips rust-test-smoke"
+
+if ! (cd "$docs_repo" && PATH="$fake_bin:$PATH" ./bin/ci-local --changed >/dev/null 2>&1); then
+  fail "docs-only --changed failed or invoked cargo"
+fi
+
+# 4. Test isolated temp-repo 4-mirror .githooks/pre-push stamp deduplication.
+hook_repo="$tmpdir/hook-repo"
+mkdir -p "$hook_repo/.githooks" "$hook_repo/bin"
+cp "$root/.githooks/pre-push" "$hook_repo/.githooks/pre-push"
+cp "$root/bin/install-hooks" "$hook_repo/bin/install-hooks"
+chmod +x "$hook_repo/.githooks/pre-push" "$hook_repo/bin/install-hooks"
+
+git -C "$hook_repo" init -q -b main
+git -C "$hook_repo" config user.name "Test User"
+git -C "$hook_repo" config user.email "test@example.com"
+printf 'initial\n' >"$hook_repo/README.md"
+git -C "$hook_repo" add README.md .githooks/pre-push bin/install-hooks
+git -C "$hook_repo" commit -q -m "initial"
+(cd "$hook_repo" && ./bin/install-hooks >/dev/null)
+assert_eq "$(git -C "$hook_repo" config --get core.hooksPath)" ".githooks" "install-hooks sets core.hooksPath"
+
+count_file="$tmpdir/runner-count"
+: >"$count_file"
+mock_runner="$tmpdir/mock-runner"
+cat >"$mock_runner" <<EOF
+#!/bin/sh
+echo "\$*" >>"$count_file"
+exit 0
+EOF
+chmod +x "$mock_runner"
+
+head_sha="$(git -C "$hook_repo" rev-parse HEAD)"
+zero_sha="0000000000000000000000000000000000000000"
+push_stdin="refs/heads/main $head_sha refs/heads/main $zero_sha"
+
+for mirror in \
+  "git@github.com:opcs-rust/opcs-rust.git" \
+  "git@gitlab.com:opcs-rust/opcs-rust.git" \
+  "git@codefloe.org:opcs-rust/opcs-rust.git" \
+  "git@codeberg.org:opcs-rust/opcs-rust.git"
+do
+  printf '%s\n' "$push_stdin" | (cd "$hook_repo" && CI_PRE_PUSH_RUNNER="$mock_runner" ./.githooks/pre-push origin "$mirror" >/dev/null 2>&1)
+done
+
+run_count="$(wc -l <"$count_file" | tr -d '[:space:]')"
+assert_eq "$run_count" "1" "4-mirror pre-push runs once"
+
+stamp_path="$(cd "$hook_repo" && printf '%s/ci-local-pre-push.stamp' "$(git rev-parse --git-dir)")"
+(cd "$hook_repo" && test -f "$stamp_path") || fail "pre-push stamp file missing at $hook_repo/$stamp_path"
+
+dry_out="$(printf '%s\n' "$push_stdin" | (cd "$hook_repo" && CI_PRE_PUSH_DRY_RUN=1 CI_PRE_PUSH_RUNNER="$mock_runner" ./.githooks/pre-push origin "git@github.com:opcs-rust/opcs-rust.git"))"
+assert_contains "$dry_out" "dry-run skip" "pre-push dry-run skips cached"
+
+dry_uncached_out="$(printf '%s\n' "$push_stdin" | (cd "$hook_repo" && CI_PRE_PUSH_NO_CACHE=1 CI_PRE_PUSH_DRY_RUN=1 CI_PRE_PUSH_RUNNER="$mock_runner" ./.githooks/pre-push origin "git@github.com:opcs-rust/opcs-rust.git"))"
+assert_contains "$dry_uncached_out" "dry-run would run" "pre-push dry-run with NO_CACHE"
+run_count="$(wc -l <"$count_file" | tr -d '[:space:]')"
+assert_eq "$run_count" "1" "dry-run does not execute runner"
+
+printf '%s\n' "$push_stdin" | (cd "$hook_repo" && CI_PRE_PUSH_NO_CACHE=1 CI_PRE_PUSH_RUNNER="$mock_runner" ./.githooks/pre-push origin "git@github.com:opcs-rust/opcs-rust.git" >/dev/null 2>&1)
+run_count="$(wc -l <"$count_file" | tr -d '[:space:]')"
+assert_eq "$run_count" "2" "CI_PRE_PUSH_NO_CACHE=1 bypasses stamp"
+
+printf '%s\n' "$push_stdin" | (cd "$hook_repo" && CI_PRE_PUSH_MODE=off CI_PRE_PUSH_RUNNER="$mock_runner" ./.githooks/pre-push origin "git@github.com:opcs-rust/opcs-rust.git" >/dev/null 2>&1)
+run_count="$(wc -l <"$count_file" | tr -d '[:space:]')"
+assert_eq "$run_count" "2" "CI_PRE_PUSH_MODE=off skips runner"
+
+printf 'second\n' >"$hook_repo/README.md"
+printf '%s\n' "$push_stdin" | (cd "$hook_repo" && CI_PRE_PUSH_RUNNER="$mock_runner" ./.githooks/pre-push origin "git@github.com:opcs-rust/opcs-rust.git" >/dev/null 2>&1)
+run_count="$(wc -l <"$count_file" | tr -d '[:space:]')"
+assert_eq "$run_count" "3" "modified worktree invalidates stamp"
+
+echo "test-ci-local: all checks passed"

@@ -1,0 +1,104 @@
+# Local CI and Testing Optimizations
+
+Normative specification for the cheap-first local verification runner, change classifier, `cargo-nextest` profiles, and 4-mirror `pre-push` hook deduplication in `opcs-rust`.
+
+## Goals
+
+1. **Cheap-first fail-fast smoke loop (`bin/ci-local --smoke`):** run sub-second formatting, doc, and script self-tests before invoking `cargo clippy` and `cargo nextest` library unit tests, stopping on the first failure (`--keep-going` overrides).
+2. **Change-aware narrowing (`bin/ci-changes` + `bin/ci-local --changed`):** classify changed files into `rust`, `crates`, `docs`, `site`, `scripts`, `ci`, `benches`, and `fuzz`. Docs-only, site-only, script-only, and CI-only edits skip Cargo completely (`rust=false`, `crates=""`). When only `opcs-cli/` changes, Cargo runs only `-p opcs-cli`; when `opcs/` or root Cargo/toolchain configuration changes, Cargo runs `-p opcs -p opcs-cli`.
+3. **Clean-room reproducibility:** `bin/ci-local` strips `kache` compiler/test wrappers and `kache/shims` from `PATH` by default (`CI_KEEP_CACHE=1` opts back in) and clears git hook local env vars so nested temp-repo tests remain isolated.
+4. **4-mirror `pre-push` deduplication:** `origin` pushes to four remotes (GitHub, GitLab, Codefloe, Codeberg). `.githooks/pre-push` writes a SHA-256 fingerprint of `(mode, scope, HEAD, working-tree diff, status)` to `$(git rev-parse --git-dir)/ci-local-pre-push.stamp` so mirrors 2 through 4 reuse the verified result without repeating the gate run.
+5. **Preserve all safety and quality guards:** `-D warnings`, `overflow-checks = true` in `[profile.release]`, `retries = 0` in all nextest profiles, and all workspace clippy lints remain strict.
+
+## Profiles and configuration
+
+### `Cargo.toml`
+
+Existing workspace profiles are preserved unchanged:
+
+- `[profile.dev]`: `debug = "line-tables-only"`, `split-debuginfo = "unpacked"`, `[profile.dev.package."*"] debug = false`
+- `[profile.mutants]`: `inherits = "test"`, `debug = "none"`, `incremental = false`
+- `[profile.release]`: `overflow-checks = true`
+
+### `.config/nextest.toml`
+
+| Profile | `fail-fast` | `retries` | `slow-timeout` | Status levels |
+| --- | --- | --- | --- | --- |
+| `default` | `false` | `0` | `60s` | nextest default |
+| `ci` | `false` | `0` | `60s` | nextest default |
+| `smoke` | `true` | `0` | — | `status-level = "fail"`, `final-status-level = "slow"` |
+
+When `CARGO_NEXTEST=0` is set or `cargo-nextest` is unavailable, `bin/ci-local` falls back to `cargo test --lib` (`--smoke`) or `cargo test` (`--fast` / `--full`).
+
+## Change classification (`bin/ci-changes`)
+
+`bin/ci-changes [--stdin | --base REF] [--format=env|human]` classifies paths into:
+
+- `rust`: `true` for `opcs/*` (non-Markdown), `opcs-cli/*` (non-Markdown), `Cargo.toml`, `Cargo.lock`, `rust-toolchain.toml`, `clippy.toml`, `.config/*`, or unknown paths. `false` for docs-only, site-only, scripts-only, CI-only, benches-only, and fuzz-only changes.
+- `crates`: `"-p opcs -p opcs-cli"` when `opcs/` or root workspace files change; `"-p opcs-cli"` when only `opcs-cli/` changes; `""` when `rust=false`.
+- `docs`: `true` for `*.md`, `spec/*`, `skills/*`, `llms.txt`, `llms.json`, `LICENSE*`, `LICENSES/*`, `.gitignore`.
+- `site`: `true` for `opcs-rust.github.io/*`.
+- `scripts`: `true` for `bin/*`, `.githooks/*`, `Makefile`.
+- `ci`: `true` for `.github/*`.
+- `benches`: `true` for `benches/*`.
+- `fuzz`: `true` for `fuzz/*`.
+
+## Deferred CI matrix
+
+| Gate / Job | `--smoke` (default) | `--changed` | `--fast` | `--full` | GitHub Actions CI |
+| --- | --- | --- | --- | --- | --- |
+| `docs-check` (Markdown hygiene) | yes | when `docs`/`scripts`/`ci` | yes | yes | — |
+| `test-ci-local` (script + hook self-tests) | yes | when `scripts`/`ci` | yes | yes | — |
+| `rust-fmt` (`cargo fmt --all -- --check`) | yes | when `rust=true` | yes | yes | `test` |
+| `rust-clippy` (`cargo clippy ... --all-targets -- -D warnings`) | yes | when `rust=true` | yes | yes | `test` |
+| `rust-test-smoke` (`nextest --profile smoke --lib`, fallback `cargo test --lib`) | yes | when `rust=true` (`--smoke`) | — | — | — |
+| `rust-test` (`nextest --profile ci` + `cargo test --doc`) | deferred | when `rust=true` (`--fast`/`--full`) | yes | yes | `test` (`cargo test --all`) |
+| `rust-doc` (`RUSTDOCFLAGS="-D warnings" cargo doc --no-deps`) | deferred | when `rust=true` (`--fast`/`--full`) | yes | yes | — |
+| `benches-check` (`benches`: `cargo check --all-targets`) | deferred | when `benches=true` | yes | yes | — |
+| `fuzz-check` (`fuzz`: `cargo check --all-targets`) | deferred | when `fuzz=true` | yes | yes | — |
+| `site-check` (`opcs-rust.github.io`: `pnpm run check`) | deferred | when `site=true` | yes | yes | `site` |
+| `site-build` (`opcs-rust.github.io`: `pnpm run build`) | deferred | when `site=true` (`--full`) | deferred | yes | `site` |
+| `rust-coverage` (`bin/test-coverage`, 95% line floor) | deferred | when `rust=true` (`--full`) | deferred | yes | `test` |
+| `rust-msrv` (`bin/make-ci-minimum-supported-rust-version`, N-2/N-1) | deferred | when `rust=true` (`--full`) | deferred | yes | `msrv` (`1.98`) |
+
+Note: `opcs` integration tests (`spec_citations`, `published_data`, `no_panic`) read files across `spec/`, `opcs-rust.github.io/`, and `skills/`. To keep docs-only and site-only local loops fast (`rust=false`), cross-project citation and table-sync tests are deferred to `--fast`, `--full`, and GitHub Actions CI.
+
+## Pre-push hook (`.githooks/pre-push`)
+
+Install once per clone with `bin/install-hooks` (or `make install-hooks`), which sets `git config core.hooksPath .githooks`.
+
+- `CI_PRE_PUSH_MODE`: `smoke` (default), `changed`, `fast`, `full`, or `off`.
+- `CI_PRE_PUSH_NO_CACHE=1`: bypasses the stamp cache and runs the selected gate suite.
+- `CI_PRE_PUSH_DRY_RUN=1`: prints whether the hook would run or skip from cache without executing `bin/ci-local` or writing the stamp.
+- `CI_PRE_PUSH_STAMP`: overrides the stamp path (defaults to `$(git rev-parse --git-dir)/ci-local-pre-push.stamp`).
+
+## Measured timings
+
+Measured with `/usr/bin/time -p` on Apple Silicon (`aarch64-apple-darwin`, Rust `1.100.1`, `cargo-nextest 0.9.149`, Node `26.8.1`) with a warm target directory.
+
+### Baseline (before)
+
+| Command | Environment | `real` (s) | `user` (s) | `sys` (s) | Scope |
+| --- | --- | --- | --- | --- | --- |
+| `cargo fmt --all -- --check` | `kache` active | 0.07 | 0.04 | 0.01 | Workspace formatting |
+| `cargo clippy --workspace --all-targets -- -D warnings` | `kache` active | 0.15 | 0.08 | 0.03 | Workspace lints |
+| `cargo test --workspace` | `kache` active | 0.52 | 0.40 | 0.20 | 25 unit + 13 integration + 2 doctests |
+| `cargo clippy --workspace --all-targets -- -D warnings` | clean-room (no `kache`) | 0.34 | 0.09 | 0.06 | Workspace lints |
+| `cargo test --workspace` | clean-room (no `kache`) | 0.92 | 0.38 | 0.38 | 25 unit + 13 integration + 2 doctests |
+| `cargo nextest run --workspace --lib` | clean-room (no `kache`) | 0.20 | 0.16 | 0.11 | 25 unit tests |
+| `cargo nextest run --workspace` | clean-room (no `kache`) | 0.22 | 0.32 | 0.17 | 38 tests across 4 binaries (no doctests) |
+| `RUSTDOCFLAGS="-D warnings" cargo doc --no-deps --workspace` | clean-room (no `kache`) | 0.67 | 0.22 | 0.16 | Workspace rustdoc |
+| `cd benches && cargo check --all-targets` | clean-room (no `kache`) | 0.48 | 0.16 | 0.08 | Standalone benchmark crate |
+| `cd fuzz && cargo check --all-targets` | clean-room (no `kache`) | 0.33 | 0.13 | 0.07 | Standalone fuzz targets |
+| `cd opcs-rust.github.io && pnpm run check` | clean-room | 2.55 | 2.56 | 0.41 | `svelte-kit sync` + `svelte-check` |
+| `cd opcs-rust.github.io && pnpm run build` | clean-room | 3.59 | 3.31 | 0.98 | Static adapter build |
+
+### After (`bin/ci-local`, clean-room)
+
+| Command | `real` (s) | `user` (s) | `sys` (s) | Scope |
+| --- | --- | --- | --- | --- |
+| `bin/test-ci-local` | 1.18 | 0.49 | 0.54 | Classifier, `--list`, docs-only zero-Cargo skip, 4-mirror stamp deduplication |
+| `bin/ci-local --smoke` (`nextest`) | 1.96 | 0.90 | 0.87 | `docs-check`, `test-ci-local`, `rust-fmt`, `rust-clippy`, `rust-test-smoke` (25 unit tests) |
+| `CARGO_NEXTEST=0 bin/ci-local --smoke` | 1.66 | 0.74 | 0.72 | Same gates using `cargo test --lib` fallback |
+| `bin/ci-local --changed` (Rust + scripts) | 1.83 | 0.92 | 0.88 | Narrowed smoke gates for changed areas |
+| `bin/ci-local --fast` | 5.00 | 4.00 | 1.77 | Adds full `nextest --profile ci`, doctests, rustdoc, benches/fuzz, and `site-check` |

@@ -1,0 +1,358 @@
+#!/bin/sh
+# Cheap-first local CI runner for opcs-rust. See spec/tests/optimizations/index.md.
+#
+# Usage:
+#   bin/ci-local [--smoke | --fast | --full] [--changed [BASE]] [--list] [--fail-fast | --keep-going]
+#
+# Modes:
+#   --smoke   (default) fast checks + bin/test-ci-local, cargo fmt --check,
+#             single-pass cargo clippy -D warnings, cargo nextest --profile smoke --lib
+#             (falls back to cargo test --lib when CARGO_NEXTEST=0 or nextest absent)
+#   --fast    adds full workspace tests (nextest --profile ci + doctests),
+#             rustdoc (-D warnings), benches/fuzz cargo check, and website check
+#   --full    adds website build, cargo-llvm-cov coverage (95% floor), and MSRV (N-2, N-1)
+#   --changed [BASE]  narrow gates via bin/ci-changes (docs/site-only skips Cargo)
+#   --list    print selected gates without running them
+#   --keep-going / --fail-fast  override fail-fast behavior (--smoke defaults to fail-fast)
+#
+# Environment:
+#   CARGO_NEXTEST=0   force cargo test fallback instead of cargo-nextest
+#   CI_KEEP_CACHE=1   keep kache / compiler wrapper env vars (sanitized by default)
+#   CI_ALLOW_SKIP=1   exit 0 even when optional --full tools are missing
+set -u
+
+# Avoid git hook env leaking into nested temp-repo tests.
+unset $(git rev-parse --local-env-vars) 2>/dev/null || true
+
+root="$(cd "$(dirname "$0")/.." && pwd)"
+logs="$root/target/ci-local"
+
+usage() {
+  echo "usage: bin/ci-local [--smoke | --fast | --full] [--changed [BASE]] [--list] [--fail-fast | --keep-going]" >&2
+  exit 64
+}
+
+mode=""
+list_only=no
+changed=no
+changed_base=""
+fail_fast=""
+
+while [ $# -gt 0 ]; do
+  case "$1" in
+    --smoke | --fast | --full)
+      [ -z "$mode" ] || usage
+      mode="$1"
+      ;;
+    --list)
+      list_only=yes
+      ;;
+    --changed)
+      changed=yes
+      if [ $# -ge 2 ]; then
+        case "$2" in
+          -*) ;;
+          *) shift; changed_base="$1" ;;
+        esac
+      fi
+      ;;
+    --fail-fast)
+      fail_fast=yes
+      ;;
+    --keep-going)
+      fail_fast=no
+      ;;
+    -h | --help)
+      usage
+      ;;
+    *)
+      usage
+      ;;
+  esac
+  shift
+done
+
+if [ -z "$mode" ]; then
+  mode="--smoke"
+fi
+
+if [ -z "$fail_fast" ]; then
+  if [ "$mode" = "--smoke" ]; then
+    fail_fast=yes
+  else
+    fail_fast=no
+  fi
+fi
+
+# Clean-room sanitization: bypass kache compiler/test wrappers unless CI_KEEP_CACHE=1.
+if [ "${CI_KEEP_CACHE:-}" != "1" ]; then
+  if [ -n "${PATH:-}" ]; then
+    PATH="$(printf '%s' "$PATH" | tr ':' '\n' | grep -v 'kache/shims' | paste -sd: -)"
+    export PATH
+  fi
+  unset RUSTC_WRAPPER RUSTC_WORKSPACE_WRAPPER CARGO_TARGET_AARCH64_APPLE_DARWIN_RUNNER CC_KNOWN_WRAPPER_CUSTOM
+  case "${CC:-}" in *kache*) unset CC ;; esac
+  case "${CXX:-}" in *kache*) unset CXX ;; esac
+  case "${HOST_CC:-}" in *kache*) unset HOST_CC ;; esac
+  case "${HOST_CXX:-}" in *kache*) unset HOST_CXX ;; esac
+fi
+
+# Classification flags (all enabled by default when --changed is not passed).
+rust=true
+crates="-p opcs -p opcs-cli"
+docs=true
+site=true
+scripts=true
+ci=true
+benches=true
+fuzz=true
+
+collect_worktree_changes() {
+  {
+    git -C "$root" diff --name-only HEAD 2>/dev/null || true
+    git -C "$root" diff --cached --name-only 2>/dev/null || true
+    git -C "$root" ls-files --others --exclude-standard 2>/dev/null || true
+  } | awk 'NF && !seen[$0]++'
+}
+
+if [ "$changed" = yes ]; then
+  changed_scope=""
+  if [ -n "$changed_base" ]; then
+    resolved_base="$changed_base"
+    if [ "$changed_base" = "upstream" ]; then
+      resolved_base="$(git -C "$root" rev-parse --verify '@{upstream}' 2>/dev/null || git -C "$root" merge-base HEAD origin/main 2>/dev/null || true)"
+      [ -n "$resolved_base" ] || {
+        echo "ci-local: --changed upstream: no @{upstream} or origin/main merge-base found" >&2
+        exit 64
+      }
+      changed_scope="upstream..HEAD + working tree"
+    else
+      git -C "$root" cat-file -e "$resolved_base^{commit}" 2>/dev/null || {
+        echo "ci-local: --changed: unknown base revision '$changed_base'" >&2
+        exit 64
+      }
+      changed_scope="$changed_base..HEAD + working tree"
+    fi
+    eval "$(cd "$root" && "$root/bin/ci-changes" --base "$resolved_base" --format=env)"
+  else
+    wt="$(collect_worktree_changes)"
+    if [ -n "$wt" ]; then
+      changed_scope="working tree"
+      eval "$(cd "$root" && "$root/bin/ci-changes" --format=env)"
+    elif git -C "$root" rev-parse --verify HEAD~1 >/dev/null 2>&1; then
+      changed_scope="HEAD~1..HEAD"
+      eval "$(cd "$root" && "$root/bin/ci-changes" --base HEAD~1 --format=env)"
+    else
+      [ "$list_only" = yes ] || echo "ci-local: no parent commit (HEAD~1) and working tree is clean; nothing to run." >&2
+      exit 0
+    fi
+  fi
+
+  if [ "$rust" = false ] && [ "$docs" = false ] && [ "$site" = false ] && \
+     [ "$scripts" = false ] && [ "$ci" = false ] && [ "$benches" = false ] && [ "$fuzz" = false ]; then
+    [ "$list_only" = yes ] || echo "ci-local: no changed files ($changed_scope); nothing to run." >&2
+    exit 0
+  fi
+
+  if [ "$list_only" = no ]; then
+    printf 'ci-local (%s, changed in %s): rust=%s crates="%s" docs=%s site=%s scripts=%s ci=%s benches=%s fuzz=%s\n' \
+      "$mode" "$changed_scope" "$rust" "$crates" "$docs" "$site" "$scripts" "$ci" "$benches" "$fuzz" >&2
+  fi
+fi
+
+# Determine Cargo package scope.
+rust_scope="--workspace"
+cli_only=no
+if [ "$rust" = true ] && [ "$crates" = "-p opcs-cli" ]; then
+  rust_scope="-p opcs-cli"
+  cli_only=yes
+fi
+
+use_nextest=yes
+if [ "${CARGO_NEXTEST:-}" = "0" ] || ! command -v cargo-nextest >/dev/null 2>&1; then
+  use_nextest=no
+fi
+
+rows=""
+failed=0
+skipped=0
+
+record() {
+  rows="$rows$(printf '%-20s %-5s %6s  %s' "$1" "$2" "$3" "$4")
+"
+  [ "$list_only" = yes ] || printf '%s\t%s\t%s\t%s\n' "$1" "$2" "$3" "$4" >>"$logs/results.tsv"
+}
+
+gate() {
+  name="$1"
+  dir="$2"
+  cmd="$3"
+  if [ "$list_only" = yes ]; then
+    printf '%s\n' "$name"
+    return 0
+  fi
+  if [ "$fail_fast" = yes ] && [ "$failed" -gt 0 ]; then
+    return 0
+  fi
+  printf '%s ... ' "$name" >&2
+  start=$(date +%s)
+  if (cd "$dir" && sh -c "$cmd") >"$logs/$name.log" 2>&1; then
+    result=pass
+  else
+    result=FAIL
+    failed=$((failed + 1))
+  fi
+  seconds=$(($(date +%s) - start))
+  printf '%s (%ss)\n' "$result" "$seconds" >&2
+  record "$name" "$result" "$seconds" ""
+}
+
+skip() {
+  name="$1"
+  why="$2"
+  if [ "$list_only" = yes ]; then
+    printf '%s\n' "$name"
+    return 0
+  fi
+  if [ "$fail_fast" = yes ] && [ "$failed" -gt 0 ]; then
+    return 0
+  fi
+  printf '%s ... SKIP: %s\n' "$name" "$why" >&2
+  skipped=$((skipped + 1))
+  record "$name" SKIP - "$why"
+}
+
+[ "$list_only" = yes ] || { mkdir -p "$logs" && : >"$logs/results.tsv"; }
+
+# Stage 1: zero-build fast checks.
+if [ "$docs" = true ] || [ "$scripts" = true ] || [ "$ci" = true ] || [ "$changed" = no ]; then
+  gate docs-check "$root" '
+    set -eu
+    bad=0
+    check_file() {
+      f="$1"
+      if grep -nE "\.local([^a-zA-Z0-9_-]|$)" "$f" >/dev/null 2>&1; then
+        echo "error: literal .local hostname in $f" >&2
+        bad=1
+      fi
+      if grep -nE -i "\bdays\b" "$f" | grep -vE -i "(calendar|business) days" >/dev/null 2>&1; then
+        echo "error: bare \"days\" in $f (use calendar days or business days)" >&2
+        bad=1
+      fi
+    }
+    for f in *.md opcs/*.md opcs-cli/*.md; do
+      [ -f "$f" ] || continue
+      check_file "$f"
+    done
+    if [ -d spec ]; then
+      while IFS= read -r f; do
+        [ -n "$f" ] && check_file "$f"
+      done <<EOF
+$(find spec -name "*.md" -type f)
+EOF
+    fi
+    exit "$bad"
+  '
+fi
+
+if { [ "$changed" = no ] || [ "$scripts" = true ] || [ "$ci" = true ]; } && [ "${CI_LOCAL_IN_SELF_TEST:-}" != "1" ]; then
+  gate test-ci-local "$root" 'CI_LOCAL_IN_SELF_TEST=1 sh bin/test-ci-local'
+fi
+
+# Stage 2: Rust workspace checks (skipped completely for docs/site/scripts/ci-only changes).
+if [ "$rust" = true ]; then
+  gate rust-fmt "$root" 'cargo fmt --all -- --check'
+  gate rust-clippy "$root" "cargo clippy $rust_scope --all-targets -- -D warnings"
+
+  if [ "$mode" = "--smoke" ]; then
+    if [ "$cli_only" = yes ]; then
+      if [ "$use_nextest" = yes ]; then
+        gate rust-test-smoke "$root" 'cargo nextest run --profile smoke -p opcs-cli'
+      else
+        gate rust-test-smoke "$root" 'cargo test -p opcs-cli'
+      fi
+    else
+      if [ "$use_nextest" = yes ]; then
+        gate rust-test-smoke "$root" 'cargo nextest run --profile smoke --lib --workspace'
+      else
+        gate rust-test-smoke "$root" 'cargo test --lib --workspace'
+      fi
+    fi
+  else
+    if [ "$use_nextest" = yes ]; then
+      gate rust-test "$root" "cargo nextest run --profile ci $rust_scope && cargo test --doc $rust_scope"
+    else
+      gate rust-test "$root" "cargo test $rust_scope"
+    fi
+    gate rust-doc "$root" "RUSTDOCFLAGS='-D warnings' cargo doc --no-deps $rust_scope"
+  fi
+fi
+
+# Stage 3: standalone packages and website.
+if [ "$mode" != "--smoke" ] || { [ "$changed" = yes ] && [ "$benches" = true ]; }; then
+  if [ "$benches" = true ] || [ "$rust" = true ] || [ "$changed" = no ]; then
+    gate benches-check "$root/benches" 'cargo check --all-targets'
+  fi
+fi
+
+if [ "$mode" != "--smoke" ] || { [ "$changed" = yes ] && [ "$fuzz" = true ]; }; then
+  if [ "$fuzz" = true ] || [ "$rust" = true ] || [ "$changed" = no ]; then
+    gate fuzz-check "$root/fuzz" 'cargo check --all-targets'
+  fi
+fi
+
+if [ "$mode" != "--smoke" ] || { [ "$changed" = yes ] && [ "$site" = true ]; }; then
+  if [ "$site" = true ] || [ "$changed" = no ]; then
+    if [ "$list_only" = yes ] || [ -d "$root/opcs-rust.github.io/node_modules/.bin" ]; then
+      gate site-check "$root/opcs-rust.github.io" 'pnpm run check'
+    else
+      skip site-check "run cd opcs-rust.github.io && pnpm install first"
+    fi
+  fi
+fi
+
+# Stage 4: --full only (website build, coverage, MSRV).
+if [ "$mode" = "--full" ]; then
+  if [ "$site" = true ] || [ "$changed" = no ]; then
+    if [ "$list_only" = yes ] || [ -d "$root/opcs-rust.github.io/node_modules/.bin" ]; then
+      gate site-build "$root/opcs-rust.github.io" 'pnpm run build'
+    else
+      skip site-build "run cd opcs-rust.github.io && pnpm install first"
+    fi
+  fi
+
+  if [ "$rust" = true ] || [ "$changed" = no ]; then
+    if [ "$list_only" = yes ] || command -v cargo-llvm-cov >/dev/null 2>&1; then
+      gate rust-coverage "$root" 'sh bin/test-coverage'
+    else
+      skip rust-coverage "cargo-llvm-cov is not installed"
+    fi
+
+    if [ "$list_only" = yes ] || command -v rustup >/dev/null 2>&1; then
+      gate rust-msrv "$root" 'sh bin/make-ci-minimum-supported-rust-version'
+    else
+      skip rust-msrv "rustup is not installed"
+    fi
+  fi
+fi
+
+[ "$list_only" = no ] || exit 0
+
+printf '\n%-20s %-5s %6s  %s\n' gate result secs note
+printf '%s' "$rows"
+
+if [ "$failed" -gt 0 ]; then
+  printf '\n%s failed, %s skipped. Logs: target/ci-local/\n' "$failed" "$skipped"
+  exit 1
+fi
+
+if [ "$skipped" -gt 0 ] && [ "${CI_ALLOW_SKIP:-}" != "1" ]; then
+  printf '\n%s could not run, so this is not a full pass.\n' "$skipped"
+  exit 2
+fi
+
+if [ "$mode" = "--smoke" ]; then
+  printf '\nSmoke checks passed. Integration tests, doctests, rustdoc, benches/fuzz checks, website build, coverage, and MSRV are deferred to --fast / --full / GitHub CI.\n'
+else
+  printf '\nAll selected gates (%s) passed.\n' "$mode"
+fi

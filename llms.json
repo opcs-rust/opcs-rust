@@ -21,6 +21,11 @@
           "description": "agent and contributor rules, commands, layout"
         },
         {
+          "title": "AGENTS.md",
+          "url": "AGENTS.md",
+          "description": "quick-start guide and local CI workflow"
+        },
+        {
           "title": "tasks.md",
           "url": "tasks.md",
           "description": "pending work"
@@ -69,6 +74,11 @@
           "title": "spec/06-cli.md",
           "url": "spec/06-cli.md",
           "description": "the opcs command-line tool"
+        },
+        {
+          "title": "spec/tests/optimizations/index.md",
+          "url": "spec/tests/optimizations/index.md",
+          "description": "local CI, nextest profiles, change classification, and pre-push deduplication"
         }
       ]
     },
