@@ -140,7 +140,7 @@ println!("{}", findings[0]);
 	<section aria-labelledby="quick-start-heading">
 		<div class="container">
 			<h2 id="quick-start-heading">Quick start</h2>
-			<p>Version 0.2.1 targets OPCS-4.11. Version 0.1.0 targets OPCS-4.10.</p>
+			<p>Version 0.2.2 targets OPCS-4.11. Version 0.1.0 targets OPCS-4.10.</p>
 			<pre><code>cargo add opcs</code></pre>
 			<pre><code>{quickStart}</code></pre>
 		</div>
