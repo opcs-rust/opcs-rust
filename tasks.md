@@ -30,6 +30,7 @@ the CLI so Cargo can resolve the new library within the two-day window.
 
 ## Done
 
+- [x] Published `opcs` 0.2.2 and `opcs-cli` 0.2.2 to crates.io (2026-12-20).
 - [x] Published `opcs` 0.2.1 and `opcs-cli` 0.2.1 to crates.io (2026-12-15).
 - [x] Published `opcs` 0.2.0 and `opcs-cli` 0.2.0 to crates.io (2026-12-15).
 - [x] Updated to NCCS OPCS-4 (2026) v13.1 and OPCS-4.11 across the specs,
