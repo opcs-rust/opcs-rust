@@ -329,7 +329,7 @@ if [ "$mode" = "--full" ]; then
     fi
 
     if [ "$list_only" = yes ] || command -v rustup >/dev/null 2>&1; then
-      gate rust-msrv "$root" 'sh bin/make-ci-minimum-supported-rust-version'
+      gate rust-msrv "$root" 'bash bin/make-ci-minimum-supported-rust-version'
     else
       skip rust-msrv "rustup is not installed"
     fi

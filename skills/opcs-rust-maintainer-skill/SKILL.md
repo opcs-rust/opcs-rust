@@ -23,10 +23,14 @@ completes them). **`spec/` is normative**: change the spec first, then code that
 ## Commands
 
 ```sh
+make smoke                                  # fast fail-fast local check (docs, scripts, fmt, clippy, unit tests)
+make test-changed                           # classify changed files and run affected local checks
+make ci-fast                                # full local check pass without coverage, site build, or MSRV
 cargo test
 cargo clippy --all-targets -- -D warnings   # must stay clean
 cargo fmt
 make ci-minimum-supported-rust-version      # check + test on N-2 and N-1
+make test-benchmarks                        # Criterion benchmarks (--test mode)
 make test-coverage                          # cargo-llvm-cov, 95% line floor
 cd opcs-rust.github.io && pnpm install && pnpm run check && pnpm run build
 make publish                                # website: subtree split to ../opcs-rust.github.io, push

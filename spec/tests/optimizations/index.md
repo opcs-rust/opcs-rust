@@ -60,6 +60,7 @@ When `CARGO_NEXTEST=0` is set or `cargo-nextest` is unavailable, `bin/ci-local` 
 | `site-build` (`opcs-rust.github.io`: `pnpm run build`) | deferred | when `site=true` (`--full`) | deferred | yes | `site` |
 | `rust-coverage` (`bin/test-coverage`, 95% line floor) | deferred | when `rust=true` (`--full`) | deferred | yes | `test` |
 | `rust-msrv` (`bin/make-ci-minimum-supported-rust-version`, N-2/N-1) | deferred | when `rust=true` (`--full`) | deferred | yes | `msrv` (`1.98`) |
+| `make test-benchmarks` (`bin/test-benchmarks`, Criterion `--test`) | manual | — | manual | manual | — |
 
 Note: `opcs` integration tests (`spec_citations`, `published_data`, `no_panic`) read files across `spec/`, `opcs-rust.github.io/`, and `skills/`. To keep docs-only and site-only local loops fast (`rust=false`), cross-project citation and table-sync tests are deferred to `--fast`, `--full`, and GitHub Actions CI.
 

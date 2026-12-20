@@ -10,7 +10,7 @@
 PAGES_PREFIX := opcs-rust.github.io
 PAGES_SIBLING := ../opcs-rust.github.io
 
-.PHONY: publish github-pages ci-minimum-supported-rust-version test-coverage smoke test-changed ci-fast test-ci-local install-hooks
+.PHONY: publish github-pages ci-minimum-supported-rust-version test-coverage test-benchmarks smoke test-changed ci-fast test-ci-local install-hooks
 
 publish:
 	@git diff --quiet --ignore-submodules HEAD -- $(PAGES_PREFIX) \
@@ -33,6 +33,10 @@ ci-minimum-supported-rust-version:
 # cargo-llvm-cov line coverage with a 95% floor; see bin/test-coverage.
 test-coverage:
 	bin/test-coverage
+
+# Criterion benchmarks in test mode; see bin/test-benchmarks.
+test-benchmarks:
+	bin/test-benchmarks
 
 # Cheap-first local smoke checks; see bin/ci-local and spec/tests/optimizations/index.md.
 smoke:

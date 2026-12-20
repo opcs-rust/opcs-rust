@@ -28,7 +28,8 @@ const out = join(siteRoot, 'src/lib/generated/crates.json');
 
 /** Return the body of `[section]` up to the next top-level table header. */
 function section(toml, name) {
-	const start = toml.search(new RegExp(`^\\[${name}\\]\\s*$`, 'm'));
+	const escaped = name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+	const start = toml.search(new RegExp(`^\\[${escaped}\\]\\s*$`, 'm'));
 	if (start === -1) return '';
 	const rest = toml.slice(start).replace(/^\[.*?\]\s*?\n/, '');
 	const end = rest.search(/^\[/m);
@@ -42,6 +43,12 @@ function str(fragment, key) {
 }
 
 const workspace = readFileSync(join(root, 'Cargo.toml'), 'utf8');
+const workspacePkg = section(workspace, 'workspace.package');
+const workspaceVersion = str(workspacePkg, 'version');
+const workspaceMsrv = str(workspacePkg, 'rust-version');
+if (!workspaceVersion) throw new Error(`no [workspace.package] version in ${root}/Cargo.toml`);
+if (!workspaceMsrv) throw new Error(`no [workspace.package] rust-version in ${root}/Cargo.toml`);
+
 const membersBlock = section(workspace, 'workspace').match(/members\s*=\s*\[([\s\S]*?)\]/);
 if (!membersBlock) throw new Error(`no [workspace] members in ${root}/Cargo.toml`);
 
@@ -52,9 +59,11 @@ const crates = members.map((path) => {
 	const pkg = section(manifest, 'package');
 	const name = str(pkg, 'name');
 	const purpose = (str(pkg, 'description') ?? '').trim();
+	const version = str(pkg, 'version') ?? workspaceVersion;
+	const rustVersion = str(pkg, 'rust-version') ?? workspaceMsrv;
 	if (!name) throw new Error(`${path}/Cargo.toml has no [package] name`);
 	if (!purpose) throw new Error(`${path}/Cargo.toml has no [package] description`);
-	return { name, path, purpose };
+	return { name, path, purpose, version, rustVersion };
 });
 
 mkdirSync(dirname(out), { recursive: true });

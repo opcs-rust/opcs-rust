@@ -68,6 +68,7 @@ cargo test
 cargo clippy --all-targets -- -D warnings
 cargo fmt
 make ci-minimum-supported-rust-version   # Rust N-2 and N-1
+make test-benchmarks                     # Criterion benchmarks (--test mode)
 make test-coverage                       # cargo-llvm-cov, 95% line floor
 ```
 

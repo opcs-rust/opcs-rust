@@ -1,7 +1,15 @@
 # opcs
 
-> Rust crate for OPCS-4, the UK OPCS Classification of Interventions and Procedures: code parsing, chapters and overflow categories, sequencing checks from the National Clinical Coding Standards OPCS-4 (2026), and a release-file loader. Zero external dependencies. Ships no classification content.
+> Rust workspace for OPCS-4 (OPCS-4.11), the UK OPCS Classification of Interventions and Procedures: code parsing, chapters and overflow O categories, sequencing checks from the National Clinical Coding Standards OPCS-4 (2026), the 171-entry Index of Standards, and a release-file loader, plus the opcs command-line tool. Zero external dependencies. Ships no classification content.
 
-- [Source](https://github.com/opcs-rust/opcs-rust)
-- [Spec](https://github.com/opcs-rust/opcs-rust/blob/main/spec/README.md)
+Independent work, not affiliated with or endorsed by NHS England. Ships no OPCS-4 Tabular List or Alphabetical Index; obtain the classification from NHS England (TRUD) under its own terms.
+
+- [Homepage](https://opcs-rust.github.io/)
 - [Chapters](https://opcs-rust.github.io/chapters)
+- [Sitemap](https://opcs-rust.github.io/sitemap.xml)
+- [Structured agent map (llms.json)](https://opcs-rust.github.io/llms.json)
+- [Source repository](https://github.com/opcs-rust/opcs-rust)
+- [Specification](https://github.com/opcs-rust/opcs-rust/blob/main/spec/README.md)
+- [opcs crate on crates.io](https://crates.io/crates/opcs)
+- [opcs-cli crate on crates.io](https://crates.io/crates/opcs-cli)
+- [Source standard (NCCS OPCS-4 2026 PDF)](https://classbrowser.nhs.uk/ref_books/OPCS-4.11_NCCS-2026.pdf)

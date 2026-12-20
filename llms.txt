@@ -5,7 +5,8 @@
 Independent work, not affiliated with or endorsed by NHS England. Ships no OPCS-4 Tabular List or Alphabetical Index; obtain the classification from NHS England (TRUD) under its own terms.
 
 Links below are repo-relative and resolve inside this git checkout. The
-website serves its own version at https://opcs-rust.github.io/llms.txt.
+website serves its own maps at https://opcs-rust.github.io/llms.txt and
+https://opcs-rust.github.io/llms.json.
 
 ## Start here
 

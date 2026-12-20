@@ -3,6 +3,8 @@
   "summary": "Rust workspace for OPCS-4, the UK OPCS Classification of Interventions and Procedures: code parsing, chapters and overflow categories, sequencing checks from the National Clinical Coding Standards OPCS-4 (2026), the Index of Standards, and a release-file loader, plus the opcs command-line tool. Zero external dependencies. Ships no classification content.",
   "repository": "https://github.com/opcs-rust/opcs-rust",
   "homepage": "https://opcs-rust.github.io/",
+  "site_llms_txt": "https://opcs-rust.github.io/llms.txt",
+  "site_llms_json": "https://opcs-rust.github.io/llms.json",
   "license": "MIT OR Apache-2.0 OR BSD-3-Clause OR GPL-2.0-only OR GPL-3.0-only OR OGL-UK-3.0 OR CC-BY-SA-4.0",
   "affiliation": "Independent work, not affiliated with or endorsed by NHS England. Ships no OPCS-4 Tabular List or Alphabetical Index; obtain the classification from NHS England (TRUD) under its own terms.",
   "link_targets": "Repo-relative; resolves inside this git checkout.",

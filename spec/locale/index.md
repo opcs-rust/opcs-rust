@@ -27,6 +27,8 @@ How the website (`opcs-rust.github.io/`) is translated, per
 - Peer ids: home `5ca140dc8ae55597bdadeeda3719c875`, chapters
   `90cf02e3371baa330281d36acffea9db` — byte-identical in every locale.
 - UI chrome: `opcs-rust.github.io/src/lib/i18n.ts` (`LOCALE_LABELS`, `ui(locale)`).
+- Structured data: `opcs-rust.github.io/src/lib/schema.ts` emits Schema.org JSON-LD (`SoftwareSourceCode`, `WebSite`, `FAQPage`, `WebPage`, `BreadcrumbList`, and `ItemList`) across the 5 languages / 11 locales.
+- Agent maps: `opcs-rust.github.io/static/llms.txt` and `opcs-rust.github.io/static/llms.json`.
 - Routes: `/locales/<code>/`, `/locales/<code>/<slug>/`, `/locales/<code>/sitemap.xml`;
   site-wide `/sitemap.xml`.
 

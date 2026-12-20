@@ -9,11 +9,13 @@
 	} from '@lilydesignsystem/svelte-headless';
 	import { page } from '$app/state';
 	import { chapters } from '#lib/chapters.js';
+	import { chaptersJsonLd, jsonLdScript } from '#lib/schema.js';
 </script>
 
 <svelte:head>
 	<title>{page.data.title}</title>
 	<meta name="description" content="The 24 chapters of OPCS-4 with their published category ranges and overflow categories." />
+	{@html jsonLdScript(chaptersJsonLd({ path: '/chapters', title: page.data.title, homeHref: '/' }))}
 </svelte:head>
 
 <main id="content">

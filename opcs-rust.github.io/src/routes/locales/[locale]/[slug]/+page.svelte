@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { page } from '$app/state';
 	import { ui } from '#lib/i18n.js';
+	import { chaptersJsonLd, jsonLdScript } from '#lib/schema.js';
 
 	let { data } = $props();
 	const t = $derived(ui(data.locale));
@@ -9,6 +10,14 @@
 <svelte:head>
 	<title>{page.data.title}</title>
 	<meta name="description" content={data.doc.title} />
+	{@html jsonLdScript(
+		chaptersJsonLd({
+			locale: data.locale,
+			path: data.doc.href,
+			title: page.data.title,
+			homeHref: data.homeHref
+		})
+	)}
 </svelte:head>
 
 <main id="content">

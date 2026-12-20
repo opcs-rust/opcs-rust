@@ -2,6 +2,7 @@
 	import { Hero, HeroHeadline, ActionLink, Tag, TagGroup } from '@lilydesignsystem/svelte-headless';
 	import { page } from '$app/state';
 	import { ui } from '#lib/i18n.js';
+	import { homeJsonLd, jsonLdScript } from '#lib/schema.js';
 	import Translations from '#lib/Translations.svelte';
 
 	let { data } = $props();
@@ -11,6 +12,7 @@
 <svelte:head>
 	<title>{page.data.title}</title>
 	<meta name="description" content={data.doc.title} />
+	{@html jsonLdScript(homeJsonLd(data.locale))}
 </svelte:head>
 
 <main id="content">

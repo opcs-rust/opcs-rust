@@ -16,6 +16,7 @@
 	} from '@lilydesignsystem/svelte-headless';
 	import { page } from '$app/state';
 	import { crates } from '#lib/crates.js';
+	import { homeJsonLd, jsonLdScript } from '#lib/schema.js';
 	import Translations from '#lib/Translations.svelte';
 
 	const gh = 'https://github.com/opcs-rust/opcs-rust';
@@ -49,6 +50,7 @@ println!("{}", findings[0]);
 		name="description"
 		content="A Rust crate for OPCS-4, the UK classification of interventions and procedures: code parsing, chapters and overflow categories, NCCS sequencing checks, and a release-file loader — zero external dependencies."
 	/>
+	{@html jsonLdScript(homeJsonLd())}
 </svelte:head>
 
 <main id="content">
