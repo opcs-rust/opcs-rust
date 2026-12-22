@@ -27,11 +27,6 @@ crate after the first, so Cargo can resolve the new libraries within the two-day
 window. Then push the tag `v<version>`, which builds the GitHub release, and
 put its URLs and checksums in `../homebrew-tap/Formula/opcs.rb`.
 
-## Homebrew
-
-- [ ] Confirm `brew install opcs-rust/tap/opcs` on a machine where Homebrew is
-  writable. The tap is published from `../homebrew-tap` and installs 0.3.0.
-
 ## Debian and Ubuntu
 
 - [ ] Publish `../apt` as the public repository `opcs-rust/apt`: create a
@@ -50,6 +45,8 @@ put its URLs and checksums in `../homebrew-tap/Formula/opcs.rb`.
 
 ## Done
 
+- [x] `brew install opcs-rust/tap/opcs` installs the prebuilt 0.3.0 binary;
+  the tap's Test workflow passes on macOS and Linux (2026-12-22).
 - [x] Published `opcs-core`, `opcs-fake`, `opcs-cli` and `opcs` 0.3.0 to
   crates.io, and the website (2026-12-22).
 - [x] Split `opcs` into `opcs-core` (the logic) and a facade with `fake`,
