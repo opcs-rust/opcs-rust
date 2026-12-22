@@ -20,3 +20,12 @@ Synthetic OPCS-4 coded episodes for tests and demonstrations, from crate
 5. `opcs-fake` depends only on `opcs-core` (no external crates).
 
 Implemented in `opcs-fake/src/lib.rs`.
+
+## Planned changes
+
+Not in force until the code changes; see [tasks.md](../tasks.md).
+
+- **Bounded drawing** (D6). Generating an episode always ends: after a fixed
+  number of rejected draws, use a known valid code or leave out the optional one.
+- **Fixed output** (C2, supports rule 4). A test holds the expected episodes for
+  one seed, so a change to the generator is noticed.

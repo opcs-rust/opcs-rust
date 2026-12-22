@@ -34,3 +34,19 @@ paired-code notes, and includes/excludes notes.
 
 Implemented in `opcs-core/src/sequence.rs`, `opcs-core/src/status.rs`,
 `opcs-core/src/laterality.rs`.
+
+## Planned changes
+
+Not in force until the code changes; see [tasks.md](../tasks.md).
+
+- **Y after Z** (A1, amends rule 2). PGCS12 puts a harvest code, with its own
+  site and laterality, after the graft site; the PGCS10 examples do the same
+  for a biopsy (Y20). Such a code starts a new Y-then-Z run in the group and is
+  not a finding, whether or not a Z code follows it. Any other Y code after a Z
+  code becomes a warning. List the harvest categories here, from the Tabular
+  List, before implementing.
+- **Unknown overflow category** (A2, amends rule 6). The code ends the current
+  group. Rules 2 and 5 then report nothing until a code from Chapters A–X opens
+  another group.
+- **Positions** (D3). Printed findings count from 1. `Finding::index` stays
+  zero-based.

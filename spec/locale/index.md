@@ -47,3 +47,14 @@ blocks (comments are translated).
    the shared home `.locale-peer-id`; the same under `topics/<native slug>/`
    with the chapters peer id.
 3. `pnpm run check && pnpm run build`, then check links and the hero.
+
+## Planned changes
+
+Not in force until the code changes; see [tasks.md](../../tasks.md).
+
+- **Search metadata** (E1). Every page has a canonical link, an `hreflang`
+  alternate for each peer locale, and Open Graph tags. `robots.txt` names the
+  sitemap.
+- **Descriptions** (E2). Each locale home page has a translated meta
+  description, not its title.
+- **Not found** (E3). The site has its own 404 page.

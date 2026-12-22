@@ -24,3 +24,14 @@ line. Output is plain text, one record per line, deterministic.
 7. `opcs fake [--count <N>] [--seed <N>]` prints synthetic episodes
    (spec/07), one per line, codes separated by spaces. `N` for `--count` is
    1–10000, default 1; the seed defaults to 0.
+
+## Planned changes
+
+Not in force until the code changes; see [tasks.md](../tasks.md).
+
+- **Write failures** (D1, amends rule 6). If output cannot be written, print a
+  message to stderr and exit 2. A broken pipe is not a failure.
+- **Version and help** (D2). `opcs --version` prints the name and version.
+  `--help` after any command prints usage. Both exit 0.
+- **Option order** (D2, amends rule 5). `--release <FILE>` may come before or
+  after the codes or words, once.

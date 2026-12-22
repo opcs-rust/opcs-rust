@@ -105,3 +105,16 @@ Measured with `/usr/bin/time -p` on Apple Silicon (`aarch64-apple-darwin`, Rust 
 | `CARGO_NEXTEST=0 bin/ci-local --smoke` | 1.66 | 0.74 | 0.72 | Same gates using `cargo test --lib` fallback |
 | `bin/ci-local --changed` (Rust + scripts) | 1.83 | 0.92 | 0.88 | Narrowed smoke gates for changed areas |
 | `bin/ci-local --fast` | 5.00 | 4.00 | 1.77 | Adds full `nextest --profile ci`, doctests, rustdoc, benches/fuzz, and `site-check` |
+
+## Planned changes
+
+Not in force until the code changes; see [tasks.md](../../../tasks.md).
+
+- **Markdown with tests** (B2). Crate READMEs are doctests, and
+  `opcs-core/tests` reads the specs, skills, CLI sources and website tables. A
+  change to any of these runs the doctests or the `opcs-core` integration tests,
+  even when nothing else in Rust changed.
+- **GitHub CI** (B4). It also runs rustdoc, `docs-check`, `test-ci-local`,
+  `benches-check`, `fuzz-check` and Rust N-1.
+- **Coverage** (B5, C1). `bin/test-coverage` uses the rustup toolchain, with a
+  99% line floor.

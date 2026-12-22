@@ -15,3 +15,12 @@ known variations.
 4. Never commit release content. Tests use tiny hand-written rows only.
 
 Implemented in `opcs-core/src/classification.rs`.
+
+## Planned changes
+
+Not in force until the code changes; see [tasks.md](../tasks.md).
+
+- **Encoding** (B3). The file is UTF-8. A line that is not is an error naming
+  the line. Confirm the encoding against a real release first.
+- **Byte order mark** (D5, clarifies rule 1). Only one at the start of the file
+  is skipped; elsewhere it is an error in the code column.
