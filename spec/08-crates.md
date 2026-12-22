@@ -12,3 +12,6 @@ How the workspace is divided. Project behaviour, not part of the NCCS.
    the `opcs` binary that calls it.
 5. `opcs-fake` and `opcs-cli` build on `opcs-core`, never on the facade.
    No crate has a dependency from outside the workspace.
+6. Each release tag `v<version>` has a GitHub release with the `opcs` binary
+   for macOS and Linux (arm64 and x86-64; Linux statically linked), built with
+   overflow checks, and a `SHA256SUMS` file.

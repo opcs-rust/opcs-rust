@@ -24,13 +24,13 @@ Only publish when asked. Bump the version first, then
 publish `opcs-core`, `opcs-fake`, `opcs-cli` and `opcs`, in that order. For a
 same-day release, use `CARGO_RESOLVER_INCOMPATIBLE_PUBLISH_AGE=allow` for every
 crate after the first, so Cargo can resolve the new libraries within the two-day
-window.
+window. Then push the tag `v<version>`, which builds the GitHub release, and
+put its URLs and checksums in `../homebrew-tap/Formula/opcs.rb`.
 
 ## Homebrew
 
-- [ ] Publish the tap in `../homebrew-tap` as the public repository
-  `opcs-rust/homebrew-tap`, then confirm `brew install opcs-rust/tap/opcs`.
-  The formula installs 0.3.0.
+- [ ] Confirm `brew install opcs-rust/tap/opcs` on a machine where Homebrew is
+  writable. The tap is published from `../homebrew-tap` and installs 0.3.0.
 
 ## Debian and Ubuntu
 

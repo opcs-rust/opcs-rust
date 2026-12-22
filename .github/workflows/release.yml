@@ -1,0 +1,78 @@
+# Prebuilt `opcs` binaries for a release tag (spec/08 rule 6). Runs when a
+# `v*` tag is pushed, or by hand for an existing tag:
+#   gh workflow run release.yml -f tag=v0.3.0
+name: Release
+
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Existing release tag, such as v0.3.0"
+        required: true
+
+permissions:
+  contents: read
+
+env:
+  CARGO_TERM_COLOR: always
+  TAG: ${{ inputs.tag || github.ref_name }}
+
+jobs:
+  build:
+    name: build ${{ matrix.target }}
+    strategy:
+      matrix:
+        include:
+          - { os: macos-latest, target: aarch64-apple-darwin }
+          - { os: macos-15-intel, target: x86_64-apple-darwin }
+          - { os: ubuntu-latest, target: x86_64-unknown-linux-musl }
+          - { os: ubuntu-24.04-arm, target: aarch64-unknown-linux-musl }
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ env.TAG }}
+      - name: Build, check, and package
+        shell: bash
+        env:
+          TARGET: ${{ matrix.target }}
+        run: |
+          set -euo pipefail
+          version="${TAG#v}"
+          grep -qx "version = \"$version\"" Cargo.toml
+          rustup target add "$TARGET"
+          cargo build --release -p opcs-cli --target "$TARGET"
+          bin="target/$TARGET/release/opcs"
+          "$bin" parse H22.9 | grep -q "Lower Digestive Tract"
+          test "$("$bin" fake --count 2 | wc -l)" -eq 2
+          mkdir -p dist stage
+          cp "$bin" LICENSE.md LICENSE-MIT LICENSE-APACHE stage/
+          tar -C stage -czf "dist/opcs-$version-$TARGET.tar.gz" .
+      - uses: actions/upload-artifact@v7
+        with:
+          name: ${{ matrix.target }}
+          path: dist/*.tar.gz
+
+  release:
+    name: GitHub release
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          path: dist
+          merge-multiple: true
+      - name: Publish the archives and their checksums
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          cd dist
+          sha256sum -- *.tar.gz > SHA256SUMS
+          gh release create "$TAG" --repo "$GITHUB_REPOSITORY" --verify-tag \
+            --title "$TAG" --notes "Prebuilt opcs binaries for macOS and Linux." \
+            -- *.tar.gz SHA256SUMS
