@@ -146,3 +146,34 @@ fn usage_rule_6() {
     assert_eq!(opcs(&["title", "C47.9"]).0, 2);
     assert_eq!(opcs(&["check"]).0, 2);
 }
+
+#[test]
+fn fake_rule_7() {
+    let (code, one, err) = opcs(&["fake"]);
+    assert_eq!((code, err.as_str()), (0, ""));
+    assert_eq!(one.lines().count(), 1);
+    assert_eq!(opcs(&["fake", "--seed", "0", "--count", "1"]).1, one);
+
+    let (code, many, _) = opcs(&["fake", "--count", "25", "--seed", "42"]);
+    assert_eq!(code, 0);
+    assert_eq!(many.lines().count(), 25);
+    assert_eq!(opcs(&["fake", "--seed", "42", "--count", "25"]).1, many);
+    for line in many.lines() {
+        let mut args = vec!["check"];
+        args.extend(line.split(' '));
+        assert_eq!(opcs(&args), (0, String::new(), String::new()), "{line}");
+    }
+
+    for bad in [
+        &["fake", "--count", "0"][..],
+        &["fake", "--count", "10001"],
+        &["fake", "--count"],
+        &["fake", "--seed", "-1"],
+        &["fake", "--seed", "1", "--seed", "2"],
+        &["fake", "extra"],
+    ] {
+        let (code, out, err) = opcs(bad);
+        assert_eq!((code, out.as_str()), (2, ""), "{bad:?}");
+        assert!(err.starts_with("opcs: "), "{bad:?}");
+    }
+}

@@ -19,6 +19,8 @@ Update the specs before changing the edition implemented in code.
 | [04-standards.md](04-standards.md) | The Index of Standards table |
 | [05-release-file.md](05-release-file.md) | Loading a codes-and-titles release file |
 | [06-cli.md](06-cli.md) | The `opcs` command-line tool |
+| [07-fake.md](07-fake.md) | Synthetic episodes (`opcs-fake`) |
+| [08-crates.md](08-crates.md) | The crates and the facade's features |
 | [locale/index.md](locale/index.md) | The website's locales |
 | [locales-for-global-sharing-with-svelte/](locales-for-global-sharing-with-svelte/index.md) | How sites are localized |
 | [monorepo-github-pages/](monorepo-github-pages/index.md) | Publishing the website via git subtree |

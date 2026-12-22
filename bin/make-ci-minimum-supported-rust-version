@@ -40,7 +40,7 @@ for toolchain in "${msrv}" "${n1}"; do
   echo "==> ${label}: Rust ${toolchain}"
   for root in "${roots[@]}"; do
     echo "--> ${root}"
-    (cd "${root}" && RUSTUP_TOOLCHAIN="${toolchain}" cargo check --all-targets && RUSTUP_TOOLCHAIN="${toolchain}" cargo test) || failed=1
+    (cd "${root}" && RUSTUP_TOOLCHAIN="${toolchain}" cargo check --all-features --all-targets && RUSTUP_TOOLCHAIN="${toolchain}" cargo test --all-features) || failed=1
   done
 done
 exit "${failed}"

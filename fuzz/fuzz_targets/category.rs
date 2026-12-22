@@ -2,7 +2,7 @@
 #![forbid(unsafe_code)]
 
 use libfuzzer_sys::fuzz_target;
-use opcs::Category;
+use opcs_core::Category;
 
 fuzz_target!(|s: &str| {
     if let Ok(category) = Category::parse(s) {

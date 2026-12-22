@@ -13,11 +13,11 @@ Index of Standards, and a release-file loader. Plus the website.
 - Fast full local checks: `make ci-fast` or `bin/ci-local --fast`
 - Script & hook self-tests: `make test-ci-local` or `bin/test-ci-local`
 - Install git hooks (4-mirror deduplicated pre-push): `make install-hooks` or `bin/install-hooks`
-- Test: `cargo test` (or `cargo nextest run`)
-- Lint (must stay clean): `cargo clippy --all-targets -- -D warnings`
+- Test: `cargo test --all-features` (or `cargo nextest run --all-features`)
+- Lint (must stay clean): `cargo clippy --all-features --all-targets -- -D warnings`
 - Format: `cargo fmt`
-- Integration tests: one binary, `opcs/tests/main.rs`; add a suite as
-  `opcs/tests/<name>/mod.rs`. `spec_citations` checks every
+- Integration tests: one binary, `opcs-core/tests/main.rs`; add a suite as
+  `opcs-core/tests/<name>/mod.rs`. `spec_citations` checks every
   `spec/NN rule M` citation resolves — renumbering a rule means updating
   its citations in the same change.
 - Website: `cd opcs-rust.github.io && pnpm install && pnpm run dev`
@@ -32,13 +32,16 @@ Index of Standards, and a release-file loader. Plus the website.
 
 Every crate is a top-level directory.
 
-- `opcs/` — the crate. `code.rs` (spec/01), `chapter.rs` + `extended.rs` (spec/02),
+- `opcs/` — facade, no logic: re-exports `opcs-core`; features `fake`,
+  `cli`, `full` add the other crates (spec/08).
+- `opcs-core/` — the logic. `code.rs` (spec/01), `chapter.rs` + `extended.rs` (spec/02),
   `sequence.rs` + `status.rs` + `laterality.rs` (spec/03),
   `standards.rs` + `standards_data.rs` (spec/04), `classification.rs`
   (spec/05).
 - `opcs-cli/` — the `opcs` binary (spec/06): `parse`, `check`, `chapters`,
-  `standard`, `title`/`search` against a release file. Run with
+  `standard`, `title`/`search` against a release file, `fake`. Run with
   `cargo run -p opcs-cli -- <command> [args...]`.
+- `opcs-fake/` — synthetic coded episodes (spec/07), behind `opcs fake`.
 - `skills/` — agent skills (user, maintainer); `llms.txt`/`llms.json` —
   agent-readable project map. Keep them in step with spec and CLI.
 - `spec/` — distillation of the NCCS OPCS-4 (2026). Normative here.

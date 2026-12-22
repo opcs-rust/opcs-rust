@@ -1,5 +1,5 @@
 // OPCS-4.11 ranges from the NCCS and Tabular List (spec/02 rule 2).
-// Keep in sync with opcs/src/chapter.rs and each locale's chapters topic.
+// Keep in sync with opcs-core/src/chapter.rs and each locale's chapters topic.
 
 export type Chapter = { letter: string; title: string; ranges: string };
 

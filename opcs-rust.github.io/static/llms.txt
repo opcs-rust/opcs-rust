@@ -12,4 +12,6 @@ Independent work, not affiliated with or endorsed by NHS England. Ships no OPCS-
 - [Specification](https://github.com/opcs-rust/opcs-rust/blob/main/spec/README.md)
 - [opcs crate on crates.io](https://crates.io/crates/opcs)
 - [opcs-cli crate on crates.io](https://crates.io/crates/opcs-cli)
+- [opcs-core crate on crates.io](https://crates.io/crates/opcs-core)
+- [opcs-fake crate on crates.io](https://crates.io/crates/opcs-fake)
 - [Source standard (NCCS OPCS-4 2026 PDF)](https://classbrowser.nhs.uk/ref_books/OPCS-4.11_NCCS-2026.pdf)

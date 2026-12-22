@@ -99,7 +99,8 @@ if [ "$mode" = "changed" ]; then
   if [ "$multiple_bases" = no ] && [ -n "$changed_base" ]; then
     arg="--changed $changed_base"
   else
-    arg="--changed"
+    # No single base: narrowing could miss commits, so check everything.
+    arg="--fast"
   fi
 else
   arg="--$mode"

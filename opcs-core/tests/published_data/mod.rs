@@ -1,6 +1,6 @@
 //! Compare the lookup tables to the normative spec/02 data in the checkout.
-use opcs::status::{PAUSED_CODES, RETIRED_CATEGORIES, RETIRED_CODES};
-use opcs::{check_sequence, Category, Chapter, Code, Rule};
+use opcs_core::status::{PAUSED_CODES, RETIRED_CATEGORIES, RETIRED_CODES};
+use opcs_core::{check_sequence, Category, Chapter, Code, Rule};
 use std::collections::BTreeMap;
 use std::fs;
 use std::path::Path;

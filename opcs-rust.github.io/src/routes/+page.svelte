@@ -140,9 +140,23 @@ println!("{}", findings[0]);
 	<section aria-labelledby="quick-start-heading">
 		<div class="container">
 			<h2 id="quick-start-heading">Quick start</h2>
-			<p>Version 0.2.2 targets OPCS-4.11. Version 0.1.0 targets OPCS-4.10.</p>
+			<p>Version 0.3.0 targets OPCS-4.11. Version 0.1.0 targets OPCS-4.10.</p>
 			<pre><code>cargo add opcs</code></pre>
 			<pre><code>{quickStart}</code></pre>
+		</div>
+	</section>
+
+	<section aria-labelledby="fake-heading">
+		<div class="container">
+			<h2 id="fake-heading">Fake data and the command line</h2>
+			<p>
+				The <code>opcs</code> crate re-exports its logic from <code>opcs-core</code>. The
+				<code>fake</code> feature adds synthetic episodes for tests and demonstrations; their codes
+				may not exist in any release. The <code>opcs</code> command comes from <code>opcs-cli</code>.
+			</p>
+			<pre><code>cargo add opcs --features fake
+cargo install opcs-cli
+opcs fake --count 3 --seed 42</code></pre>
 		</div>
 	</section>
 

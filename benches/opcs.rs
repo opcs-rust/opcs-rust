@@ -1,7 +1,7 @@
 #![forbid(unsafe_code)]
 
 use criterion::{criterion_group, criterion_main, Criterion};
-use opcs::{check_sequence, Category, Classification, Code};
+use opcs_core::{check_sequence, Category, Classification, Code};
 use std::hint::black_box;
 
 fn benchmarks(c: &mut Criterion) {

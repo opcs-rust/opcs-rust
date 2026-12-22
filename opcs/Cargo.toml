@@ -1,6 +1,6 @@
 [package]
 name = "opcs"
-description = "OPCS-4 (OPCS Classification of Interventions and Procedures): code parsing, chapters, overflow categories, sequencing rules from the National Clinical Coding Standards, and a release-file loader. Independent work; ships no classification content."
+description = "OPCS-4 (OPCS Classification of Interventions and Procedures): code parsing, chapters, overflow categories, sequencing rules from the National Clinical Coding Standards, and a release-file loader, with fake data and the command line as optional features. Independent work; ships no classification content."
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
@@ -10,10 +10,21 @@ keywords.workspace = true
 categories.workspace = true
 authors.workspace = true
 readme = "README.md"
-# The integration harness reads the monorepo's specs, CLI and website.
-exclude = ["/tests/"]
 
 [lints]
 workspace = true
 
+# A facade: every line of logic is in the crates below (spec/08).
 [dependencies]
+opcs-core = { workspace = true }
+opcs-cli = { workspace = true, optional = true }
+opcs-fake = { workspace = true, optional = true }
+
+[features]
+default = []
+cli = ["dep:opcs-cli"]
+fake = ["dep:opcs-fake"]
+full = ["cli", "fake"]
+
+[package.metadata.docs.rs]
+all-features = true

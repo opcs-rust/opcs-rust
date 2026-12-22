@@ -3,10 +3,12 @@ resolver = "2"
 members = [
     "opcs",
     "opcs-cli",
+    "opcs-core",
+    "opcs-fake",
 ]
 
 [workspace.package]
-version = "0.2.2"
+version = "0.3.0"
 edition = "2021"
 rust-version = "1.98"
 license = "MIT OR Apache-2.0 OR BSD-3-Clause OR GPL-2.0-only OR GPL-3.0-only OR OGL-UK-3.0 OR CC-BY-SA-4.0"
@@ -16,7 +18,9 @@ categories = ["science", "parser-implementations"]
 authors = ["Joel Parker Henderson <joel@joelparkerhenderson.com>"]
 
 [workspace.dependencies]
-opcs = { path = "opcs", version = "0.2.2" }
+opcs-cli = { path = "opcs-cli", version = "0.3.0" }
+opcs-core = { path = "opcs-core", version = "0.3.0" }
+opcs-fake = { path = "opcs-fake", version = "0.3.0" }
 
 [workspace.lints.rust]
 unexpected_cfgs = { level = "warn", check-cfg = ['cfg(coverage_nightly)'] }

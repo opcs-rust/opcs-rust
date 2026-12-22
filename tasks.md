@@ -15,13 +15,31 @@ that completes them.
 - [ ] **Native-speaker review of the website translations**, especially the
   Welsh (cy-gb, cy-001) and Hindi (hi-in, hi-001) medical terms, plus
   zh-cn/zh-001 and ar-eg/ar-001. Content: `opcs-rust.github.io/locales/`;
-  UI chrome: `opcs-rust.github.io/src/lib/i18n.ts`. See spec/locale/index.md.
+  UI chrome: `opcs-rust.github.io/src/lib/i18n.ts`; JSON-LD descriptions and
+  FAQ: `opcs-rust.github.io/src/lib/schema.ts`. See spec/locale/index.md.
 
 ## Release procedure
 
-Only publish when asked. Publish `opcs` first, then `opcs-cli`. For a
-same-day release, use `CARGO_RESOLVER_INCOMPATIBLE_PUBLISH_AGE=allow` for
-the CLI so Cargo can resolve the new library within the two-day window.
+Only publish when asked. Bump the version first, then
+publish `opcs-core`, `opcs-fake`, `opcs-cli` and `opcs`, in that order. For a
+same-day release, use `CARGO_RESOLVER_INCOMPATIBLE_PUBLISH_AGE=allow` for every
+crate after the first, so Cargo can resolve the new libraries within the two-day
+window.
+
+## Homebrew
+
+- [ ] Publish the tap in `../homebrew-tap` as the public repository
+  `opcs-rust/homebrew-tap`, then confirm `brew install opcs-rust/tap/opcs`.
+- [ ] After the next `opcs-cli` release, point `Formula/opcs.rb` at it. The
+  formula installs 0.2.2, which has no `opcs fake`.
+
+## Debian and Ubuntu
+
+- [ ] Publish `../apt` as the public repository `opcs-rust/apt`: create a
+  signing key, run `./repository.sh <key-id>`, push, serve `docs/` with
+  GitHub Pages, then confirm `sudo apt install opcs`.
+- [ ] After the next `opcs-cli` release, update `version` and `sha256` in
+  `../apt/build.sh`. The package is 0.2.2, which has no `opcs fake`.
 
 ## Ongoing maintenance
 
@@ -30,6 +48,11 @@ the CLI so Cargo can resolve the new library within the two-day window.
 
 ## Done
 
+- [x] Split `opcs` into `opcs-core` (the logic) and a facade with `fake`,
+  `cli` and `full` features; `opcs-cli` is also a library (spec/08). Not yet
+  published.
+- [x] `opcs-fake` crate and the `opcs fake` command (spec/07, spec/06 rule 7).
+  Not yet published.
 - [x] Published `opcs` 0.2.2 and `opcs-cli` 0.2.2 to crates.io (2026-12-20).
 - [x] Published `opcs` 0.2.1 and `opcs-cli` 0.2.1 to crates.io (2026-12-15).
 - [x] Published `opcs` 0.2.0 and `opcs-cli` 0.2.0 to crates.io (2026-12-15).

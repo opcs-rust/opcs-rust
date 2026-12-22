@@ -25,12 +25,16 @@ https://opcs-rust.github.io/llms.json.
 - [spec/04-standards.md](spec/04-standards.md): the Index of Standards
 - [spec/05-release-file.md](spec/05-release-file.md): loading a codes-and-titles release file
 - [spec/06-cli.md](spec/06-cli.md): the opcs command-line tool
+- [spec/07-fake.md](spec/07-fake.md): synthetic episodes
+- [spec/08-crates.md](spec/08-crates.md): the crates and the facade features
 - [spec/tests/optimizations/index.md](spec/tests/optimizations/index.md): local CI, nextest profiles, change classification, and pre-push deduplication
 
 ## Crates
 
-- [opcs](opcs/README.md): the library: Code, Category, Chapter, check_sequence, Laterality, standards, Classification
-- [opcs-cli](opcs-cli/README.md): the opcs binary: parse, check, chapters, standard, title, search
+- [opcs](opcs/README.md): the facade: re-exports opcs-core, with features fake, cli, full
+- [opcs-core](opcs-core/README.md): the logic: Code, Category, Chapter, check_sequence, Laterality, standards, Classification
+- [opcs-cli](opcs-cli/README.md): the opcs binary: parse, check, chapters, standard, title, search, fake
+- [opcs-fake](opcs-fake/README.md): synthetic coded episodes for tests and demonstrations
 
 ## Agent skills
 

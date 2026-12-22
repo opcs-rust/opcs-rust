@@ -9,7 +9,7 @@ export type Crate = {
 };
 
 // Crates in display order; any crate not named here still appears, at the end.
-const ORDER = ['opcs', 'opcs-cli'];
+const ORDER = ['opcs', 'opcs-core', 'opcs-cli', 'opcs-fake'];
 
 const rank = (name: string) => {
 	const i = ORDER.indexOf(name);
@@ -20,5 +20,5 @@ export const crates: Crate[] = [...(generated as Crate[])].sort(
 	(a, b) => rank(a.name) - rank(b.name) || a.name.localeCompare(b.name)
 );
 
-export const WORKSPACE_VERSION = crates[0]?.version ?? '0.2.2';
+export const WORKSPACE_VERSION = crates[0]?.version ?? '0.3.0';
 export const WORKSPACE_MSRV = crates[0]?.rustVersion ?? '1.98';

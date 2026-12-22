@@ -18,4 +18,4 @@ Source: NCCS OPCS-4 (2026), PRule 4 "Category and code structure".
    digit; whether a given category has them is a release-file question.
 6. Codes order as the Tabular List does: by category, then final digit.
 
-Implemented in `opcs/src/code.rs`.
+Implemented in `opcs-core/src/code.rs`.

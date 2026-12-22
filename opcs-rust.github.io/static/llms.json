@@ -53,17 +53,27 @@
         {
           "title": "Source repository",
           "url": "https://github.com/opcs-rust/opcs-rust",
-          "description": "Monorepo containing opcs, opcs-cli, normative specs, agent skills, and website source"
+          "description": "Monorepo containing opcs, opcs-core, opcs-cli, opcs-fake, normative specs, agent skills, and website source"
         },
         {
           "title": "opcs crate",
           "url": "https://crates.io/crates/opcs",
-          "description": "Zero-dependency Rust library: Code, Category, Chapter, check_sequence, Laterality, standards, Classification"
+          "description": "Facade over opcs-core, with fake, cli and full features"
         },
         {
           "title": "opcs-cli crate",
           "url": "https://crates.io/crates/opcs-cli",
-          "description": "Zero-dependency opcs CLI binary: parse, check, chapters, standard, title, search"
+          "description": "Zero-dependency opcs CLI binary: parse, check, chapters, standard, title, search, fake"
+        },
+        {
+          "title": "opcs-core crate",
+          "url": "https://crates.io/crates/opcs-core",
+          "description": "Zero-dependency logic: Code, Category, Chapter, check_sequence, Laterality, standards, Classification"
+        },
+        {
+          "title": "opcs-fake crate",
+          "url": "https://crates.io/crates/opcs-fake",
+          "description": "Synthetic coded episodes for tests and demonstrations"
         }
       ]
     },

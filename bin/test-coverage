@@ -11,6 +11,6 @@ cd "$(dirname "$0")/.."
 case "${RUSTC_WRAPPER:-}" in
   kache|*/kache) export RUSTC_WRAPPER='' ;;
 esac
-exec cargo llvm-cov --workspace --summary-only \
+exec cargo llvm-cov --workspace --all-features --summary-only \
   --ignore-filename-regex '(^|/)tests/' \
   --fail-under-lines "${COVERAGE_FLOOR:-95}" "$@"

@@ -30,7 +30,7 @@ Nid yw'r prosiect hwn yn cynnwys unrhyw gynnwys o ddosbarthiad OPCS-4. NHS Engla
 
 ## Cychwyn cyflym
 
-Mae fersiwn 0.2.2 yn defnyddio OPCS-4.11. Mae fersiwn 0.1.0 yn defnyddio OPCS-4.10.
+Mae fersiwn 0.3.0 yn defnyddio OPCS-4.11. Mae fersiwn 0.1.0 yn defnyddio OPCS-4.10.
 
 ```sh
 cargo add opcs
@@ -46,6 +46,16 @@ assert_eq!(code.chapter(), Some(Chapter::W));
 // Rhaid i god ochroldeb beidio byth â dod yn gyntaf (PRule 7).
 let findings = check_sequence_str(&["Z94.2", "M10.4"]).map_err(|(_, e)| e)?;
 assert_eq!(findings[0].rule, Rule::SubsidiaryInPrimaryPosition);
+```
+
+## Data ffug a'r llinell orchymyn
+
+Mae'r crate `opcs` yn ail-allforio ei resymeg o `opcs-core`. Mae'r nodwedd `fake` yn ychwanegu episodau synthetig ar gyfer profion ac arddangosiadau; efallai nad yw eu codau'n bodoli mewn unrhyw ryddhad. Daw'r gorchymyn `opcs` o `opcs-cli`.
+
+```sh
+cargo add opcs --features fake
+cargo install opcs-cli
+opcs fake --count 3 --seed 42
 ```
 
 ## Dysgu mwy

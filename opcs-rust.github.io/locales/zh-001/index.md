@@ -30,7 +30,7 @@ OPCS-4（OPCS 干预和操作分类）是英国的临床编码标准，在整个
 
 ## 快速开始
 
-0.2.2 版使用 OPCS-4.11。0.1.0 版使用 OPCS-4.10。
+0.3.0 版使用 OPCS-4.11。0.1.0 版使用 OPCS-4.10。
 
 ```sh
 cargo add opcs
@@ -46,6 +46,16 @@ assert_eq!(code.chapter(), Some(Chapter::W));
 // 侧别编码绝不能排在首位（PRule 7）。
 let findings = check_sequence_str(&["Z94.2", "M10.4"]).map_err(|(_, e)| e)?;
 assert_eq!(findings[0].rule, Rule::SubsidiaryInPrimaryPosition);
+```
+
+## 模拟数据与命令行
+
+`opcs` crate 重新导出 `opcs-core` 中的逻辑。`fake` 特性提供用于测试和演示的合成诊疗记录；其中的代码可能并不存在于任何发布版本中。`opcs` 命令由 `opcs-cli` 提供。
+
+```sh
+cargo add opcs --features fake
+cargo install opcs-cli
+opcs fake --count 3 --seed 42
 ```
 
 ## 了解更多

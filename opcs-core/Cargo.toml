@@ -1,0 +1,19 @@
+[package]
+name = "opcs-core"
+description = "The logic of the opcs crate for OPCS-4: code parsing, chapters, overflow categories, sequencing rules from the National Clinical Coding Standards, and a release-file loader. Independent work; ships no classification content."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+keywords.workspace = true
+categories.workspace = true
+authors.workspace = true
+readme = "README.md"
+# The integration harness reads the monorepo's specs, CLI and website.
+exclude = ["/tests/"]
+
+[lints]
+workspace = true
+
+[dependencies]

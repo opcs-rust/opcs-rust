@@ -30,7 +30,7 @@ This project ships no OPCS-4 classification content. NHS England publishes the T
 
 ## Quick start
 
-Version 0.2.2 targets OPCS-4.11. Version 0.1.0 targets OPCS-4.10.
+Version 0.3.0 targets OPCS-4.11. Version 0.1.0 targets OPCS-4.10.
 
 ```sh
 cargo add opcs
@@ -46,6 +46,16 @@ assert_eq!(code.chapter(), Some(Chapter::W));
 // A laterality code must never come first (PRule 7).
 let findings = check_sequence_str(&["Z94.2", "M10.4"]).map_err(|(_, e)| e)?;
 assert_eq!(findings[0].rule, Rule::SubsidiaryInPrimaryPosition);
+```
+
+## Fake data and the command line
+
+The `opcs` crate re-exports its logic from `opcs-core`. The `fake` feature adds synthetic episodes for tests and demonstrations; their codes may not exist in any release. The `opcs` command comes from `opcs-cli`.
+
+```sh
+cargo add opcs --features fake
+cargo install opcs-cli
+opcs fake --count 3 --seed 42
 ```
 
 ## Learn more

@@ -101,4 +101,4 @@ the chapter headings.
 
    Z01→O46, Z12→O52, Z24→Z88, Z25→O36, Z27→O11, Z28→O30, Z30→O34, Z33→O43, Z34→O45, Z35→O28, Z36→Z95, Z37→Z96, Z38→Z97, Z42→O53, Z61→O14, Z86→O50, Z89→O31, Z90→O13, Z92→O16
 
-Implemented in `opcs/src/chapter.rs` and `opcs/src/extended.rs`.
+Implemented in `opcs-core/src/chapter.rs` and `opcs-core/src/extended.rs`.

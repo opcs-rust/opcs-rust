@@ -5,12 +5,14 @@ Procedures.
 
 | Path | What |
 |---|---|
-| [`opcs/`](opcs) | The `opcs` crate |
+| [`opcs/`](opcs) | The `opcs` crate: a facade over the crates below, by feature |
+| [`opcs-core/`](opcs-core) | All the OPCS-4 logic |
 | [`opcs-cli/`](opcs-cli) | The `opcs` command-line tool |
+| [`opcs-fake/`](opcs-fake) | Synthetic episodes for tests and demonstrations |
 | [`spec/`](spec) | Distillation of the National Clinical Coding Standards OPCS-4 (2026) |
 | [`opcs-rust.github.io/`](opcs-rust.github.io) | Website (SvelteKit + Lily Design System, GitHub Pages) |
 
-Version 0.2.2 targets OPCS-4.11. Version 0.1.0 targets OPCS-4.10.
+Version 0.3.0 targets OPCS-4.11. Version 0.1.0 targets OPCS-4.10.
 Loading titles from another edition does not change the rules.
 
 ## The `opcs` crate
@@ -32,7 +34,9 @@ as set out in the *National Clinical Coding Standards OPCS-4 (2026)*.
   citation.
 - **Release loader:** load code titles from your own OPCS-4 release file.
 
-Zero dependencies, `#![forbid(unsafe_code)]`, no panics on any input.
+No dependencies outside this workspace, `#![forbid(unsafe_code)]`, no panics
+on any input. Add `--features fake`, `cli`, or `full` for the other crates
+([spec/08](spec/08-crates.md)).
 
 ```rust
 use opcs::{check_sequence_str, Chapter, Code, Laterality};
@@ -64,8 +68,8 @@ This is an independent work, not affiliated with or endorsed by NHS England.
 ## Develop
 
 ```sh
-cargo test
-cargo clippy --all-targets -- -D warnings
+cargo test --all-features
+cargo clippy --all-features --all-targets -- -D warnings
 cargo fmt
 make ci-minimum-supported-rust-version   # Rust N-2 and N-1
 make test-benchmarks                     # Criterion benchmarks (--test mode)

@@ -14,4 +14,4 @@ known variations.
 3. A category or code that appears twice is an error.
 4. Never commit release content. Tests use tiny hand-written rows only.
 
-Implemented in `opcs/src/classification.rs`.
+Implemented in `opcs-core/src/classification.rs`.

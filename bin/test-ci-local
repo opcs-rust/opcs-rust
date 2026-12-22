@@ -49,19 +49,27 @@ classify_stdin() {
 
 eval "$(classify_stdin 'opcs/src/code.rs')"
 assert_eq "$rust" "true" "opcs/ rust"
-assert_eq "$crates" "-p opcs -p opcs-cli" "opcs/ crates"
+assert_eq "$crates" "-p opcs-core -p opcs-fake -p opcs-cli -p opcs" "opcs/ crates"
+
+eval "$(classify_stdin 'opcs-fake/src/lib.rs')"
+assert_eq "$rust" "true" "opcs-fake rust"
+assert_eq "$crates" "-p opcs-core -p opcs-fake -p opcs-cli -p opcs" "opcs-fake crates"
+
+eval "$(classify_stdin 'opcs-core/src/code.rs')"
+assert_eq "$rust" "true" "opcs-core rust"
+assert_eq "$crates" "-p opcs-core -p opcs-fake -p opcs-cli -p opcs" "opcs-core crates"
 
 eval "$(classify_stdin 'Cargo.toml')"
 assert_eq "$rust" "true" "root Cargo.toml rust"
-assert_eq "$crates" "-p opcs -p opcs-cli" "root Cargo.toml crates"
+assert_eq "$crates" "-p opcs-core -p opcs-fake -p opcs-cli -p opcs" "root Cargo.toml crates"
 
 eval "$(classify_stdin 'opcs-cli/src/main.rs')"
 assert_eq "$rust" "true" "opcs-cli only rust"
-assert_eq "$crates" "-p opcs-cli" "opcs-cli only crates"
+assert_eq "$crates" "-p opcs-cli -p opcs" "opcs-cli only crates"
 
 eval "$(classify_stdin 'opcs/src/lib.rs' 'opcs-cli/src/main.rs')"
 assert_eq "$rust" "true" "opcs + opcs-cli rust"
-assert_eq "$crates" "-p opcs -p opcs-cli" "opcs + opcs-cli crates"
+assert_eq "$crates" "-p opcs-core -p opcs-fake -p opcs-cli -p opcs" "opcs + opcs-cli crates"
 
 eval "$(classify_stdin 'spec/01-code-structure.md' 'README.md')"
 assert_eq "$rust" "false" "docs-only rust"
@@ -92,7 +100,7 @@ assert_eq "$fuzz" "true" "fuzz-only fuzz"
 
 human_out="$(printf 'opcs-cli/src/main.rs\n' | "$root/bin/ci-changes" --stdin --format=human)"
 assert_contains "$human_out" "rust: true" "human format rust"
-assert_contains "$human_out" "crates: -p opcs-cli" "human format crates"
+assert_contains "$human_out" "crates: -p opcs-cli -p opcs" "human format crates"
 
 # 2. Test bin/ci-local --list across modes.
 smoke_list="$("$root/bin/ci-local" --smoke --list)"
@@ -147,6 +155,32 @@ assert_not_contains "$docs_list" "rust-test-smoke" "docs-only list skips rust-te
 if ! (cd "$docs_repo" && PATH="$fake_bin:$PATH" ./bin/ci-local --changed >/dev/null 2>&1); then
   fail "docs-only --changed failed or invoked cargo"
 fi
+
+# Non-ASCII paths must not be C-quoted, and a move out of opcs/ must count.
+paths_repo="$tmpdir/paths-repo"
+mkdir -p "$paths_repo/bin" "$paths_repo/opcs" "$paths_repo/spec"
+cp "$root/bin/ci-changes" "$paths_repo/bin/ci-changes"
+git -C "$paths_repo" init -q -b main
+git -C "$paths_repo" config user.name "Test User"
+git -C "$paths_repo" config user.email "test@example.com"
+git -C "$paths_repo" config core.quotepath true
+printf 'fn moved() {}\n' >"$paths_repo/opcs/moved.rs"
+git -C "$paths_repo" add opcs bin
+git -C "$paths_repo" commit -q -m "initial"
+
+mkdir -p "$paths_repo/opcs-rust.github.io/章节"
+printf '# 章节\n' >"$paths_repo/opcs-rust.github.io/章节/index.md"
+eval "$(cd "$paths_repo" && ./bin/ci-changes --format=env)"
+assert_eq "$rust" "false" "non-ASCII site path rust"
+assert_eq "$site" "true" "non-ASCII site path site"
+rm -rf "$paths_repo/opcs-rust.github.io"
+
+git -C "$paths_repo" mv opcs/moved.rs spec/moved.rs
+eval "$(cd "$paths_repo" && ./bin/ci-changes --format=env)"
+assert_eq "$rust" "true" "move out of opcs/ (working tree) rust"
+git -C "$paths_repo" commit -q -m "move"
+eval "$(cd "$paths_repo" && ./bin/ci-changes --base HEAD~1 --format=env)"
+assert_eq "$rust" "true" "move out of opcs/ (--base) rust"
 
 # 4. Test isolated temp-repo 4-mirror .githooks/pre-push stamp deduplication.
 hook_repo="$tmpdir/hook-repo"
@@ -213,5 +247,9 @@ printf 'second\n' >"$hook_repo/README.md"
 printf '%s\n' "$push_stdin" | (cd "$hook_repo" && CI_PRE_PUSH_RUNNER="$mock_runner" ./.githooks/pre-push origin "git@github.com:opcs-rust/opcs-rust.git" >/dev/null 2>&1)
 run_count="$(wc -l <"$count_file" | tr -d '[:space:]')"
 assert_eq "$run_count" "3" "modified worktree invalidates stamp"
+
+# A new branch with no origin/main has no base to narrow against.
+no_base_out="$(printf '%s\n' "$push_stdin" | (cd "$hook_repo" && CI_PRE_PUSH_MODE=changed CI_PRE_PUSH_DRY_RUN=1 ./.githooks/pre-push origin "git@github.com:opcs-rust/opcs-rust.git"))"
+assert_contains "$no_base_out" "bin/ci-local --fast" "changed mode without a base runs --fast"
 
 echo "test-ci-local: all checks passed"

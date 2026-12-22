@@ -1,7 +1,7 @@
 // Schema.org JSON-LD entity and FAQ structured data for search engines and
 // machine-readable verification of official project facts.
 
-import { chapters } from '#lib/chapters.js';
+import { chapters, type Chapter } from '#lib/chapters.js';
 import { WORKSPACE_MSRV, WORKSPACE_VERSION } from '#lib/crates.js';
 import { DEFAULT_LOCALE, LOCALES, bcp47, ui } from '#lib/i18n.js';
 
@@ -243,13 +243,28 @@ export function homeJsonLd(locale?: string): Record<string, unknown> {
 	};
 }
 
+const unescapeHtml = (s: string): string =>
+	s.replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&amp;/g, '&');
+
+/** The chapter table of a rendered chapters topic, so JSON-LD matches the visible text. */
+export function chapterRows(html: string): Chapter[] {
+	const row = /<tr><td><code>([A-Z])<\/code><\/td><td>(.*?)<\/td><td>(.*?)<\/td><\/tr>/g;
+	return [...html.matchAll(row)].map(([, letter, title, ranges]) => ({
+		letter,
+		title: unescapeHtml(title),
+		ranges: unescapeHtml(ranges)
+	}));
+}
+
 /** WebPage + BreadcrumbList + ItemList Schema.org JSON-LD for chapters pages. */
 export function chaptersJsonLd(options: {
 	locale?: string;
 	path: string;
 	title: string;
 	homeHref: string;
+	rows?: Chapter[];
 }): Record<string, unknown> {
+	const list = options.rows?.length ? options.rows : chapters;
 	const t = ui(options.locale);
 	const encodedPath = encodeURI(decodeURI(options.path));
 	const encodedHome = encodeURI(decodeURI(options.homeHref));
@@ -287,8 +302,8 @@ export function chaptersJsonLd(options: {
 				'@type': 'ItemList',
 				'@id': `${pageUrl}#chapters`,
 				name: options.title,
-				numberOfItems: chapters.length,
-				itemListElement: chapters.map((ch, idx) => ({
+				numberOfItems: list.length,
+				itemListElement: list.map((ch, idx) => ({
 					'@type': 'ListItem',
 					position: idx + 1,
 					name: `${ch.letter}: ${ch.title}`,

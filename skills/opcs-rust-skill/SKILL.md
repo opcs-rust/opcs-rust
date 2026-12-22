@@ -5,7 +5,7 @@ description: Help someone use opcs-rust, a zero-dependency Rust workspace for OP
 
 # opcs-rust-skill - using the opcs crate and CLI
 
-Version 0.2.2, MSRV 1.98, no external dependencies, no `unsafe`, no panics on any input.
+Version 0.3.0, MSRV 1.98, no external dependencies, no `unsafe`, no panics on any input.
 It ships **no OPCS-4 content** (Tabular List, Alphabetical Index): get the release from
 NHS England TRUD under its own terms and load it at run time. Facts it does carry (chapter
 titles and ranges, retired/paused codes, the 171-entry Index of Standards) are transcribed
@@ -13,6 +13,9 @@ from the NCCS OPCS-4 (2026) and the OPCS-4.11 Tabular List. The
 0.1.0 crates implement the 2025 edition.
 
 ## Library (`opcs` crate)
+
+`opcs` re-exports `opcs-core`. Features `fake` (`opcs::fake`), `cli` (`opcs::cli`) and `full`
+add the other crates; none is on by default.
 
 ```rust
 use opcs::{check_sequence_str, Chapter, Code, Laterality};
@@ -40,7 +43,11 @@ opcs chapters                   # the 24 chapters and published ranges
 opcs standard PRule7            # an NCCS standard's title and page
 opcs title --release FILE CODE...
 opcs search --release FILE WORDS...
+opcs fake --count 3 --seed 42   # synthetic episodes, one per line
 ```
+
+Fake episodes (crate `opcs-fake`, `Faker::with_seed(n).episode()`) pass the checks but their
+codes may not exist in a release. Use them only as test data.
 
 Usage, parse and file errors exit 2. To run from a checkout, use
 `cargo run -p opcs-cli -- <command> [args...]`.

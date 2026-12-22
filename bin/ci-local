@@ -99,7 +99,7 @@ fi
 
 # Classification flags (all enabled by default when --changed is not passed).
 rust=true
-crates="-p opcs -p opcs-cli"
+crates="-p opcs-core -p opcs-fake -p opcs-cli -p opcs"
 docs=true
 site=true
 scripts=true
@@ -163,8 +163,8 @@ fi
 # Determine Cargo package scope.
 rust_scope="--workspace"
 cli_only=no
-if [ "$rust" = true ] && [ "$crates" = "-p opcs-cli" ]; then
-  rust_scope="-p opcs-cli"
+if [ "$rust" = true ] && [ "$crates" = "-p opcs-cli -p opcs" ]; then
+  rust_scope="-p opcs-cli -p opcs"
   cli_only=yes
 fi
 
@@ -240,7 +240,7 @@ if [ "$docs" = true ] || [ "$scripts" = true ] || [ "$ci" = true ] || [ "$change
         bad=1
       fi
     }
-    for f in *.md opcs/*.md opcs-cli/*.md; do
+    for f in *.md opcs/*.md opcs-core/*.md opcs-cli/*.md opcs-fake/*.md; do
       [ -f "$f" ] || continue
       check_file "$f"
     done
@@ -262,29 +262,29 @@ fi
 # Stage 2: Rust workspace checks (skipped completely for docs/site/scripts/ci-only changes).
 if [ "$rust" = true ]; then
   gate rust-fmt "$root" 'cargo fmt --all -- --check'
-  gate rust-clippy "$root" "cargo clippy $rust_scope --all-targets -- -D warnings"
+  gate rust-clippy "$root" "cargo clippy $rust_scope --all-features --all-targets -- -D warnings"
 
   if [ "$mode" = "--smoke" ]; then
     if [ "$cli_only" = yes ]; then
       if [ "$use_nextest" = yes ]; then
-        gate rust-test-smoke "$root" 'cargo nextest run --profile smoke -p opcs-cli'
+        gate rust-test-smoke "$root" 'cargo nextest run --profile smoke --all-features -p opcs-cli -p opcs'
       else
-        gate rust-test-smoke "$root" 'cargo test -p opcs-cli'
+        gate rust-test-smoke "$root" 'cargo test --all-features -p opcs-cli -p opcs'
       fi
     else
       if [ "$use_nextest" = yes ]; then
-        gate rust-test-smoke "$root" 'cargo nextest run --profile smoke --lib --workspace'
+        gate rust-test-smoke "$root" 'cargo nextest run --profile smoke --lib --workspace --all-features'
       else
-        gate rust-test-smoke "$root" 'cargo test --lib --workspace'
+        gate rust-test-smoke "$root" 'cargo test --lib --workspace --all-features'
       fi
     fi
   else
     if [ "$use_nextest" = yes ]; then
-      gate rust-test "$root" "cargo nextest run --profile ci $rust_scope && cargo test --doc $rust_scope"
+      gate rust-test "$root" "cargo nextest run --profile ci --all-features $rust_scope && cargo test --doc --all-features $rust_scope"
     else
-      gate rust-test "$root" "cargo test $rust_scope"
+      gate rust-test "$root" "cargo test --all-features $rust_scope"
     fi
-    gate rust-doc "$root" "RUSTDOCFLAGS='-D warnings' cargo doc --no-deps $rust_scope"
+    gate rust-doc "$root" "RUSTDOCFLAGS='-D warnings' cargo doc --no-deps --all-features $rust_scope"
   fi
 fi
 

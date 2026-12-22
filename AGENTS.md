@@ -17,6 +17,6 @@ Details and deferred CI matrix: [spec/tests/optimizations/index.md](spec/tests/o
 ## Non-negotiable rules
 
 1. Spec-first (`spec/` is normative; keep `spec/NN rule M` citations valid).
-2. Zero external dependencies in the published workspace (`opcs`, `opcs-cli`).
+2. Zero external dependencies in the published workspace (`opcs`, `opcs-core`, `opcs-fake`, `opcs-cli`).
 3. `#![forbid(unsafe_code)]`, strict clippy lints (`-D warnings`, checked arithmetic), and `overflow-checks = true` in release profiles.
 4. Never commit OPCS-4 release content; never use `git add -A` or force-push.

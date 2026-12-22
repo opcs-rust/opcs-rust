@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { page } from '$app/state';
 	import { ui } from '#lib/i18n.js';
-	import { chaptersJsonLd, jsonLdScript } from '#lib/schema.js';
+	import { chapterRows, chaptersJsonLd, jsonLdScript } from '#lib/schema.js';
 
 	let { data } = $props();
 	const t = $derived(ui(data.locale));
@@ -15,7 +15,8 @@
 			locale: data.locale,
 			path: data.doc.href,
 			title: page.data.title,
-			homeHref: data.homeHref
+			homeHref: data.homeHref,
+			rows: chapterRows(data.doc.body)
 		})
 	)}
 </svelte:head>

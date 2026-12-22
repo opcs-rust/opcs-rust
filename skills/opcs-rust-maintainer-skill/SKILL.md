@@ -10,11 +10,13 @@ completes them). **`spec/` is normative**: change the spec first, then code that
 
 ## Layout
 
-- `opcs/` - the crate: `code.rs` (spec/01), `chapter.rs` + `extended.rs` (spec/02), `sequence.rs`,
+- `opcs/` - facade over the others, by feature (spec/08); no logic.
+- `opcs-core/` - the logic: `code.rs` (spec/01), `chapter.rs` + `extended.rs` (spec/02), `sequence.rs`,
   `status.rs`, `laterality.rs` (spec/03), `standards.rs` + `standards_data.rs` (spec/04),
-  `classification.rs` (spec/05). Integration tests: one binary, `opcs/tests/main.rs`, suites
-  in `opcs/tests/<name>/mod.rs` (`spec_citations`, `no_panic`, `published_data`).
+  `classification.rs` (spec/05). Integration tests: one binary, `opcs-core/tests/main.rs`, suites
+  in `opcs-core/tests/<name>/mod.rs` (`spec_citations`, `no_panic`, `published_data`).
 - `opcs-cli/` - the `opcs` binary (spec/06).
+- `opcs-fake/` - synthetic episodes (spec/07).
 - `opcs-rust.github.io/` - SvelteKit 3 + Svelte 5 + Lily Design System, 11 locales
   (spec/locale). A content change in one locale goes into every locale.
 - `bin/`, `Makefile`, `rust-toolchain.toml` (pinned current stable), workspace
@@ -26,8 +28,8 @@ completes them). **`spec/` is normative**: change the spec first, then code that
 make smoke                                  # fast fail-fast local check (docs, scripts, fmt, clippy, unit tests)
 make test-changed                           # classify changed files and run affected local checks
 make ci-fast                                # full local check pass without coverage, site build, or MSRV
-cargo test
-cargo clippy --all-targets -- -D warnings   # must stay clean
+cargo test --all-features
+cargo clippy --all-features --all-targets -- -D warnings   # must stay clean
 cargo fmt
 make ci-minimum-supported-rust-version      # check + test on N-2 and N-1
 make test-benchmarks                        # Criterion benchmarks (--test mode)
@@ -49,5 +51,5 @@ make publish                                # website: subtree split to ../opcs-
 
 ## Release
 
-crates.io publishing happens only when the maintainer asks: `opcs` first, then `opcs-cli`.
+crates.io publishing happens only when the maintainer asks: `opcs-core`, `opcs-fake`, `opcs-cli`, then `opcs`.
 If a publish login is missing or fails, stop and report.

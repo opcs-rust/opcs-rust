@@ -32,5 +32,5 @@ Out of scope (needs clinical judgement or Tabular List notes): whether a
 site or laterality code was *required* (PCSZ1, PCSZ2 first paragraph),
 paired-code notes, and includes/excludes notes.
 
-Implemented in `opcs/src/sequence.rs`, `opcs/src/status.rs`,
-`opcs/src/laterality.rs`.
+Implemented in `opcs-core/src/sequence.rs`, `opcs-core/src/status.rs`,
+`opcs-core/src/laterality.rs`.

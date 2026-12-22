@@ -78,6 +78,16 @@
           "description": "the opcs command-line tool"
         },
         {
+          "title": "spec/07-fake.md",
+          "url": "spec/07-fake.md",
+          "description": "synthetic episodes"
+        },
+        {
+          "title": "spec/08-crates.md",
+          "url": "spec/08-crates.md",
+          "description": "the crates and the facade features"
+        },
+        {
           "title": "spec/tests/optimizations/index.md",
           "url": "spec/tests/optimizations/index.md",
           "description": "local CI, nextest profiles, change classification, and pre-push deduplication"
@@ -90,12 +100,22 @@
         {
           "title": "opcs",
           "url": "opcs/README.md",
-          "description": "the library: Code, Category, Chapter, check_sequence, Laterality, standards, Classification"
+          "description": "the facade: re-exports opcs-core, with features fake, cli, full"
+        },
+        {
+          "title": "opcs-core",
+          "url": "opcs-core/README.md",
+          "description": "the logic: Code, Category, Chapter, check_sequence, Laterality, standards, Classification"
         },
         {
           "title": "opcs-cli",
           "url": "opcs-cli/README.md",
-          "description": "the opcs binary: parse, check, chapters, standard, title, search"
+          "description": "the opcs binary: parse, check, chapters, standard, title, search, fake"
+        },
+        {
+          "title": "opcs-fake",
+          "url": "opcs-fake/README.md",
+          "description": "synthetic coded episodes for tests and demonstrations"
         }
       ]
     },

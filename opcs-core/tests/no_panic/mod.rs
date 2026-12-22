@@ -2,7 +2,7 @@
 //! every string of length 0-5 over a charset mixing valid and hostile
 //! characters, through every parser and the sequence checker.
 
-use opcs::{check_sequence, Category, Code};
+use opcs_core::{check_sequence, Category, Code};
 
 const CHARSET: [char; 12] = ['A', 'I', 'O', 'Z', 'h', '0', '9', '.', '-', ' ', 'É', '普'];
 

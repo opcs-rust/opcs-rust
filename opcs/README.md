@@ -17,7 +17,24 @@ as set out in the *National Clinical Coding Standards OPCS-4 (2026)*.
   citation.
 - **Release loader:** load code titles from your own OPCS-4 release file.
 
-Zero dependencies, `#![forbid(unsafe_code)]`, no panics on any input.
+No dependencies outside this workspace, `#![forbid(unsafe_code)]`, no panics
+on any input.
+
+## Features
+
+The logic is in [`opcs-core`](https://docs.rs/opcs-core), re-exported here.
+Features add the rest; none is on by default.
+
+| Feature | Adds |
+|---|---|
+| `fake` | `opcs::fake`: synthetic episodes ([`opcs-fake`](https://docs.rs/opcs-fake)) |
+| `cli` | `opcs::cli`: the command line as a library ([`opcs-cli`](https://docs.rs/opcs-cli)) |
+| `full` | both |
+
+```sh
+cargo add opcs --features fake
+cargo install opcs-cli   # the opcs command
+```
 
 ```rust
 use opcs::{check_sequence_str, Chapter, Code, Laterality};

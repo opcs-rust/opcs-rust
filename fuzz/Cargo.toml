@@ -10,7 +10,7 @@ cargo-fuzz = true
 [workspace]
 
 [dependencies]
-opcs = { path = "../opcs" }
+opcs-core = { path = "../opcs-core" }
 libfuzzer-sys = "0.4"
 
 [[bin]]

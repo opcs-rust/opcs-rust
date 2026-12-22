@@ -2,7 +2,7 @@
 #![forbid(unsafe_code)]
 
 use libfuzzer_sys::fuzz_target;
-use opcs::Code;
+use opcs_core::Code;
 
 fuzz_target!(|s: &str| {
     if let Ok(code) = Code::parse(s) {

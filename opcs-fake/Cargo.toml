@@ -1,0 +1,18 @@
+[package]
+name = "opcs-fake"
+description = "Generate synthetic OPCS-4 coded episodes, for tests and demonstrations. Independent work; ships no classification content."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+keywords.workspace = true
+categories.workspace = true
+authors.workspace = true
+readme = "README.md"
+
+[lints]
+workspace = true
+
+[dependencies]
+opcs-core = { workspace = true }

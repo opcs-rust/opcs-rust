@@ -91,10 +91,10 @@ classify_path() {
     bin/* | .githooks/* | Makefile)
       scripts=true
       ;;
-    opcs/*.md | opcs/*/*.md | opcs-cli/*.md | opcs-cli/*/*.md | *.md | spec/* | skills/* | llms.txt | llms.json | LICENSE* | LICENSES/* | .gitignore)
+    opcs/*.md | opcs/*/*.md | opcs-core/*.md | opcs-core/*/*.md | opcs-cli/*.md | opcs-cli/*/*.md | opcs-fake/*.md | *.md | spec/* | skills/* | llms.txt | llms.json | LICENSE* | LICENSES/* | .gitignore)
       docs=true
       ;;
-    opcs/*)
+    opcs/* | opcs-core/* | opcs-fake/*)
       rust=true
       need_opcs=true
       need_cli=true
@@ -122,6 +122,12 @@ classify_path() {
   esac
 }
 
+# Unquoted paths (translated site directories are non-ASCII), and both sides of
+# a rename, so a file moved out of a crate still counts against it.
+list_diff() {
+  git -c core.quotepath=off diff --no-renames "$@"
+}
+
 collect_paths() {
   case "$source_mode" in
     stdin)
@@ -129,9 +135,9 @@ collect_paths() {
       ;;
     worktree)
       {
-        git diff --name-only HEAD 2>/dev/null || true
-        git diff --cached --name-only 2>/dev/null || true
-        git ls-files --others --exclude-standard 2>/dev/null || true
+        list_diff --name-only HEAD 2>/dev/null || true
+        list_diff --cached --name-only 2>/dev/null || true
+        git -c core.quotepath=off ls-files --others --exclude-standard 2>/dev/null || true
       } | awk 'NF && !seen[$0]++'
       ;;
     base)
@@ -140,10 +146,10 @@ collect_paths() {
         exit 64
       }
       {
-        git diff --name-only "$base_ref" HEAD 2>/dev/null || true
-        git diff --name-only HEAD 2>/dev/null || true
-        git diff --cached --name-only 2>/dev/null || true
-        git ls-files --others --exclude-standard 2>/dev/null || true
+        list_diff --name-only "$base_ref" HEAD 2>/dev/null || true
+        list_diff --name-only HEAD 2>/dev/null || true
+        list_diff --cached --name-only 2>/dev/null || true
+        git -c core.quotepath=off ls-files --others --exclude-standard 2>/dev/null || true
       } | awk 'NF && !seen[$0]++'
       ;;
   esac
@@ -160,11 +166,11 @@ done <"$tmp_list"
 crates=""
 if [ "$rust" = true ]; then
   if [ "$need_opcs" = true ]; then
-    crates="-p opcs -p opcs-cli"
+    crates="-p opcs-core -p opcs-fake -p opcs-cli -p opcs"
   elif [ "$need_cli" = true ]; then
-    crates="-p opcs-cli"
+    crates="-p opcs-cli -p opcs"
   else
-    crates="-p opcs -p opcs-cli"
+    crates="-p opcs-core -p opcs-fake -p opcs-cli -p opcs"
   fi
 fi
 

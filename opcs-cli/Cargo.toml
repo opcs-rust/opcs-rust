@@ -14,9 +14,12 @@ readme = "README.md"
 [[bin]]
 name = "opcs"
 path = "src/main.rs"
+# The library target carries the docs; `opcs` would collide with the facade.
+doc = false
 
 [lints]
 workspace = true
 
 [dependencies]
-opcs = { workspace = true }
+opcs-core = { workspace = true }
+opcs-fake = { workspace = true }

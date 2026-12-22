@@ -30,7 +30,7 @@
 
 ## بداية سريعة
 
-يستخدم الإصدار 0.2.2 تصنيف OPCS-4.11. ويستخدم الإصدار 0.1.0 تصنيف OPCS-4.10.
+يستخدم الإصدار 0.3.0 تصنيف OPCS-4.11. ويستخدم الإصدار 0.1.0 تصنيف OPCS-4.10.
 
 ```sh
 cargo add opcs
@@ -46,6 +46,16 @@ assert_eq!(code.chapter(), Some(Chapter::W));
 // يجب ألا يأتي رمز الجانبية أولًا أبدًا (PRule 7).
 let findings = check_sequence_str(&["Z94.2", "M10.4"]).map_err(|(_, e)| e)?;
 assert_eq!(findings[0].rule, Rule::SubsidiaryInPrimaryPosition);
+```
+
+## البيانات الوهمية وسطر الأوامر
+
+تعيد حزمة `opcs` تصدير منطقها من `opcs-core`. تضيف الميزة `fake` نوبات علاج مُصطنعة للاختبارات والعروض التوضيحية؛ وقد لا تكون رموزها موجودة في أي إصدار. أما الأمر `opcs` فيأتي من `opcs-cli`.
+
+```sh
+cargo add opcs --features fake
+cargo install opcs-cli
+opcs fake --count 3 --seed 42
 ```
 
 ## لمعرفة المزيد

@@ -2,7 +2,7 @@
 #![forbid(unsafe_code)]
 
 use libfuzzer_sys::fuzz_target;
-use opcs::Classification;
+use opcs_core::Classification;
 
 fuzz_target!(|data: &[u8]| {
     if let Ok(release) = Classification::from_reader(data) {

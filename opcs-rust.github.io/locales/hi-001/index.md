@@ -30,7 +30,7 @@ OPCS-4, यानी OPCS हस्तक्षेपों और प्रक�
 
 ## त्वरित शुरुआत
 
-संस्करण 0.2.2 में OPCS-4.11 का उपयोग होता है। संस्करण 0.1.0 में OPCS-4.10 का उपयोग होता है।
+संस्करण 0.3.0 में OPCS-4.11 का उपयोग होता है। संस्करण 0.1.0 में OPCS-4.10 का उपयोग होता है।
 
 ```sh
 cargo add opcs
@@ -46,6 +46,16 @@ assert_eq!(code.chapter(), Some(Chapter::W));
 // पार्श्वता कोड कभी पहले नहीं आना चाहिए (PRule 7)।
 let findings = check_sequence_str(&["Z94.2", "M10.4"]).map_err(|(_, e)| e)?;
 assert_eq!(findings[0].rule, Rule::SubsidiaryInPrimaryPosition);
+```
+
+## नकली डेटा और कमांड लाइन
+
+`opcs` crate अपना तर्क `opcs-core` से पुनः निर्यात करता है। `fake` फ़ीचर परीक्षण और प्रदर्शन के लिए कृत्रिम एपिसोड जोड़ता है; उनके कोड हो सकता है किसी भी रिलीज़ में मौजूद न हों। `opcs` कमांड `opcs-cli` से मिलता है।
+
+```sh
+cargo add opcs --features fake
+cargo install opcs-cli
+opcs fake --count 3 --seed 42
 ```
 
 ## और जानें

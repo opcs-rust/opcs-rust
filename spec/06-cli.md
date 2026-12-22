@@ -21,3 +21,6 @@ line. Output is plain text, one record per line, deterministic.
    files, empty search queries, and unknown ids print a message to stderr
    and exit 2. `opcs --help` (or no arguments) prints
    usage to stdout and exits 0.
+7. `opcs fake [--count <N>] [--seed <N>]` prints synthetic episodes
+   (spec/07), one per line, codes separated by spaces. `N` for `--count` is
+   1–10000, default 1; the seed defaults to 0.
