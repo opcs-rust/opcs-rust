@@ -35,7 +35,9 @@ publish `opcs-core`, `opcs-fake`, `opcs-cli` and `opcs`, in that order. For a
 same-day release, use `CARGO_RESOLVER_INCOMPATIBLE_PUBLISH_AGE=allow` for every
 crate after the first, so Cargo can resolve the new libraries within the two-day
 window. Then push the tag `v<version>`, which builds the GitHub release, and
-put its URLs and checksums in `../homebrew-tap/Formula/opcs.rb`. The same
+put its URLs and checksums in `../homebrew-tap/Formula/opcs.rb`. If GitHub
+cancels a Mac build because no runner is free, run
+`gh run rerun <run-id> --failed`. The same
 workflow tests the winget manifests and keeps them as its `winget` artifact:
 submit them to `microsoft/winget-pkgs` as one pull request per version.
 
@@ -55,7 +57,8 @@ submit them to `microsoft/winget-pkgs` as one pull request per version.
 
 - [ ] Publish `../apt` as the public repository `opcs-rust/apt`: create a
   signing key, run `./repository.sh <key-id>`, push, serve `docs/` with
-  GitHub Pages, then confirm `sudo apt install opcs`. The package is 0.3.0.
+  GitHub Pages, then confirm `sudo apt install opcs`. The local
+  package is 0.4.1, built and tested.
 
 ## Ongoing maintenance
 
