@@ -13,7 +13,8 @@ export default defineConfig({
 			adapter: adapter({
 				pages: 'build',
 				assets: 'build',
-				fallback: undefined,
+				// GitHub Pages serves this for unknown paths; it shows src/routes/+error.svelte.
+				fallback: '404.html',
 				precompress: false,
 				strict: true
 			}),

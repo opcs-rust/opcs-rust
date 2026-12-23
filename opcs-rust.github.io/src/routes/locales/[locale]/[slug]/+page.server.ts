@@ -9,5 +9,5 @@ export const entries: EntryGenerator = () =>
 export const load: PageServerLoad = ({ params }) => {
 	const doc = topic(params.locale, params.slug);
 	if (!doc) error(404, 'Not found');
-	return { doc, title: `${doc.title} — opcs`, peers: peers(doc.peerId) };
+	return { doc, description: doc.description, title: `${doc.title} — opcs`, peers: peers(doc.peerId) };
 };

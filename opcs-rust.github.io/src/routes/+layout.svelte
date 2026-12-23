@@ -7,7 +7,16 @@
 	import { SharePicker } from '@lilydesignsystem/svelte-share-picker';
 	import { LocalePicker } from '@lilydesignsystem/svelte-locale-picker';
 	import { goto } from '$app/navigation';
-	import { DEFAULT_LOCALE, LOCALES, LOCALE_LABELS, ui } from '#lib/i18n.js';
+	import {
+		DEFAULT_LOCALE,
+		LOCALES,
+		LOCALE_LABELS,
+		bcp47,
+		localeFromPath,
+		localeTarget,
+		ui
+	} from '#lib/i18n.js';
+	import { alternates, canonicalUrl } from '#lib/seo.js';
 	import { page } from '$app/state';
 	import { shareTargets } from '#lib/share-targets.js';
 
@@ -17,23 +26,36 @@
 
 	// Under /locales/<code>/ the locale layout supplies these; elsewhere the
 	// page is the canonical English.
-	const locale = $derived(page.data.locale as string | undefined);
+	const locale = $derived(localeFromPath(page.url.pathname));
+	const peers = $derived((page.data.peers ?? {}) as Record<string, string>);
 	const t = $derived(ui(locale));
-	const homeHref = $derived((page.data.homeHref as string | undefined) ?? '/');
+	const homeHref = $derived((page.data.homeHref as string | undefined) ?? (locale ? `/locales/${locale}/` : '/'));
 	const chaptersHref = $derived(
 		(page.data.topicLinks as { href: string }[] | undefined)?.[0]?.href ?? '/chapters'
 	);
 
-	// Picking a locale goes to "this page" in that locale, resolved by
-	// .locale-peer-id; the locale's home page when there is no peer.
 	function switchLocale(next: string) {
-		const peers = (page.data.peers ?? {}) as Record<string, string>;
-		goto(peers[next] ?? `/locales/${next}/`);
+		const target = localeTarget(next, locale ?? DEFAULT_LOCALE, peers);
+		if (target) goto(target);
 	}
 </script>
 
 <svelte:head>
 	<link rel="icon" href={favicon} />
+	{#if page.status === 200}
+		{@const url = canonicalUrl(page.url.pathname)}
+		<meta name="description" content={page.data.description} />
+		<link rel="canonical" href={url} />
+		{#each alternates(peers) as alt (alt.hreflang)}
+			<link rel="alternate" hreflang={alt.hreflang} href={alt.href} />
+		{/each}
+		<meta property="og:type" content="website" />
+		<meta property="og:site_name" content="opcs" />
+		<meta property="og:title" content={page.data.title} />
+		<meta property="og:description" content={page.data.description} />
+		<meta property="og:url" content={url} />
+		<meta property="og:locale" content={bcp47(locale ?? DEFAULT_LOCALE).replace('-', '_')} />
+	{/if}
 </svelte:head>
 
 <SkipLink href="#content" label={t.skipToContent} />

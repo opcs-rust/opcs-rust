@@ -36,7 +36,11 @@ println!("{}", findings[0]);
 
 	const rules = [
 		['PRule 7', 'Chapter Y and Z codes only ever in a secondary position'],
-		['PGCS14', 'A Chapter Y code precedes the Chapter Z codes of the same procedure'],
+		[
+			'PGCS14',
+			'A Chapter Y code precedes the Chapter Z codes of the same procedure, unless it is a harvest or biopsy code'
+		],
+		['PGCS16', 'A “conversion from” code (.0) never comes first'],
 		['PRule 5', 'Only the principal category may use .8 or .9'],
 		['PRule 6', 'Retired codes and categories must not be used'],
 		['Appendix 1', 'Paused mesh procedures are flagged for confirmation'],
@@ -46,10 +50,6 @@ println!("{}", findings[0]);
 
 <svelte:head>
 	<title>{page.data.title}</title>
-	<meta
-		name="description"
-		content="A Rust crate for OPCS-4, the UK classification of interventions and procedures: code parsing, chapters and overflow categories, NCCS sequencing checks, and a release-file loader — zero external dependencies."
-	/>
 	{@html jsonLdScript(homeJsonLd())}
 </svelte:head>
 
@@ -116,7 +116,8 @@ println!("{}", findings[0]);
 			</div>
 
 			<h3>Sequencing checks</h3>
-			<div class="table-scroll">
+			<!-- svelte-ignore a11y_no_noninteractive_tabindex -->
+			<div class="table-scroll" role="region" aria-label="Rules checked by check_sequence" tabindex="0">
 				<DataTable label="Rules checked by check_sequence">
 					<DataTableHead>
 						<DataTableRow>
@@ -141,8 +142,10 @@ println!("{}", findings[0]);
 		<div class="container">
 			<h2 id="quick-start-heading">Quick start</h2>
 			<p>Version 0.3.0 targets OPCS-4.11. Version 0.1.0 targets OPCS-4.10.</p>
-			<pre><code>cargo add opcs</code></pre>
-			<pre><code>{quickStart}</code></pre>
+			<!-- svelte-ignore a11y_no_noninteractive_tabindex -->
+			<pre tabindex="0"><code>cargo add opcs</code></pre>
+			<!-- svelte-ignore a11y_no_noninteractive_tabindex -->
+			<pre tabindex="0"><code>{quickStart}</code></pre>
 		</div>
 	</section>
 
@@ -154,7 +157,8 @@ println!("{}", findings[0]);
 				<code>fake</code> feature adds synthetic episodes for tests and demonstrations; their codes
 				may not exist in any release. The <code>opcs</code> command comes from <code>opcs-cli</code>.
 			</p>
-			<pre><code>cargo add opcs --features fake
+			<!-- svelte-ignore a11y_no_noninteractive_tabindex -->
+			<pre tabindex="0"><code>cargo add opcs --features fake
 cargo install opcs-cli
 opcs fake --count 3 --seed 42</code></pre>
 		</div>
@@ -163,7 +167,8 @@ opcs fake --count 3 --seed 42</code></pre>
 	<section aria-labelledby="crates-heading">
 		<div class="container">
 			<h2 id="crates-heading">Workspace</h2>
-			<div class="table-scroll">
+			<!-- svelte-ignore a11y_no_noninteractive_tabindex -->
+			<div class="table-scroll" role="region" aria-label="Crates in the opcs-rust workspace" tabindex="0">
 				<DataTable label="Crates in the opcs-rust workspace">
 					<DataTableHead>
 						<DataTableRow>

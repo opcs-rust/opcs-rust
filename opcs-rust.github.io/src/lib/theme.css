@@ -732,7 +732,7 @@ pre.code-block {
 	vertical-align: top;
 }
 
-.prose pre {
+main pre {
 	overflow-x: auto;
 	text-align: left;
 }

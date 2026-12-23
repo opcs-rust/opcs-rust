@@ -9,7 +9,7 @@
 
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
-import { renderInline, renderMarkdown } from '#lib/markdown.js';
+import { plainText, renderInline, renderMarkdown } from '#lib/markdown.js';
 import { LOCALES, DEFAULT_LOCALE } from '#lib/i18n.js';
 
 const ROOT = join(process.cwd(), 'locales');
@@ -23,6 +23,8 @@ export type Doc = {
 	title: string;
 	/** First paragraph, rendered inline. */
 	subheadline: string;
+	/** First paragraph as plain text, for the page's meta description. */
+	description: string;
 	/** Second paragraph (home only), rendered inline. */
 	intro: string;
 	/** Everything from the first ## heading (home) or after the first paragraph (topics). */
@@ -50,6 +52,7 @@ function readDoc(locale: string, slug: string, dir: string, isHome: boolean): Do
 		href: hrefFor(locale, slug),
 		title,
 		subheadline: renderInline(subheadline.replace(/\s+/g, ' ')),
+		description: plainText(subheadline),
 		intro: renderInline(intro.replace(/\s+/g, ' ')),
 		body: renderMarkdown(blocks.join('\n\n'))
 	};

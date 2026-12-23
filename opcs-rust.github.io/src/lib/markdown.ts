@@ -24,6 +24,14 @@ export function renderInline(text: string): string {
 		.join('');
 }
 
+/** Inline markdown as plain text, for places that take no markup. */
+export const plainText = (text: string): string =>
+	text
+		.replace(/\s+/g, ' ')
+		.replace(/\[([^\]]+)\]\([^)\s]+\)/g, '$1')
+		.replace(/\*\*(.+?)\*\*/g, '$1')
+		.replace(/`([^`]*)`/g, '$1');
+
 const cells = (row: string): string[] =>
 	row
 		.trim()
@@ -32,7 +40,10 @@ const cells = (row: string): string[] =>
 		.split('|')
 		.map((c) => c.trim());
 
-/** Render block markdown to HTML. */
+/**
+ * Render block markdown to HTML. Code blocks and tables can scroll sideways, so
+ * they take keyboard focus; a table's region is named by its column headings.
+ */
 export function renderMarkdown(md: string): string {
 	const lines = md.replace(/\r\n/g, '\n').split('\n');
 	const out: string[] = [];
@@ -48,7 +59,7 @@ export function renderMarkdown(md: string): string {
 			while (i < lines.length && !lines[i].startsWith('```')) body.push(lines[i++]);
 			i++;
 			const cls = lang ? ` class="language-${escapeHtml(lang)}"` : '';
-			out.push(`<pre dir="ltr"><code${cls}>${escapeHtml(body.join('\n'))}</code></pre>`);
+			out.push(`<pre dir="ltr" tabindex="0"><code${cls}>${escapeHtml(body.join('\n'))}</code></pre>`);
 		} else if (/^#{2,3} /.test(line)) {
 			const level = line.startsWith('### ') ? 3 : 2;
 			out.push(`<h${level}>${renderInline(line.slice(level + 1).trim())}</h${level}>`);
@@ -61,11 +72,12 @@ export function renderMarkdown(md: string): string {
 			const rows: string[] = [];
 			while (i < lines.length && lines[i].startsWith('|')) rows.push(lines[i++]);
 			const [head, , ...body] = rows;
+			const label = escapeHtml(plainText(cells(head).join(', ')));
 			const th = cells(head).map((c) => `<th scope="col">${renderInline(c)}</th>`).join('');
 			const tb = body
 				.map((r) => `<tr>${cells(r).map((c) => `<td>${renderInline(c)}</td>`).join('')}</tr>`)
 				.join('');
-			out.push(`<div class="table-scroll"><table><thead><tr>${th}</tr></thead><tbody>${tb}</tbody></table></div>`);
+			out.push(`<div class="table-scroll" role="region" aria-label="${label}" tabindex="0"><table><thead><tr>${th}</tr></thead><tbody>${tb}</tbody></table></div>`);
 		} else {
 			const para: string[] = [];
 			while (i < lines.length && lines[i].trim() !== '' && !/^(#{1,3} |- |\||```)/.test(lines[i])) {

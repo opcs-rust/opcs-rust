@@ -14,7 +14,6 @@
 
 <svelte:head>
 	<title>{page.data.title}</title>
-	<meta name="description" content="The 24 chapters of OPCS-4 with their published category ranges and overflow categories." />
 	{@html jsonLdScript(chaptersJsonLd({ path: '/chapters', title: page.data.title, homeHref: '/' }))}
 </svelte:head>
 
@@ -29,8 +28,9 @@
 				are only ever coded in a secondary position. When a chapter is full, overflow categories
 				use the letter <code>O</code> whatever chapter they belong to.
 			</p>
-			<p>Ranges come from the National Clinical Coding Standards OPCS-4 (2026) and the OPCS-4.11 Tabular List (F and N).</p>
-			<div class="table-scroll">
+			<p>Ranges come from the National Clinical Coding Standards OPCS-4 (2026) and the OPCS-4.11 Tabular List (F, J, and N).</p>
+			<!-- svelte-ignore a11y_no_noninteractive_tabindex -->
+			<div class="table-scroll" role="region" aria-label="Chapter ranges and overflow categories" tabindex="0">
 				<DataTable label="OPCS-4 chapters">
 					<DataTableHead>
 						<DataTableRow>
