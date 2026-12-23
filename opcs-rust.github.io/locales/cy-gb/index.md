@@ -59,6 +59,8 @@ winget install opcs               # Windows
 cargo install opcs-cli            # unrhyw blatfform, gyda Rust
 ```
 
+Mae'r pecyn winget [yn aros am adolygiad Microsoft](https://github.com/microsoft/winget-pkgs/pull/515228). Nes iddo gael ei dderbyn, defnyddiwch yr archif Windows o dudalen y rhyddhadau.
+
 ## Data ffug a'r llinell orchymyn
 
 Mae'r crate `opcs` yn ail-allforio ei resymeg o `opcs-core`. Mae'r nodwedd `fake` yn ychwanegu episodau synthetig ar gyfer profion ac arddangosiadau; efallai nad yw eu codau'n bodoli mewn unrhyw ryddhad. Daw'r gorchymyn `opcs` o `opcs-cli`.

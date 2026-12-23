@@ -42,12 +42,11 @@ submit them to `microsoft/winget-pkgs` as one pull request per version.
 ## Windows (winget)
 
 - [ ] Get `opcs-rust.opcs` 0.4.0 accepted:
-  [microsoft/winget-pkgs#515228](https://github.com/microsoft/winget-pkgs/pull/515228). The
-  submitter must sign Microsoft's contributor licence agreement there.
+  [microsoft/winget-pkgs#515228](https://github.com/microsoft/winget-pkgs/pull/515228).
+  The contributor licence agreement is signed; Microsoft's review is next.
 - [ ] Once it is accepted, check `winget install opcs` on Windows, remove the
-  "awaiting Microsoft's review" notes (`git grep 515228`), and run
-  `make publish`. Do not publish the website before then: its install
-  directions have no such note.
+  "awaiting Microsoft's review" notes (`git grep 515228`, in every locale),
+  and run `make publish`.
 
 ## Debian and Ubuntu
 

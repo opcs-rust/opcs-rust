@@ -59,6 +59,8 @@ winget install opcs               # Windows
 cargo install opcs-cli            # 任何平台，需要 Rust
 ```
 
+winget 软件包[正在等待 Microsoft 审核](https://github.com/microsoft/winget-pkgs/pull/515228)。在获得批准之前，请使用发布页面上的 Windows 压缩包。
+
 ## 模拟数据与命令行
 
 `opcs` crate 重新导出 `opcs-core` 中的逻辑。`fake` 特性提供用于测试和演示的合成诊疗记录；其中的代码可能并不存在于任何发布版本中。`opcs` 命令由 `opcs-cli` 提供。

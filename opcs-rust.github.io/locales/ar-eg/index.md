@@ -59,6 +59,8 @@ winget install opcs               # Windows
 cargo install opcs-cli            # أي منصة، مع Rust
 ```
 
+حزمة winget [في انتظار مراجعة Microsoft](https://github.com/microsoft/winget-pkgs/pull/515228). إلى أن تُقبل، استخدم أرشيف Windows من صفحة الإصدارات.
+
 ## البيانات الوهمية وسطر الأوامر
 
 تعيد حزمة `opcs` تصدير منطقها من `opcs-core`. تضيف الميزة `fake` نوبات علاج مُصطنعة للاختبارات والعروض التوضيحية؛ وقد لا تكون رموزها موجودة في أي إصدار. أما الأمر `opcs` فيأتي من `opcs-cli`.
