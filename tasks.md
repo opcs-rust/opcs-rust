@@ -23,10 +23,7 @@ that completes them.
 From [docs/audits/2026-12-22.md](docs/audits/2026-12-22.md), which says what was
 done. What is left:
 
-- [ ] Release the fixes as 0.3.1 and publish the website. The changelog has the
-  notes. Some sequences change exit status.
-- [ ] Release D3 and D7 as 0.4.0, after 0.3.1: one changes printed output, the
-  other the API.
+- [ ] Release D3 and D7 as 0.4.0: one changes printed output, the other the API.
 - [ ] B4, B7. Decide on GitHub settings: branch protection for `main`,
   Dependabot, and secret scanning. Dependabot can also update the pinned
   actions.
@@ -59,8 +56,11 @@ put its URLs and checksums in `../homebrew-tap/Formula/opcs.rb`.
 
 ## Done
 
+- [x] Released 0.3.1 to crates.io, GitHub and the Homebrew tap, and published
+  the website (2026-12-23).
 - [x] Fixed the 2026-12-22 audit findings, except those listed above:
-  sequencing checks, positions from 1, `published_ranges`, loader, CLI, licences, CI, hook, tests and website.
+  sequencing checks, positions from 1, `published_ranges`, loader, CLI,
+  licences, CI, hook, tests and website.
 - [x] `brew install opcs-rust/tap/opcs` installs the prebuilt 0.3.0 binary;
   the tap's Test workflow passes on macOS and Linux (2026-12-22).
 - [x] Published `opcs-core`, `opcs-fake`, `opcs-cli` and `opcs` 0.3.0 to

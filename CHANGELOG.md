@@ -12,7 +12,7 @@ version. While it is `0.x`, a minor release may break compatibility.
 - Printed findings and parse errors count positions from 1. `Finding::index` and
   `ParseError::Digit::position` are still zero-based.
 
-## Unreleased, for 0.3.1
+## 0.3.1 (2026-12-23)
 
 ### Changed
 
