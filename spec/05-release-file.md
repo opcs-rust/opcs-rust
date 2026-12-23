@@ -7,7 +7,9 @@ known variations.
 
 1. One record per line: `CODE<TAB>TITLE`. Further tab-separated columns are
    ignored. A missing tab or empty title is an error naming the line.
-   Blank lines, a leading UTF-8 BOM, and trailing `\r` are tolerated.
+   Blank lines, a UTF-8 BOM at the start of the file, and trailing `\r` are
+   tolerated. The text is UTF-8; a line that is not is an error naming the
+   line.
 2. A three-character code column is a category heading; four or five
    characters is a code, with or without the dot (spec/01 rule 3).
    Anything else is an error naming the line.
@@ -15,12 +17,3 @@ known variations.
 4. Never commit release content. Tests use tiny hand-written rows only.
 
 Implemented in `opcs-core/src/classification.rs`.
-
-## Planned changes
-
-Not in force until the code changes; see [tasks.md](../tasks.md).
-
-- **Encoding** (B3). The file is UTF-8. A line that is not is an error naming
-  the line. Confirm the encoding against a real release first.
-- **Byte order mark** (D5, clarifies rule 1). Only one at the start of the file
-  is skipped; elsewhere it is an error in the code column.

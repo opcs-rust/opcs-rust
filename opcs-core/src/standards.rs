@@ -1,7 +1,7 @@
 //! Lookup over the NCCS OPCS-4 (2026) Index of Standards, per
 //! spec/04-standards.md.
 
-pub use crate::standards_data::{Standard, STANDARDS};
+pub use crate::standards_data::{Standard, APPENDIX_1, STANDARDS};
 
 use crate::chapter::Chapter;
 
@@ -22,8 +22,8 @@ pub enum StandardKind {
 }
 
 impl Standard {
-    /// The kind of standard, from the identifier prefix. `None` only for an
-    /// identifier this crate's table would never contain.
+    /// The kind of standard, from the identifier prefix. `None` for
+    /// [`APPENDIX_1`], which is not a numbered standard.
     #[must_use]
     pub fn kind(&self) -> Option<StandardKind> {
         kind_of(self.id)
@@ -52,10 +52,14 @@ fn kind_of(id: &str) -> Option<StandardKind> {
 }
 
 /// Look a standard up by identifier. Whitespace is ignored, so `"PRule 7"`
-/// and `"PRule7"` both match; case is significant.
+/// and `"PRule7"` both match; case is significant. `"Appendix 1"` finds
+/// [`APPENDIX_1`], so every [`crate::Rule::standard`] can be looked up.
 #[must_use]
 pub fn standard(id: &str) -> Option<&'static Standard> {
     let key: String = id.chars().filter(|c| !c.is_whitespace()).collect();
+    if key == "Appendix1" {
+        return Some(&APPENDIX_1);
+    }
     STANDARDS.iter().find(|s| s.id == key)
 }
 
@@ -105,6 +109,10 @@ mod tests {
         assert!(standards_for_chapter(Chapter::Z).count() >= 3);
         assert_eq!(standards_for_chapter(Chapter::F).count(), 0);
         assert_eq!(kind_of("Nope"), None);
+        for id in ["Appendix 1", "Appendix1"] {
+            assert_eq!(standard(id), Some(&APPENDIX_1));
+        }
+        assert_eq!(APPENDIX_1.kind(), None);
     }
 
     #[test]
@@ -114,9 +122,11 @@ mod tests {
             Rule::SubsidiaryInPrimaryPosition,
             Rule::MethodAfterSite,
             Rule::Retired,
+            Rule::Paused,
             Rule::LateralityWithHeart,
             Rule::UnknownOverflowCategory,
             Rule::ExtendedCategoryResidual,
+            Rule::ConversionFromInPrimaryPosition,
         ] {
             assert!(standard(r.standard()).is_some(), "{r:?}");
         }

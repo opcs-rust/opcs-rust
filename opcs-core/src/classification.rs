@@ -17,6 +17,11 @@ use crate::code::{Category, Code, ParseError};
 pub enum LoadError {
     /// Reading the input failed.
     Io(std::io::Error),
+    /// A line is not UTF-8 text (spec/05 rule 1).
+    NotUtf8 {
+        /// One-based line number.
+        line: usize,
+    },
     /// A line has no tab between the code and the title (spec/05 rule 1).
     MissingTab {
         /// One-based line number.
@@ -47,6 +52,7 @@ impl fmt::Display for LoadError {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
             Self::Io(e) => write!(f, "read failed: {e}"),
+            Self::NotUtf8 { line } => write!(f, "line {line}: not UTF-8 text"),
             Self::MissingTab { line } => write!(f, "line {line}: no tab between code and title"),
             Self::BadCode { line, error } => write!(f, "line {line}: {error}"),
             Self::EmptyTitle { line } => write!(f, "line {line}: empty title"),
@@ -81,21 +87,25 @@ pub struct Classification {
 impl Classification {
     /// Load tab-separated `CODE<TAB>TITLE` lines (spec/05). A code column of
     /// three characters is a category heading; four (`A011`) or five
-    /// (`A01.1`) is a code. Blank lines and a leading UTF-8 byte order mark
-    /// are skipped; trailing `\r` is removed. Columns after the title are
-    /// ignored.
+    /// (`A01.1`) is a code. Blank lines and a UTF-8 byte order mark at the
+    /// start of the file are skipped; trailing `\r` is removed. Columns after
+    /// the title are ignored.
     ///
     /// # Errors
     ///
-    /// Returns [`LoadError`] for the first bad line, with its line number.
+    /// Returns [`LoadError`] for the first bad line, with its line number, or
+    /// for a failed read.
     pub fn from_reader<R: BufRead>(reader: R) -> Result<Self, LoadError> {
         let mut out = Self::default();
-        for (line_no, line) in (1_usize..).zip(reader.lines()) {
-            let raw = line?;
-            let text = raw
-                .strip_prefix('\u{feff}')
-                .unwrap_or(&raw)
-                .trim_end_matches('\r');
+        for (line_no, line) in (1_usize..).zip(reader.split(b'\n')) {
+            let bytes = line?;
+            let raw =
+                std::str::from_utf8(&bytes).map_err(|_| LoadError::NotUtf8 { line: line_no })?;
+            let text = match raw.strip_prefix('\u{feff}') {
+                Some(rest) if line_no == 1 => rest,
+                _ => raw,
+            }
+            .trim_end_matches('\r');
             if text.trim().is_empty() {
                 continue;
             }
@@ -212,6 +222,8 @@ mod tests {
         assert_eq!(c.codes_in(cat).count(), 2);
         assert_eq!(c.categories().count(), 1);
         assert!(c.contains(Code::parse("Z94.2").unwrap()));
+        assert!(!c.contains(Code::parse("Z94.3").unwrap()));
+        assert!(!c.contains(Code::parse("C47.1").unwrap()));
         let hits = c.search("CLOSURE unspecified");
         assert_eq!(hits.len(), 1);
         assert_eq!(hits[0].0.as_str(), "C47.9");
@@ -219,9 +231,24 @@ mod tests {
     }
 
     #[test]
+    fn empty_means_no_codes() {
+        for text in ["", "\n\r\n", "C47\tClosure of cornea\n"] {
+            let c = Classification::from_reader(text.as_bytes()).unwrap();
+            assert!(c.is_empty(), "{text:?}");
+            assert_eq!(c.len(), 0, "{text:?}");
+        }
+    }
+
+    #[test]
     fn error_sources_preserve_io_and_parse_failures() {
         use std::error::Error;
-        let io = Classification::from_reader(&b"A01\tx\nA011\t\xff"[..]).unwrap_err();
+        struct Broken;
+        impl std::io::Read for Broken {
+            fn read(&mut self, _: &mut [u8]) -> std::io::Result<usize> {
+                Err(std::io::ErrorKind::InvalidData.into())
+            }
+        }
+        let io = Classification::from_reader(std::io::BufReader::new(Broken)).unwrap_err();
         assert!(io.to_string().starts_with("read failed: "));
         assert_eq!(
             io.source()
@@ -253,5 +280,9 @@ mod tests {
         assert!(e("A01\tx\nA01\ty").contains("duplicate A01"));
         assert!(e("A011\tx\nA01.1\ty").contains("duplicate A01.1"));
         assert!(e("A1\tx").contains("wrong length"));
+        // Only a byte order mark at the start of the file is skipped.
+        assert!(e("A01\tx\n\u{feff}A02\ty").starts_with("line 2: "));
+        let not_utf8 = Classification::from_reader(&b"A01\tx\nA011\t\xff"[..]).unwrap_err();
+        assert_eq!(not_utf8.to_string(), "line 2: not UTF-8 text");
     }
 }

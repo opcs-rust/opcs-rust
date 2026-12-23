@@ -124,7 +124,7 @@ const E_R: &[CategoryRange] = &[CategoryRange::new('E', 1, 98)];
 const F_R: &[CategoryRange] = &[CategoryRange::new('F', 1, 67)];
 const G_R: &[CategoryRange] = &[CategoryRange::new('G', 1, 84)];
 const H_R: &[CategoryRange] = &[CategoryRange::new('H', 1, 74)];
-const J_R: &[CategoryRange] = &[CategoryRange::new('J', 1, 78)];
+const J_R: &[CategoryRange] = &[CategoryRange::new('J', 1, 79)];
 const K_R: &[CategoryRange] = &[CategoryRange::new('K', 1, 79)];
 const L_R: &[CategoryRange] = &[
     CategoryRange::new('L', 1, 99),

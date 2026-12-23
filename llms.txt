@@ -21,7 +21,7 @@ https://opcs-rust.github.io/llms.json.
 - [spec/README.md](spec/README.md): index of every spec
 - [spec/01-code-structure.md](spec/01-code-structure.md): category and code syntax (PRule 4)
 - [spec/02-chapters.md](spec/02-chapters.md): the 24 chapters, ranges, overflow O and extended categories (PRule 3, PRule 5)
-- [spec/03-sequencing.md](spec/03-sequencing.md): sequencing and usage checks (PRule 5, PRule 6, PRule 7, PGCS14, PCSZ2, Appendix 1)
+- [spec/03-sequencing.md](spec/03-sequencing.md): sequencing and usage checks (PRule 5, PRule 6, PRule 7, PGCS14, PGCS16, PCSZ2, Appendix 1)
 - [spec/04-standards.md](spec/04-standards.md): the Index of Standards
 - [spec/05-release-file.md](spec/05-release-file.md): loading a codes-and-titles release file
 - [spec/06-cli.md](spec/06-cli.md): the opcs command-line tool

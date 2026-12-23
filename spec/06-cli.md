@@ -16,22 +16,16 @@ line. Output is plain text, one record per line, deterministic.
 5. `opcs title --release <FILE> <CODE>...` and
    `opcs search --release <FILE> <WORDS>...` load a release file (spec/05)
    and print `CODE<TAB>TITLE` lines; a code absent from the release prints
-   `CODE<TAB>(not in release)` and makes the exit status 1.
+   `CODE<TAB>(not in release)` and makes the exit status 1. `--release <FILE>`
+   is given once, before or after the codes or words.
 6. Usage errors (including non-UTF-8 arguments), parse errors, unreadable
    files, empty search queries, and unknown ids print a message to stderr
-   and exit 2. `opcs --help` (or no arguments) prints
-   usage to stdout and exits 0.
+   and exit 2. `opcs --help` (or no arguments, or `--help` or `-h` after a
+   command) prints usage to stdout, and `opcs --version` (or `-V`) prints
+   `opcs` and the version; both exit 0. If output cannot be written, such as
+   to a full disk, a message goes to stderr and the exit status is 2. A reader
+   that closes the pipe early is not a failure. Nor is a stdout that was
+   already closed (`>&-`), which Rust's standard library does not report.
 7. `opcs fake [--count <N>] [--seed <N>]` prints synthetic episodes
    (spec/07), one per line, codes separated by spaces. `N` for `--count` is
    1–10000, default 1; the seed defaults to 0.
-
-## Planned changes
-
-Not in force until the code changes; see [tasks.md](../tasks.md).
-
-- **Write failures** (D1, amends rule 6). If output cannot be written, print a
-  message to stderr and exit 2. A broken pipe is not a failure.
-- **Version and help** (D2). `opcs --version` prints the name and version.
-  `--help` after any command prints usage. Both exit 0.
-- **Option order** (D2, amends rule 5). `--release <FILE>` may come before or
-  after the codes or words, once.

@@ -19,6 +19,14 @@ pub struct Standard {
     pub page: u16,
 }
 
+/// Appendix 1, which [`crate::Rule::Paused`] cites. It has no standard
+/// identifier, so it is not in [`STANDARDS`] (spec/04 rule 4).
+pub const APPENDIX_1: Standard = Standard {
+    id: "Appendix 1",
+    title: "Procedures performed for pelvic organ prolapse and stress urinary incontinence",
+    page: 206,
+};
+
 /// Every standard in the NCCS OPCS-4 (2026) Index of Standards, in
 /// publication order.
 pub const STANDARDS: &[Standard] = &[

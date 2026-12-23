@@ -70,8 +70,8 @@ The small set of published facts this code needs to work — chapter titles
 and ranges, retired and paused code lists, and the identifiers, titles and
 page numbers of the Index of Standards — are transcribed from *National
 Clinical Coding Standards OPCS-4 (2026)*, Copyright © 2026 NHS England, for
-interoperability and citation. Category relationships and the F and N
-ranges come from the OPCS-4.11 Tabular List (© NHS England). Copyright in
+interoperability and citation. Category relationships and the F, J
+and N ranges come from the OPCS-4.11 Tabular List (© NHS England). Copyright in
 those publications remains with NHS England.
 
 This project is an independent work: it is not affiliated with, endorsed

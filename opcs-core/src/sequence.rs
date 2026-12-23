@@ -24,8 +24,8 @@ pub enum Rule {
     /// A Chapter Y or Z code is in the primary (first) position
     /// (spec/03 rule 1; PRule 7, PChSZ1).
     SubsidiaryInPrimaryPosition,
-    /// A Chapter Y code follows a Chapter Z code attached to the same
-    /// procedure (spec/03 rule 2; PGCS14).
+    /// A Chapter Y code, other than a harvest or biopsy code, follows a
+    /// Chapter Z code in the same group (spec/03 rule 2; PGCS14).
     MethodAfterSite,
     /// A retired code or category is used (spec/03 rule 3; PRule 6).
     Retired,
@@ -39,6 +39,9 @@ pub enum Rule {
     UnknownOverflowCategory,
     /// An extended category uses .8 or .9 (spec/03 rule 7, PRule 5).
     ExtendedCategoryResidual,
+    /// A `.0` "conversion from" code is in the primary (first) position
+    /// (spec/03 rule 8; PGCS16).
+    ConversionFromInPrimaryPosition,
 }
 
 impl Rule {
@@ -52,6 +55,7 @@ impl Rule {
             Self::Paused => "Appendix 1",
             Self::LateralityWithHeart => "PCSZ2",
             Self::UnknownOverflowCategory | Self::ExtendedCategoryResidual => "PRule5",
+            Self::ConversionFromInPrimaryPosition => "PGCS16",
         }
     }
 
@@ -59,7 +63,9 @@ impl Rule {
     #[must_use]
     pub const fn severity(self) -> Severity {
         match self {
-            Self::Paused | Self::UnknownOverflowCategory => Severity::Warning,
+            Self::MethodAfterSite | Self::Paused | Self::UnknownOverflowCategory => {
+                Severity::Warning
+            }
             _ => Severity::Error,
         }
     }
@@ -91,7 +97,7 @@ impl fmt::Display for Finding {
                 "Chapter Y and Z codes must only be coded in a secondary position"
             }
             Rule::MethodAfterSite => {
-                "a Chapter Y code must precede the Chapter Z codes of the same procedure"
+                "a Chapter Y code must precede the Chapter Z codes of the same procedure: check which procedure it belongs to"
             }
             Rule::Retired => "retired codes and categories must not be used",
             Rule::Paused => {
@@ -104,6 +110,9 @@ impl fmt::Display for Finding {
                 "overflow category not listed under any chapter in NCCS OPCS-4 (2026)"
             }
             Rule::ExtendedCategoryResidual => "only the principal category may use .8 or .9",
+            Rule::ConversionFromInPrimaryPosition => {
+                "a 'conversion from' code must follow its 'conversion to' code"
+            }
         };
         let level = match self.severity() {
             Severity::Error => "error",
@@ -119,6 +128,14 @@ impl fmt::Display for Finding {
     }
 }
 
+/// True for a harvest or biopsy code, which the standards place after the
+/// first site of a procedure, with a site and laterality of its own
+/// (spec/03 rule 2; PGCS10, PGCS12).
+fn starts_new_site_run(code: Code) -> bool {
+    let category = code.category();
+    category.letter() == 'Y' && matches!(category.number(), 20 | 23 | 54..=67 | 69 | 83)
+}
+
 /// Check an episode's codes, in recorded order, against the sequencing and
 /// usage rules of spec/03. Findings come back ordered by `index`, then by
 /// rule in the order spec/03 lists them, so output is deterministic.
@@ -129,26 +146,28 @@ impl fmt::Display for Finding {
 pub fn check_sequence(codes: &[Code]) -> Vec<Finding> {
     let mut findings = Vec::new();
     // Chapter of the code that opened the current group, and whether a Z code
-    // has been seen in it yet.
+    // has been seen in its current Y-then-Z run. There is no group before the
+    // first Chapter A–X code or after an unknown overflow code.
     let mut primary: Option<Chapter> = None;
     let mut seen_site = false;
 
     for (index, &code) in codes.iter().enumerate() {
         let mut push = |rule| findings.push(Finding { index, code, rule });
         let chapter = code.chapter();
-        if let Some(ch) = chapter {
-            if ch.is_subsidiary() {
-                if index == 0 {
-                    push(Rule::SubsidiaryInPrimaryPosition);
-                }
-                if ch == Chapter::Y && seen_site {
+        if index == 0 && code.is_subsidiary() {
+            push(Rule::SubsidiaryInPrimaryPosition);
+        }
+        match chapter {
+            Some(Chapter::Y) => {
+                if starts_new_site_run(code) {
+                    seen_site = false;
+                } else if seen_site {
                     push(Rule::MethodAfterSite);
                 }
-                if ch == Chapter::Z {
-                    seen_site = true;
-                }
-            } else {
-                primary = Some(ch);
+            }
+            Some(Chapter::Z) => seen_site = primary.is_some(),
+            opener => {
+                primary = opener;
                 seen_site = false;
             }
         }
@@ -168,6 +187,9 @@ pub fn check_sequence(codes: &[Code]) -> Vec<Finding> {
             && code.category().principal().is_some()
         {
             push(Rule::ExtendedCategoryResidual);
+        }
+        if index == 0 && code.subdivision() == 0 {
+            push(Rule::ConversionFromInPrimaryPosition);
         }
     }
     findings
@@ -220,6 +242,50 @@ mod tests {
     }
 
     #[test]
+    fn harvest_and_biopsy_examples_from_the_standards_are_clean() {
+        // PGCS10 (pp. 44-47), PGCS12 (p. 50) and the chapter standards that
+        // follow them (pp. 110-190): spec/03 rule 2.
+        for example in [
+            "E48.5 Z24.3 Y20.9 Z24.6",
+            "H20.1 Z28.2 Y20.9 Z28.4",
+            "H20.2 Y17.1 Z28.4 H20.5 Z28.5 Z28.4 Y20.3 Z28.3",
+            "A63.1 Z10.1 Z94.2 Y54.1 Z94.2",
+            "D14.1 Z94.3 Y69.2 Z94.3",
+            "C11.5 S36.1 Z94.3 Y58.8 Z49.6 Z94.2",
+            "S36.2 Z49.4 Y58.8 Z50.4 Z94.2 S53.7 Z49.4",
+            "S35.9 Z49.6 Z94.2 Y58.8 Z50.4 Z94.2 S55.1 Z49.6 Z94.2",
+            "W20.1 Z70.5 Z94.3 W31.4 Z70.5 Z94.3 Y66.3 Z94.3",
+            "W38.3 W31.4 Z75.6 Y66.3 O09.2 Z75.6 Z94.3",
+            "W71.5 Y36.5 Z84.6 Z94.2 Y66.7 Z75.3 Z94.2",
+            "S62.8 Y39.4 Z47.3 Z94.1 Y69.8 Z50.4 Z94.2",
+        ] {
+            let codes: Vec<&str> = example.split(' ').collect();
+            assert!(rules(&codes).is_empty(), "{example}");
+        }
+    }
+
+    #[test]
+    fn only_harvest_and_biopsy_codes_start_a_new_run() {
+        let starts: Vec<u8> = (0..=99)
+            .filter(|n| rules(&["W84.4", "Z81.2", &format!("Y{n:02}.1")]).is_empty())
+            .collect();
+        let mut expected = vec![20, 23];
+        expected.extend(54..=67);
+        expected.extend([69, 83]);
+        assert_eq!(starts, expected);
+        // The same numbers under the overflow letter are not harvest codes.
+        assert_eq!(
+            rules(&["W84.4", "Z81.2", "O44.1"]),
+            [(2, Rule::MethodAfterSite)]
+        );
+        // The new run has its own order.
+        assert_eq!(
+            rules(&["A63.1", "Z10.1", "Y54.1", "Z94.2", "Y76.7"]),
+            [(4, Rule::MethodAfterSite)]
+        );
+    }
+
+    #[test]
     fn subsidiary_first() {
         assert_eq!(
             rules(&["Z94.2", "B28.3"]),
@@ -236,6 +302,7 @@ mod tests {
             rules(&["W84.4", "Z81.2", "Y76.7"]),
             [(2, Rule::MethodAfterSite)]
         );
+        assert_eq!(Rule::MethodAfterSite.severity(), Severity::Warning);
         // A new primary resets the group.
         assert!(rules(&["W84.4", "Z81.2", "W20.1", "Y76.7"]).is_empty());
     }
@@ -252,6 +319,7 @@ mod tests {
             ]
         );
         assert_eq!(rules(&["G80.2"]), [(0, Rule::Retired)]);
+        assert_eq!(rules(&["H07.3"]), [(0, Rule::Retired)]);
         assert_eq!(rules(&["A01.1", "X63.1"]), [(1, Rule::Retired)]);
         let f = check_sequence_str(&["M53.3"]).unwrap();
         assert_eq!(f.len(), 1);
@@ -285,6 +353,43 @@ mod tests {
         let f = check_sequence_str(&["O99.1"]).unwrap();
         assert_eq!(f[0].rule, Rule::UnknownOverflowCategory);
         assert_eq!(f[0].severity(), Severity::Warning);
+    }
+
+    #[test]
+    fn unknown_overflow_ends_the_group() {
+        // O57.1 may open a new procedure, so the codes after it are not
+        // attached to the one before.
+        let only_unknown = |index| vec![(index, Rule::UnknownOverflowCategory)];
+        assert_eq!(rules(&["K40.1", "O57.1", "Z94.2"]), only_unknown(1));
+        assert_eq!(
+            rules(&["W84.4", "Z81.2", "O57.1", "Y76.7"]),
+            only_unknown(2)
+        );
+        assert_eq!(rules(&["O57.1", "Z81.2", "Y76.7"]), only_unknown(0));
+        // A known code from Chapters A–X opens a group again.
+        assert_eq!(
+            rules(&["O57.1", "K40.1", "Z94.2"]),
+            [
+                (0, Rule::UnknownOverflowCategory),
+                (2, Rule::LateralityWithHeart)
+            ]
+        );
+    }
+
+    #[test]
+    fn conversion_from_first() {
+        // PGCS16 example, and the same codes reversed.
+        assert!(rules(&["W37.2", "W38.0", "Z94.3"]).is_empty());
+        assert_eq!(
+            rules(&["W38.0", "W37.2", "Z94.3"]),
+            [(0, Rule::ConversionFromInPrimaryPosition)]
+        );
+        let f = check_sequence_str(&["O37.0"]).unwrap();
+        assert_eq!(f.len(), 1);
+        assert_eq!(
+            f[0].to_string(),
+            "error: O37.0 (position 0): a 'conversion from' code must follow its 'conversion to' code [PGCS16]"
+        );
     }
 
     #[test]

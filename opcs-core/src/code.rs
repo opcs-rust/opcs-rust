@@ -337,6 +337,25 @@ mod tests {
     }
 
     #[test]
+    fn subsidiary_codes() {
+        for (text, expected) in [
+            ("Y76.7", true),
+            ("Z94.2", true),
+            ("O28.1", true),  // overflow of Z
+            ("O44.1", true),  // overflow of Y
+            ("O29.1", false), // overflow of W
+            ("O57.1", false), // no known chapter
+            ("X40.1", false),
+        ] {
+            assert_eq!(
+                Code::parse(text).unwrap().is_subsidiary(),
+                expected,
+                "{text}"
+            );
+        }
+    }
+
+    #[test]
     fn category_parts() {
         let c = Category::parse("O28").unwrap();
         assert!(c.is_overflow());

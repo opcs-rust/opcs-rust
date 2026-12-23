@@ -7,15 +7,15 @@ rules are cited as `spec/NN rule M`.
 Primary source — [National Clinical Coding Standards OPCS-4 (2026), version
 13.1, April 2026](https://classbrowser.nhs.uk/ref_books/OPCS-4.11_NCCS-2026.pdf),
 © NHS England. This workspace targets OPCS-4.11. The [NHS Classifications
-Browser](https://classbrowser.nhs.uk/) supplies the missing chapter ranges
-and principal/extended category relationships described in spec/02.
+Browser](https://classbrowser.nhs.uk/) supplies the missing chapter ranges, one retired code
+and the principal/extended category relationships described in spec/02.
 Update the specs before changing the edition implemented in code.
 
 | File | Covers |
 |---|---|
 | [01-code-structure.md](01-code-structure.md) | Category and code syntax (PRule 4) |
 | [02-chapters.md](02-chapters.md) | The 24 chapters, ranges, overflow and extended categories (PRule 3, PRule 5) |
-| [03-sequencing.md](03-sequencing.md) | Sequencing and usage checks (PRule 5, PRule 6, PRule 7, PGCS14, PCSZ2, Appendix 1) |
+| [03-sequencing.md](03-sequencing.md) | Sequencing and usage checks (PRule 5, PRule 6, PRule 7, PGCS14, PGCS16, PCSZ2, Appendix 1) |
 | [04-standards.md](04-standards.md) | The Index of Standards table |
 | [05-release-file.md](05-release-file.md) | Loading a codes-and-titles release file |
 | [06-cli.md](06-cli.md) | The `opcs` command-line tool |

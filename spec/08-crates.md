@@ -14,12 +14,7 @@ How the workspace is divided. Project behaviour, not part of the NCCS.
    No crate has a dependency from outside the workspace.
 6. Each release tag `v<version>` has a GitHub release with the `opcs` binary
    for macOS and Linux (arm64 and x86-64; Linux statically linked), built with
-   overflow checks, and a `SHA256SUMS` file.
-
-## Planned changes
-
-Not in force until the code changes; see [tasks.md](../tasks.md).
-
-- **Licence texts** (B1). Each published crate includes the texts of the
-  licences it offers, checked with `cargo package --list`.
-- **Release workflow** (B4). Actions are pinned to commit hashes.
+   overflow checks, and a `SHA256SUMS` file. The tests run on the tag first.
+   Actions are pinned to commit hashes.
+7. Each published crate includes the texts of the licences it offers.
+   `bin/check-packages` verifies this.

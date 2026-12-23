@@ -20,6 +20,32 @@ fn same_seed_same_episodes_rule_4() {
     assert_ne!(episodes(u64::MAX, 2), episodes(0, 2));
 }
 
+/// A change here changes what every user's seeds produce: say so in the
+/// changelog.
+#[test]
+fn known_output_rule_4() {
+    let lines: Vec<String> = episodes(42, 8)
+        .iter()
+        .map(|episode| {
+            let codes: Vec<&str> = episode.iter().map(Code::as_str).collect();
+            codes.join(" ")
+        })
+        .collect();
+    assert_eq!(
+        lines,
+        [
+            "K10.1 Y43.7 X13.9 Y71.2 Z09.6 Z94.1",
+            "Q07.5",
+            "B02.8",
+            "E70.8 J44.2",
+            "W31.2 V26.7 Z45.5 Z94.1",
+            "S39.9 Z81.6",
+            "B16.3 Y18.8 Z93.1",
+            "N06.9 Y62.6 Z71.4",
+        ]
+    );
+}
+
 #[test]
 fn episodes_have_the_specified_shape_rules_2_and_3() {
     let mut chapters = BTreeSet::new();

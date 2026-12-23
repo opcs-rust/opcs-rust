@@ -31,7 +31,7 @@ assert_eq!(Laterality::from_code("Z94.2".parse()?), Some(Laterality::Right));
 
 - Always decide chapter questions with `Code::chapter()`, never the first letter.
 - `check_sequence` returns ordered findings (errors and warnings) citing the NCCS rule
-  (PRule 5, PRule 6, PRule 7, PGCS14, PCSZ2, Appendix 1).
+  (PRule 5, PRule 6, PRule 7, PGCS14, PGCS16, PCSZ2, Appendix 1).
 - `Classification::from_reader` loads a tab-separated codes-and-titles file (spec/05).
 
 ## CLI (`opcs` binary, crate `opcs-cli`; verified `opcs --help`)
@@ -44,6 +44,7 @@ opcs standard PRule7            # an NCCS standard's title and page
 opcs title --release FILE CODE...
 opcs search --release FILE WORDS...
 opcs fake --count 3 --seed 42   # synthetic episodes, one per line
+opcs --version                  # also: --help after any command
 ```
 
 Fake episodes (crate `opcs-fake`, `Faker::with_seed(n).episode()`) pass the checks but their

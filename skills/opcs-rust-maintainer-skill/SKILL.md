@@ -33,7 +33,7 @@ cargo clippy --all-features --all-targets -- -D warnings   # must stay clean
 cargo fmt
 make ci-minimum-supported-rust-version      # check + test on N-2 and N-1
 make test-benchmarks                        # Criterion benchmarks (--test mode)
-make test-coverage                          # cargo-llvm-cov, 95% line floor
+make test-coverage                          # cargo-llvm-cov, 99% line floor
 cd opcs-rust.github.io && pnpm install && pnpm run check && pnpm run build
 make publish                                # website: subtree split to ../opcs-rust.github.io, push
 ```

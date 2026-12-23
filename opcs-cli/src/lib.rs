@@ -6,12 +6,14 @@
 #![warn(missing_docs)]
 
 use std::fs::File;
-use std::io::{BufReader, Write};
+use std::io::{BufReader, ErrorKind, Write};
 use std::process::ExitCode;
 
 use opcs_core::standards::standard;
 use opcs_core::{check_sequence, Chapter, Classification, Code, Severity};
 use opcs_fake::Faker;
+
+const VERSION: &str = concat!("opcs ", env!("CARGO_PKG_VERSION"), "\n");
 
 const USAGE: &str = "usage: opcs <command> [args...]
 
@@ -23,6 +25,9 @@ commands:
   title --release <FILE> <CODE>...      code titles from a release file
   search --release <FILE> <WORDS>...    search titles in a release file
   fake [--count <N>] [--seed <N>]       synthetic episodes, one per line
+
+  --help                                this text, also after a command
+  --version                             the version
 ";
 
 /// A failure that exits 2 (spec/06 rule 6).
@@ -103,24 +108,33 @@ fn cmd_standard(out: &mut String, args: &[String]) -> Outcome {
     Ok(true)
 }
 
-fn load_release(args: &[String]) -> Result<(Classification, &[String]), Fatal> {
-    let [flag, path, rest @ ..] = args else {
-        return Err(Fatal("expected --release <FILE>".into()));
-    };
-    if flag != "--release" {
-        return Err(Fatal("expected --release <FILE>".into()));
+/// Load the file named by `--release`, given once anywhere in `args`, and
+/// return the other arguments in order.
+fn load_release(args: &[String]) -> Result<(Classification, Vec<String>), Fatal> {
+    let mut path = None;
+    let mut others = Vec::new();
+    let mut rest = args.iter();
+    while let Some(arg) = rest.next() {
+        if arg != "--release" {
+            others.push(arg.clone());
+        } else if path.is_some() {
+            return Err(Fatal("--release is given once".into()));
+        } else {
+            path = rest.next();
+        }
     }
+    let path = path.ok_or_else(|| Fatal("expected --release <FILE>".into()))?;
     let file = File::open(path).map_err(|e| Fatal(format!("{path}: {e}")))?;
     let c = Classification::from_reader(BufReader::new(file))
         .map_err(|e| Fatal(format!("{path}: {e}")))?;
-    Ok((c, rest))
+    Ok((c, others))
 }
 
 /// spec/06 rule 5.
 fn cmd_title(out: &mut String, args: &[String]) -> Outcome {
     let (release, rest) = load_release(args)?;
     let mut all_found = true;
-    for code in parse_codes(rest)? {
+    for code in parse_codes(&rest)? {
         match release.title(code) {
             Some(t) => out.push_str(&format!("{code}\t{t}\n")),
             None => {
@@ -187,19 +201,39 @@ fn dispatch(args: &[String], out: &mut String) -> Outcome {
         out.push_str(USAGE);
         return Ok(true);
     };
-    match cmd.as_str() {
+    let command: fn(&mut String, &[String]) -> Outcome = match cmd.as_str() {
         "-h" | "--help" | "help" => {
             out.push_str(USAGE);
-            Ok(true)
+            return Ok(true);
         }
-        "parse" => cmd_parse(out, rest),
-        "check" => cmd_check(out, rest),
-        "chapters" => cmd_chapters(out, rest),
-        "standard" => cmd_standard(out, rest),
-        "title" => cmd_title(out, rest),
-        "search" => cmd_search(out, rest),
-        "fake" => cmd_fake(out, rest),
-        other => Err(Fatal(format!("unknown command {other:?}\n{USAGE}"))),
+        "-V" | "--version" => {
+            out.push_str(VERSION);
+            return Ok(true);
+        }
+        "parse" => cmd_parse,
+        "check" => cmd_check,
+        "chapters" => cmd_chapters,
+        "standard" => cmd_standard,
+        "title" => cmd_title,
+        "search" => cmd_search,
+        "fake" => cmd_fake,
+        other => return Err(Fatal(format!("unknown command {other:?}\n{USAGE}"))),
+    };
+    if rest.iter().any(|arg| arg == "--help" || arg == "-h") {
+        out.push_str(USAGE);
+        return Ok(true);
+    }
+    command(out, rest)
+}
+
+/// Write the output. A reader that closed the pipe, such as `head`, has what
+/// it wants; any other failure lost output the caller needs (spec/06 rule 6).
+fn emit(to: &mut impl Write, text: &str) -> Result<(), Fatal> {
+    match to.write_all(text.as_bytes()).and_then(|()| to.flush()) {
+        Err(e) if e.kind() != ErrorKind::BrokenPipe => {
+            Err(Fatal(format!("cannot write output: {e}")))
+        }
+        _ => Ok(()),
     }
 }
 
@@ -215,14 +249,38 @@ pub fn run() -> ExitCode {
         .collect::<Result<Vec<_>, _>>();
     let mut out = String::new();
     let result = args.and_then(|args| dispatch(&args, &mut out));
-    // A closed stdout (e.g. piped into `head`) is not worth a panic.
-    let _ignored = std::io::stdout().write_all(out.as_bytes());
-    match result {
+    match emit(&mut std::io::stdout(), &out).and(result) {
         Ok(true) => ExitCode::SUCCESS,
         Ok(false) => ExitCode::from(1),
         Err(Fatal(msg)) => {
             let _ignored = writeln!(std::io::stderr(), "opcs: {msg}");
             ExitCode::from(2)
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    struct Failing(ErrorKind);
+
+    impl Write for Failing {
+        fn write(&mut self, _: &[u8]) -> std::io::Result<usize> {
+            Err(self.0.into())
+        }
+        fn flush(&mut self) -> std::io::Result<()> {
+            Ok(())
+        }
+    }
+
+    #[test]
+    fn only_a_broken_pipe_is_ignored_rule_6() {
+        assert!(emit(&mut Failing(ErrorKind::BrokenPipe), "x").is_ok());
+        let Err(Fatal(message)) = emit(&mut Failing(ErrorKind::StorageFull), "x") else {
+            panic!("a full disk is a failure");
+        };
+        assert!(message.starts_with("cannot write output: "), "{message}");
+        assert!(emit(&mut Failing(ErrorKind::StorageFull), "").is_ok());
     }
 }

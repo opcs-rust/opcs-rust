@@ -2,7 +2,7 @@
 
 The 24 chapters of OPCS-4, with the category ranges published for OPCS-4.11.
 
-OPCS-4 has 24 chapters: 20 body-system chapters (A–T and V–W), Chapter U for diagnostic imaging, testing, and rehabilitation, Chapter X for miscellaneous operations, and two subsidiary chapters, Y (methods of operation) and Z (sites and laterality of operation), whose codes are only ever coded in a secondary position. When a chapter is full, its overflow categories use the letter `O`, whatever chapter they belong to. The ranges come from the National Clinical Coding Standards OPCS-4 (2026). The ranges for F and N come from the OPCS-4.11 Tabular List.
+OPCS-4 has 24 chapters: 20 body-system chapters (A–T and V–W), Chapter U for diagnostic imaging, testing, and rehabilitation, Chapter X for miscellaneous operations, and two subsidiary chapters, Y (methods of operation) and Z (sites and laterality of operation), whose codes are only ever coded in a secondary position. When a chapter is full, its overflow categories use the letter `O`, whatever chapter they belong to. The ranges come from the National Clinical Coding Standards OPCS-4 (2026). The ranges for F, J, and N come from the OPCS-4.11 Tabular List.
 
 | Chapter | Title | Categories |
 |---|---|---|
@@ -14,7 +14,7 @@ OPCS-4 has 24 chapters: 20 body-system chapters (A–T and V–W), Chapter U for
 | `F` | Mouth | F01–F67 |
 | `G` | Upper Digestive Tract | G01–G84 |
 | `H` | Lower Digestive Tract | H01–H74 |
-| `J` | Other Abdominal Organs – Principally Digestive | J01–J78 |
+| `J` | Other Abdominal Organs – Principally Digestive | J01–J79 |
 | `K` | Heart | K01–K79 |
 | `L` | Arteries and Veins | L01–L99, O01–O05, O15, O20, O54, O56 |
 | `M` | Urinary | M01–M92 |

@@ -8,10 +8,13 @@ the chapter headings.
    (diagnostic imaging, testing and rehabilitation), Chapter X
    (miscellaneous operations), and two subsidiary chapters, Y (methods of
    operation) and Z (sites and laterality of operation).
-2. Use the NCCS chapter headings for ranges. Two chapters have no heading
-   in this edition. Their ranges come from the OPCS-4.11 Tabular List for
+2. Use the NCCS chapter headings for ranges, except for three chapters whose
+   ranges come from the OPCS-4.11 Tabular List.
    [F](https://classbrowser.nhs.uk/OPCS-4.11/volume1-p2-2.html#F01) and
-   [N](https://classbrowser.nhs.uk/OPCS-4.11/volume1-p2-5.html#N01).
+   [N](https://classbrowser.nhs.uk/OPCS-4.11/volume1-p2-5.html#N01) have no
+   heading in this edition. The heading for
+   [J](https://classbrowser.nhs.uk/OPCS-4.11/volume1-p2-4.html#J79) stops at
+   J78, but the Tabular List has J79 and the NCCS text uses it.
 
    | Chapter | Title | Ranges |
    |---|---|---|
@@ -23,7 +26,7 @@ the chapter headings.
    | F | Mouth | F01–F67 |
    | G | Upper Digestive Tract | G01–G84 |
    | H | Lower Digestive Tract | H01–H74 |
-   | J | Other Abdominal Organs – Principally Digestive | J01–J78 |
+   | J | Other Abdominal Organs – Principally Digestive | J01–J79 |
    | K | Heart | K01–K79 |
    | L | Arteries and Veins | L01–L99, O01–O05, O15, O20, O54, O56 |
    | M | Urinary | M01–M92 |

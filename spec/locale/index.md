@@ -32,11 +32,24 @@ How the website (`opcs-rust.github.io/`) is translated, per
 - Routes: `/locales/<code>/`, `/locales/<code>/<slug>/`, `/locales/<code>/sitemap.xml`;
   site-wide `/sitemap.xml`.
 
+## Search metadata and navigation
+
+- Every page has a translated meta description, which is not its title, a
+  canonical link, an `hreflang` alternate for each peer locale with
+  `x-default` for en-us, and Open Graph tags (`src/lib/seo.ts` and the root
+  layout).
+- The canonical URLs of the en-us pages are `/` and `/chapters`. Sitemaps list
+  only canonical URLs, and `robots.txt` names the site-wide one.
+- Unknown paths get `404.html`, in the language of the path's locale. It is not
+  indexed.
+- The locale picker navigates only when the locale changes, never on load.
+- Code blocks and tables that scroll sideways take keyboard focus.
+
 ## Kept untranslated
 
 Proper nouns and identifiers: OPCS-4, NHS England, TRUD, Rust, crate and
 API names (`opcs`, `Classification::from_reader`), standard ids
-(`PRule 7`, `PGCS14`, `PCSZ2`, `Appendix 1`), and code text in code
+(`PRule 7`, `PGCS14`, `PGCS16`, `PCSZ2`, `Appendix 1`), and code text in code
 blocks (comments are translated).
 
 ## Adding a locale
@@ -46,15 +59,4 @@ blocks (comments are translated).
 2. Create `locales/<code>/` with `index.md`, `README.md` → `index.md`, and
    the shared home `.locale-peer-id`; the same under `topics/<native slug>/`
    with the chapters peer id.
-3. `pnpm run check && pnpm run build`, then check links and the hero.
-
-## Planned changes
-
-Not in force until the code changes; see [tasks.md](../../tasks.md).
-
-- **Search metadata** (E1). Every page has a canonical link, an `hreflang`
-  alternate for each peer locale, and Open Graph tags. `robots.txt` names the
-  sitemap.
-- **Descriptions** (E2). Each locale home page has a translated meta
-  description, not its title.
-- **Not found** (E3). The site has its own 404 page.
+3. `pnpm run check && pnpm run test && pnpm run build`, then check links and the hero.

@@ -60,7 +60,7 @@
         {
           "title": "spec/03-sequencing.md",
           "url": "spec/03-sequencing.md",
-          "description": "sequencing and usage checks (PRule 5, PRule 6, PRule 7, PGCS14, PCSZ2, Appendix 1)"
+          "description": "sequencing and usage checks (PRule 5, PRule 6, PRule 7, PGCS14, PGCS16, PCSZ2, Appendix 1)"
         },
         {
           "title": "spec/04-standards.md",

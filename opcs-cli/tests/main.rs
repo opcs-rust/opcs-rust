@@ -51,6 +51,14 @@ fn check_rule_2() {
     let (code, out, _) = opcs(&["check", "Z94.2", "M10.4"]);
     assert_eq!(code, 1);
     assert!(out.contains("[PRule7]"));
+    // A harvest code follows the graft site (PGCS12).
+    assert_eq!(
+        opcs(&["check", "A63.1", "Z10.1", "Z94.2", "Y54.1", "Z94.2"]),
+        (0, String::new(), String::new())
+    );
+    let (code, out, _) = opcs(&["check", "W38.0", "W37.2"]);
+    assert_eq!(code, 1);
+    assert!(out.contains("[PGCS16]"));
     // Warnings alone exit 0.
     let (code, out, _) = opcs(&["check", "M53.3"]);
     assert_eq!(code, 0);
@@ -89,6 +97,10 @@ fn standard_rule_4() {
         opcs(&["standard", "PGCS14"]).1,
         "PGCS14\tSequencing of codes in Chapter Y with codes in Chapter Z\tpage 50\n"
     );
+    assert_eq!(
+        opcs(&["standard", "Appendix 1"]).1,
+        "Appendix 1\tProcedures performed for pelvic organ prolapse and stress urinary incontinence\tpage 206\n"
+    );
     assert_eq!(opcs(&["standard", "Nope"]).0, 2);
     assert_eq!(opcs(&["standard"]).0, 2);
 }
@@ -109,6 +121,15 @@ fn release_rule_5() {
         (code, out.as_str()),
         (0, "C47.8\tOther specified closure of cornea\n")
     );
+    // --release may come after the codes or words, once.
+    assert_eq!(
+        opcs(&["title", "C47.9", "--release", p]).1,
+        "C47.9\tUnspecified closure of cornea\n"
+    );
+    assert_eq!(opcs(&["search", "OTHER", "--release", p, "closure"]).1, out);
+    let (code, _, err) = opcs(&["title", "--release", p, "C47.9", "--release", p]);
+    assert_eq!((code, err.as_str()), (2, "opcs: --release is given once\n"));
+    assert_eq!(opcs(&["title", "C47.9", "--release"]).0, 2);
     assert_eq!(opcs(&["search", "--release", p]).0, 2);
     assert_eq!(opcs(&["search", "--release", p, "  "]).0, 2);
     assert_eq!(opcs(&["title", "--file", p, "C47.8"]).0, 2);
@@ -137,7 +158,19 @@ fn invalid_argument_encoding_is_a_usage_error() {
 #[test]
 fn usage_rule_6() {
     assert_eq!(opcs(&[]).0, 0);
-    assert!(opcs(&["--help"]).1.starts_with("usage: opcs"));
+    let usage = opcs(&["--help"]);
+    assert_eq!(usage.0, 0);
+    assert!(usage.1.starts_with("usage: opcs"));
+    for command in [
+        "parse", "check", "chapters", "standard", "title", "search", "fake",
+    ] {
+        assert_eq!(opcs(&[command, "--help"]), usage, "{command}");
+        assert_eq!(opcs(&[command, "-h"]), usage, "{command}");
+    }
+    assert_eq!(opcs(&["frobnicate", "--help"]).0, 2);
+    let version = format!("opcs {}\n", env!("CARGO_PKG_VERSION"));
+    assert_eq!(opcs(&["--version"]), (0, version.clone(), String::new()));
+    assert_eq!(opcs(&["-V"]).1, version);
     assert_eq!(opcs(&["frobnicate"]).0, 2);
     assert_eq!(
         opcs(&["title", "--release", "/nonexistent/opcs.txt", "C47.9"]).0,
@@ -145,6 +178,28 @@ fn usage_rule_6() {
     );
     assert_eq!(opcs(&["title", "C47.9"]).0, 2);
     assert_eq!(opcs(&["check"]).0, 2);
+}
+
+/// A file size limit of zero makes every write fail, as a full disk would.
+#[cfg(unix)]
+#[test]
+fn lost_output_is_a_failure_rule_6() {
+    let path = std::env::temp_dir().join(format!("opcs-cli-lost-{}.txt", std::process::id()));
+    let output = Command::new("sh")
+        .args([
+            "-c",
+            "trap '' XFSZ; ulimit -f 0; { \"$0\" chapters 2>&1 >\"$1\"; echo \"exit $?\"; } | cat",
+        ])
+        .arg(env!("CARGO_BIN_EXE_opcs"))
+        .arg(&path)
+        .output()
+        .unwrap();
+    std::fs::remove_file(path).unwrap();
+    let message = String::from_utf8(output.stdout).unwrap();
+    assert!(
+        message.starts_with("opcs: cannot write output: ") && message.ends_with("\nexit 2\n"),
+        "{message:?}"
+    );
 }
 
 #[test]
