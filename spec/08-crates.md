@@ -13,8 +13,13 @@ How the workspace is divided. Project behaviour, not part of the NCCS.
 5. `opcs-fake` and `opcs-cli` build on `opcs-core`, never on the facade.
    No crate has a dependency from outside the workspace.
 6. Each release tag `v<version>` has a GitHub release with the `opcs` binary
-   for macOS and Linux (arm64 and x86-64; Linux statically linked), built with
-   overflow checks, and a `SHA256SUMS` file. The tests run on the tag first.
+   for macOS, Linux and Windows (arm64 and x86-64), built with overflow checks,
+   and a `SHA256SUMS` file. The Linux binary is statically linked, and the
+   Windows one includes the C runtime. The tests run on the tag first. Running
+   the workflow again adds missing archives but never replaces a published one.
    Actions are pinned to commit hashes.
 7. Each published crate includes the texts of the licences it offers.
    `bin/check-packages` verifies this.
+8. The winget package is `opcs-rust.opcs`. `bin/make-winget` writes its
+   manifests from `SHA256SUMS`, and the release workflow validates them and
+   installs from them on Windows, on x64 and arm64.

@@ -5,6 +5,10 @@ version. While it is `0.x`, a minor release may break compatibility.
 
 ## 0.4.0 (2026-12-23)
 
+### Added
+
+- Prebuilt `opcs` binaries for Windows, on x64 and arm64.
+
 ### Changed
 
 - **Breaking:** `Chapter::published_ranges` returns the slice itself, not an

@@ -40,8 +40,11 @@ jobs:
           - { os: macos-15-intel, target: x86_64-apple-darwin }
           - { os: ubuntu-latest, target: x86_64-unknown-linux-musl }
           - { os: ubuntu-24.04-arm, target: aarch64-unknown-linux-musl }
+          - { os: windows-latest, target: x86_64-pc-windows-msvc }
+          - { os: windows-11-arm, target: aarch64-pc-windows-msvc }
     runs-on: ${{ matrix.os }}
     steps:
+      - run: git config --global core.autocrlf false
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ env.TAG }}
@@ -49,6 +52,8 @@ jobs:
         shell: bash
         env:
           TARGET: ${{ matrix.target }}
+          # Windows: link the C runtime in, so that no redistributable is needed.
+          RUSTFLAGS: ${{ runner.os == 'Windows' && '-C target-feature=+crt-static' || '' }}
         run: |
           set -euo pipefail
           version="${TAG#v}"
@@ -56,15 +61,26 @@ jobs:
           rustup target add "$TARGET"
           cargo build --release -p opcs-cli --target "$TARGET"
           bin="target/$TARGET/release/opcs"
-          "$bin" parse H22.9 | grep -q "Lower Digestive Tract"
+          if [ "$RUNNER_OS" = Windows ]; then
+            bin="$bin.exe"
+            if grep -qai 'vcruntime140\.dll' "$bin"; then
+              echo "error: $bin needs the Visual C++ redistributable" >&2
+              exit 1
+            fi
+          fi
+          grep -q "Lower Digestive Tract" <<<"$("$bin" parse H22.9)"
           test "$("$bin" fake --count 2 | wc -l)" -eq 2
           mkdir -p dist stage
           cp "$bin" LICENSE.md LICENSE-MIT LICENSE-APACHE stage/
-          tar -C stage -czf "dist/opcs-$version-$TARGET.tar.gz" .
+          if [ "$RUNNER_OS" = Windows ]; then
+            (cd stage && 7z a "../dist/opcs-$version-$TARGET.zip" -- *)
+          else
+            tar -C stage -czf "dist/opcs-$version-$TARGET.tar.gz" .
+          fi
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: ${{ matrix.target }}
-          path: dist/*.tar.gz
+          path: dist/*
 
   release:
     name: GitHub release
@@ -72,18 +88,94 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
     steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           path: dist
           merge-multiple: true
       - name: Publish the archives and their checksums
-        env:
-          GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
           cd dist
-          sha256sum -- *.tar.gz > SHA256SUMS
-          gh release create "$TAG" --repo "$GITHUB_REPOSITORY" --verify-tag \
-            --title "$TAG" --notes "Prebuilt opcs binaries for macOS and Linux." \
-            -- *.tar.gz SHA256SUMS
+          archives=(*.tar.gz *.zip)
+          if gh release view "$TAG" >/dev/null; then
+            # Add what is missing. Never replace a published archive: package
+            # managers pin its checksum.
+            gh release download "$TAG" --pattern SHA256SUMS
+            new=()
+            for archive in "${archives[@]}"; do
+              grep -qF "  $archive" SHA256SUMS || new+=("$archive")
+            done
+            if [ "${#new[@]}" -gt 0 ]; then
+              sha256sum -- "${new[@]}" >> SHA256SUMS
+              gh release upload "$TAG" --clobber -- "${new[@]}" SHA256SUMS
+            fi
+          else
+            sha256sum -- "${archives[@]}" > SHA256SUMS
+            gh release create "$TAG" --verify-tag --title "$TAG" \
+              --notes "Prebuilt opcs binaries for macOS, Linux and Windows." \
+              -- "${archives[@]}" SHA256SUMS
+          fi
+      - name: Write the winget manifests
+        run: |
+          set -euo pipefail
+          date="$(gh release view "$TAG" --json publishedAt --jq '.publishedAt[:10]')"
+          bin/make-winget "${TAG#v}" "$date" dist/SHA256SUMS winget
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: winget
+          path: winget
+
+  # Install the published archives as winget will, before the manifests are
+  # submitted to microsoft/winget-pkgs.
+  winget:
+    name: winget ${{ matrix.arch }}
+    needs: release
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { os: windows-latest, arch: x64 }
+          - { os: windows-11-arm, arch: arm64 }
+    runs-on: ${{ matrix.os }}
+    defaults:
+      run:
+        shell: pwsh
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: winget
+          path: winget
+      - name: Set up winget
+        run: |
+          $PSNativeCommandUseErrorActionPreference = $true
+          Install-PSResource -Name Microsoft.WinGet.Client -Repository PSGallery -TrustRepository
+          Repair-WinGetPackageManager -Latest
+          winget --version
+          winget settings --enable LocalManifestFiles
+          winget settings --enable LocalArchiveMalwareScanOverride
+      - name: Validate and install
+        env:
+          ARCH: ${{ matrix.arch }}
+        run: |
+          $PSNativeCommandUseErrorActionPreference = $true
+          $version = $env:TAG.TrimStart('v')
+          $manifest = "winget/manifests/o/opcs-rust/opcs/$version"
+          winget validate --manifest $manifest --disable-interactivity
+          winget install --manifest $manifest --architecture $env:ARCH --disable-interactivity `
+            --accept-source-agreements --accept-package-agreements --ignore-local-archive-malware-scan
+          Join-Path $env:LOCALAPPDATA 'Microsoft\WinGet\Links' >> $env:GITHUB_PATH
+      - name: Run opcs, then uninstall it
+        run: |
+          $version = $env:TAG.TrimStart('v')
+          if ((opcs --version) -cne "opcs $version") { throw 'wrong version' }
+          if (-not ((opcs parse H22.9) -match 'Lower Digestive Tract')) { throw 'parse failed' }
+          opcs check Z94.2 M10.4
+          if ($LASTEXITCODE -ne 1) { throw "check exited $LASTEXITCODE, not 1" }
+          if (@(opcs fake --count 2).Count -ne 2) { throw 'fake failed' }
+          $PSNativeCommandUseErrorActionPreference = $true
+          winget uninstall --id opcs-rust.opcs --exact --disable-interactivity

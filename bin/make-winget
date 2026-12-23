@@ -1,0 +1,116 @@
+#!/bin/sh
+# Write the winget manifests for a release (spec/08 rule 8), from the checksums
+# of its published archives. Needs no network.
+#
+# Usage: bin/make-winget VERSION DATE SHA256SUMS OUT
+#
+#   bin/make-winget 0.4.0 2026-12-23 SHA256SUMS target/winget
+#
+# The files go to OUT/manifests/o/opcs-rust/opcs/VERSION, the path they have in
+# https://github.com/microsoft/winget-pkgs.
+set -eu
+
+[ $# -eq 4 ] || {
+  echo "usage: bin/make-winget VERSION DATE SHA256SUMS OUT" >&2
+  exit 64
+}
+version="$1"
+date="$2"
+sums="$3"
+id="opcs-rust.opcs"
+schema="1.28.0"
+repo="https://github.com/opcs-rust/opcs-rust"
+dir="$4/manifests/o/opcs-rust/opcs/$version"
+
+# Print the checksum of an archive, in the upper case that winget uses.
+checksum() {
+  sum="$(awk -v name="$1" '$2 == name { print toupper($1) }' "$sums")"
+  [ "${#sum}" -eq 64 ] || {
+    echo "error: $sums has no single SHA-256 checksum for $1" >&2
+    exit 1
+  }
+  printf '%s\n' "$sum"
+}
+
+x64="opcs-$version-x86_64-pc-windows-msvc.zip"
+arm64="opcs-$version-aarch64-pc-windows-msvc.zip"
+x64_sum="$(checksum "$x64")"
+arm64_sum="$(checksum "$arm64")"
+
+# Start a manifest: its schema, then the fields that every manifest has.
+header() {
+  cat <<EOF
+# yaml-language-server: \$schema=https://aka.ms/winget-manifest.$1.$schema.schema.json
+
+PackageIdentifier: $id
+PackageVersion: $version
+EOF
+}
+
+mkdir -p "$dir"
+
+{
+  header version
+  cat <<EOF
+DefaultLocale: en-US
+ManifestType: version
+ManifestVersion: $schema
+EOF
+} >"$dir/$id.yaml"
+
+{
+  header installer
+  cat <<EOF
+InstallerType: zip
+NestedInstallerType: portable
+NestedInstallerFiles:
+- RelativeFilePath: opcs.exe
+  PortableCommandAlias: opcs
+Commands:
+- opcs
+ReleaseDate: $date
+Installers:
+- Architecture: x64
+  InstallerUrl: $repo/releases/download/v$version/$x64
+  InstallerSha256: $x64_sum
+- Architecture: arm64
+  InstallerUrl: $repo/releases/download/v$version/$arm64
+  InstallerSha256: $arm64_sum
+ManifestType: installer
+ManifestVersion: $schema
+EOF
+} >"$dir/$id.installer.yaml"
+
+{
+  header defaultLocale
+  cat <<EOF
+PackageLocale: en-US
+Publisher: opcs-rust
+PublisherUrl: https://github.com/opcs-rust
+PublisherSupportUrl: $repo/issues
+PackageName: opcs
+PackageUrl: https://opcs-rust.github.io/
+License: MIT OR Apache-2.0 OR BSD-3-Clause OR GPL-2.0-only OR GPL-3.0-only OR OGL-UK-3.0 OR CC-BY-SA-4.0
+LicenseUrl: $repo/blob/v$version/LICENSE.md
+ShortDescription: Parse, check, and fake OPCS-4 procedure codes
+Description: |-
+  Parse and check OPCS-4 codes, list chapters and standards, query your own
+  release file, and generate synthetic episodes. It ships no classification
+  content.
+
+  Independent work, not affiliated with or endorsed by NHS England.
+Moniker: opcs
+Tags:
+- cli
+- clinical-coding
+- healthcare
+- nhs
+- opcs
+- opcs-4
+ReleaseNotesUrl: $repo/releases/tag/v$version
+ManifestType: defaultLocale
+ManifestVersion: $schema
+EOF
+} >"$dir/$id.locale.en-US.yaml"
+
+printf '%s\n' "$dir"

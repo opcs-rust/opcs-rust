@@ -52,4 +52,5 @@ make publish                                # website: subtree split to ../opcs-
 ## Release
 
 crates.io publishing happens only when the maintainer asks: `opcs-core`, `opcs-fake`, `opcs-cli`, then `opcs`.
-If a publish login is missing or fails, stop and report.
+If a publish login is missing or fails, stop and report. Pushing the tag builds the binaries for
+macOS, Linux and Windows, and tests the winget manifests (spec/08). The full procedure is in `tasks.md`.
