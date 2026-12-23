@@ -15,6 +15,24 @@ Procedures.
 Version 0.4.0 targets OPCS-4.11. Version 0.1.0 targets OPCS-4.10.
 Loading titles from another edition does not change the rules.
 
+## Install
+
+The `opcs` command:
+
+```sh
+brew install opcs-rust/tap/opcs   # macOS and Linux
+winget install opcs               # Windows
+cargo install opcs-cli            # any platform, with Rust
+```
+
+Archives for macOS, Linux and Windows are also on the
+[releases page](https://github.com/opcs-rust/opcs-rust/releases).
+
+The winget package is [awaiting Microsoft's review](https://github.com/microsoft/winget-pkgs/pull/515228).
+Until it is accepted, use the Windows archive.
+
+The Rust library: `cargo add opcs`.
+
 ## The `opcs` crate
 
 OPCS-4 — the OPCS Classification of Interventions and Procedures — is the UK

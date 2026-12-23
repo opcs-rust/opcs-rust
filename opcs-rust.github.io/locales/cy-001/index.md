@@ -49,13 +49,22 @@ let findings = check_sequence_str(&["Z94.2", "M10.4"]).map_err(|(_, e)| e)?;
 assert_eq!(findings[0].rule, Rule::SubsidiaryInPrimaryPosition);
 ```
 
+## Gosod y llinell orchymyn
+
+Gosodwch y gorchymyn `opcs` gyda rheolwr pecynnau, neu lawrlwythwch ef o [dudalen y rhyddhadau](https://github.com/opcs-rust/opcs-rust/releases).
+
+```sh
+brew install opcs-rust/tap/opcs   # macOS a Linux
+winget install opcs               # Windows
+cargo install opcs-cli            # unrhyw blatfform, gyda Rust
+```
+
 ## Data ffug a'r llinell orchymyn
 
 Mae'r crate `opcs` yn ail-allforio ei resymeg o `opcs-core`. Mae'r nodwedd `fake` yn ychwanegu episodau synthetig ar gyfer profion ac arddangosiadau; efallai nad yw eu codau'n bodoli mewn unrhyw ryddhad. Daw'r gorchymyn `opcs` o `opcs-cli`.
 
 ```sh
 cargo add opcs --features fake
-cargo install opcs-cli
 opcs fake --count 3 --seed 42
 ```
 

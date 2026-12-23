@@ -37,6 +37,9 @@ cargo add opcs --features fake
 cargo install opcs-cli   # the opcs command
 ```
 
+To install the command without Rust, use Homebrew or winget: see
+[Install](https://github.com/opcs-rust/opcs-rust#install).
+
 ```rust
 use opcs::{check_sequence_str, Chapter, Code, Laterality};
 

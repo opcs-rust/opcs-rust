@@ -36,6 +36,17 @@ assert_eq!(Laterality::from_code("Z94.2".parse()?), Some(Laterality::Right));
 
 ## CLI (`opcs` binary, crate `opcs-cli`; verified `opcs --help`)
 
+Install it with one of these:
+
+```sh
+brew install opcs-rust/tap/opcs   # macOS and Linux
+winget install opcs               # Windows
+cargo install opcs-cli            # any platform, with Rust
+```
+
+The winget package (`opcs-rust.opcs`) is awaiting Microsoft's review: https://github.com/microsoft/winget-pkgs/pull/515228.
+Until it is accepted, use the Windows archive from https://github.com/opcs-rust/opcs-rust/releases.
+
 ```sh
 opcs parse O29.1 H22.9          # O29.1<TAB>O29<TAB>W Other Bones and Joints
 opcs check Z94.2 W84.4          # prints findings; exit 1 on any error, warnings exit 0

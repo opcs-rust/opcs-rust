@@ -16,6 +16,14 @@ https://opcs-rust.github.io/llms.json.
 - [tasks.md](tasks.md): pending work
 - [opcs-rust.github.io](https://opcs-rust.github.io/): project homepage (11 locales)
 
+## Install
+
+- Homebrew (macOS and Linux): `brew install opcs-rust/tap/opcs`
+- winget (Windows): `winget install opcs` (package `opcs-rust.opcs`; [awaiting Microsoft's review](https://github.com/microsoft/winget-pkgs/pull/515228), so use the Windows archive until it is accepted)
+- Cargo (any platform, with Rust): `cargo install opcs-cli`
+- [Archives for macOS, Linux and Windows](https://github.com/opcs-rust/opcs-rust/releases)
+- Rust library: `cargo add opcs`
+
 ## Specification (normative single source of truth)
 
 - [spec/README.md](spec/README.md): index of every spec

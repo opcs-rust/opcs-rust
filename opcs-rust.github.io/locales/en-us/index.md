@@ -49,13 +49,22 @@ let findings = check_sequence_str(&["Z94.2", "M10.4"]).map_err(|(_, e)| e)?;
 assert_eq!(findings[0].rule, Rule::SubsidiaryInPrimaryPosition);
 ```
 
+## Install the command line
+
+Install the `opcs` command with a package manager, or download it from the [releases page](https://github.com/opcs-rust/opcs-rust/releases).
+
+```sh
+brew install opcs-rust/tap/opcs   # macOS and Linux
+winget install opcs               # Windows
+cargo install opcs-cli            # any platform, with Rust
+```
+
 ## Fake data and the command line
 
 The `opcs` crate re-exports its logic from `opcs-core`. The `fake` feature adds synthetic episodes for tests and demonstrations; their codes may not exist in any release. The `opcs` command comes from `opcs-cli`.
 
 ```sh
 cargo add opcs --features fake
-cargo install opcs-cli
 opcs fake --count 3 --seed 42
 ```
 

@@ -7,6 +7,24 @@
   "site_llms_json": "https://opcs-rust.github.io/llms.json",
   "license": "MIT OR Apache-2.0 OR BSD-3-Clause OR GPL-2.0-only OR GPL-3.0-only OR OGL-UK-3.0 OR CC-BY-SA-4.0",
   "affiliation": "Independent work, not affiliated with or endorsed by NHS England. Ships no OPCS-4 Tabular List or Alphabetical Index; obtain the classification from NHS England (TRUD) under its own terms.",
+  "install": {
+    "homebrew": {
+      "platforms": ["macOS", "Linux"],
+      "command": "brew install opcs-rust/tap/opcs"
+    },
+    "winget": {
+      "platforms": ["Windows"],
+      "command": "winget install opcs",
+      "package": "opcs-rust.opcs",
+      "status": "Awaiting Microsoft's review: https://github.com/microsoft/winget-pkgs/pull/515228. Until it is accepted, use the Windows archive."
+    },
+    "cargo": {
+      "platforms": ["any, with Rust"],
+      "command": "cargo install opcs-cli"
+    },
+    "archives": "https://github.com/opcs-rust/opcs-rust/releases",
+    "library": "cargo add opcs"
+  },
   "link_targets": "Repo-relative; resolves inside this git checkout.",
   "sections": [
     {

@@ -41,13 +41,13 @@ submit them to `microsoft/winget-pkgs` as one pull request per version.
 
 ## Windows (winget)
 
-- [ ] Add the Windows archives to the v0.4.0 release:
-  `gh workflow run release.yml -f tag=v0.4.0`, once this is on `main`. Then
-  change the release notes to say macOS, Linux and Windows.
-- [ ] Submit `opcs-rust.opcs` 0.4.0 to `microsoft/winget-pkgs`. Microsoft asks
-  the submitter to sign its contributor licence agreement.
-- [ ] Once it is accepted, add `winget install opcs-rust.opcs` to the READMEs
-  and to the website in every locale.
+- [ ] Get `opcs-rust.opcs` 0.4.0 accepted:
+  [microsoft/winget-pkgs#515228](https://github.com/microsoft/winget-pkgs/pull/515228). The
+  submitter must sign Microsoft's contributor licence agreement there.
+- [ ] Once it is accepted, check `winget install opcs` on Windows, remove the
+  "awaiting Microsoft's review" notes (`git grep 515228`), and run
+  `make publish`. Do not publish the website before then: its install
+  directions have no such note.
 
 ## Debian and Ubuntu
 
@@ -67,6 +67,10 @@ submit them to `microsoft/winget-pkgs` as one pull request per version.
 
 ## Done
 
+- [x] Install directions for Homebrew, winget and Cargo in the READMEs, the
+  agent files and all 11 locales (2026-12-23).
+- [x] Added Windows archives to the v0.4.0 release, and submitted the winget
+  package (2026-12-23).
 - [x] Released 0.4.0 to crates.io, GitHub and the Homebrew tap, and published
   the website (2026-12-23).
 - [x] Released 0.3.1 to crates.io, GitHub and the Homebrew tap, and published
