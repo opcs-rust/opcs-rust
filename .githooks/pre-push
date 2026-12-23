@@ -1,5 +1,5 @@
 #!/bin/sh
-# Smoke-first pre-push hook with 4-mirror stamp deduplication.
+# Smoke-first pre-push hook with 3-mirror stamp deduplication.
 #
 # Install with: bin/install-hooks
 # Modes (CI_PRE_PUSH_MODE): smoke (default) | changed | fast | full | off

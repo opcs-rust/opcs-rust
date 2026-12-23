@@ -1,13 +1,13 @@
 # Local CI and Testing Optimizations
 
-Normative specification for the cheap-first local verification runner, change classifier, `cargo-nextest` profiles, and 4-mirror `pre-push` hook deduplication in `opcs-rust`.
+Normative specification for the cheap-first local verification runner, change classifier, `cargo-nextest` profiles, and 3-mirror `pre-push` hook deduplication in `opcs-rust`.
 
 ## Goals
 
 1. **Cheap-first fail-fast smoke loop (`bin/ci-local --smoke`):** run sub-second formatting, doc, and script self-tests before invoking `cargo clippy` and `cargo nextest` library unit tests, stopping on the first failure (`--keep-going` overrides).
 2. **Change-aware narrowing (`bin/ci-changes` + `bin/ci-local --changed`):** classify changed files into `rust`, `crates`, `docs`, `site`, `scripts`, `ci`, `benches`, and `fuzz`. Script-only and CI-only edits, and documents that no test reads, skip Cargo completely (`rust=false`, `crates=""`, `cross=false`). Other docs-only and site-only edits run only the tests that read those files (`cross=true`). When only `opcs-cli/` changes, Cargo runs only `-p opcs-cli -p opcs` (the facade re-exports the CLI); when `opcs/`, `opcs-core/`, `opcs-fake/`, or root Cargo/toolchain configuration changes, Cargo runs the whole workspace.
 3. **Clean-room reproducibility:** `bin/ci-local` strips `kache` compiler/test wrappers and `kache/shims` from `PATH` by default (`CI_KEEP_CACHE=1` opts back in) and clears git hook local env vars so nested temp-repo tests remain isolated.
-4. **4-mirror `pre-push` deduplication:** `origin` pushes to four remotes (GitHub, GitLab, Codefloe, Codeberg). `.githooks/pre-push` writes a SHA-256 fingerprint of `(mode, scope, pushed commits, HEAD, working-tree diff, status)` to `$(git rev-parse --git-dir)/ci-local-pre-push.stamp` so mirrors 2 through 4 reuse the verified result without repeating the gate run.
+4. **3-mirror `pre-push` deduplication:** `origin` pushes to three remotes (GitHub, GitLab, Codefloe). `.githooks/pre-push` writes a SHA-256 fingerprint of `(mode, scope, pushed commits, HEAD, working-tree diff, status)` to `$(git rev-parse --git-dir)/ci-local-pre-push.stamp` so mirrors 2 and 3 reuse the verified result without repeating the gate run.
 5. **Preserve all safety and quality guards:** `-D warnings`, `overflow-checks = true` in `[profile.release]`, `retries = 0` in all nextest profiles, and all workspace clippy lints remain strict.
 
 ## Profiles and configuration
@@ -106,7 +106,7 @@ Measured with `/usr/bin/time -p` on Apple Silicon (`aarch64-apple-darwin`, Rust 
 
 | Command | `real` (s) | `user` (s) | `sys` (s) | Scope |
 | --- | --- | --- | --- | --- |
-| `bin/test-ci-local` | 1.18 | 0.49 | 0.54 | Classifier, `--list`, docs-only zero-Cargo skip, 4-mirror stamp deduplication |
+| `bin/test-ci-local` | 1.18 | 0.49 | 0.54 | Classifier, `--list`, docs-only zero-Cargo skip, 3-mirror stamp deduplication |
 | `bin/ci-local --smoke` (`nextest`) | 1.96 | 0.90 | 0.87 | `docs-check`, `test-ci-local`, `rust-fmt`, `rust-clippy`, `rust-test-smoke` (25 unit tests) |
 | `CARGO_NEXTEST=0 bin/ci-local --smoke` | 1.66 | 0.74 | 0.72 | Same gates using `cargo test --lib` fallback |
 | `bin/ci-local --changed` (Rust + scripts) | 1.83 | 0.92 | 0.88 | Narrowed smoke gates for changed areas |

@@ -12,7 +12,7 @@ Index of Standards, and a release-file loader. Plus the website.
 - Changed-only checks: `make test-changed` or `bin/ci-local --changed`
 - Fast full local checks: `make ci-fast` or `bin/ci-local --fast`
 - Script & hook self-tests: `make test-ci-local` or `bin/test-ci-local`
-- Install git hooks (4-mirror deduplicated pre-push): `make install-hooks` or `bin/install-hooks`
+- Install git hooks (3-mirror deduplicated pre-push): `make install-hooks` or `bin/install-hooks`
 - Test: `cargo test --all-features` (or `cargo nextest run --all-features`)
 - Lint (must stay clean): `cargo clippy --all-features --all-targets -- -D warnings`
 - Format: `cargo fmt`

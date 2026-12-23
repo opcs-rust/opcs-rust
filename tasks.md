@@ -55,11 +55,6 @@ submit them to `microsoft/winget-pkgs` as one pull request per version.
   signing key, run `./repository.sh <key-id>`, push, serve `docs/` with
   GitHub Pages, then confirm `sudo apt install opcs`. The package is 0.3.0.
 
-## Mirrors
-
-- [ ] Create `opcs-rust/opcs-rust` on Codeberg, or drop that push URL from
-  `origin`; pushes to it fail.
-
 ## Ongoing maintenance
 
 - [ ] MSRV: keep `rust-version` and the CI `msrv` job at stable minus two
@@ -67,6 +62,8 @@ submit them to `microsoft/winget-pkgs` as one pull request per version.
 
 ## Done
 
+- [x] Replaced Codeberg with Codefloe (`codefloe.com`): `origin` pushes to
+  GitHub, GitLab and Codefloe (2026-12-23).
 - [x] Repeated the mutation testing: 1 of 352 mutants was missed, now tested.
   Website tests check that translations keep the code and links, and workflows
   no longer keep Git credentials (2026-12-23).
