@@ -278,7 +278,8 @@ section + section {
 
 .header-utilities {
 	display: flex;
-	align-items: center;
+	/* Not centred: the share picker also holds its status line, so it is taller. */
+	align-items: flex-start;
 	gap: var(--space-2);
 }
 
@@ -583,6 +584,10 @@ section + section {
 	display: flex;
 	flex-wrap: wrap;
 	gap: var(--space-2);
+}
+
+.hero .tag-group {
+	margin-block-end: var(--space-3);
 }
 
 .tag {

@@ -2,7 +2,7 @@
 
 The `opcs` command-line tool for OPCS-4 (spec/06-cli.md).
 
-Version 0.4.0 targets OPCS-4.11. Version 0.1.0 targets OPCS-4.10.
+Version 0.4.1 targets OPCS-4.11. Version 0.1.0 targets OPCS-4.10.
 
 ## Install
 
@@ -15,8 +15,9 @@ cargo install opcs-cli            # any platform, with Rust
 Archives for macOS, Linux and Windows are also on the
 [releases page](https://github.com/opcs-rust/opcs-rust/releases).
 
-The winget package is [awaiting Microsoft's review](https://github.com/microsoft/winget-pkgs/pull/515228).
-Until it is accepted, use the Windows archive.
+winget finds the package once
+[Microsoft has accepted it](https://github.com/microsoft/winget-pkgs/pull/515228).
+Until then, use the Windows archive.
 
 ## Use
 
@@ -43,3 +44,10 @@ fn main() -> std::process::ExitCode {
     opcs_cli::run()
 }
 ```
+
+## Content
+
+The command ships no OPCS-4 classification content: `title` and `search` read
+your own release file, which NHS England (TRUD) supplies under its own terms.
+
+This is an independent work, not affiliated with or endorsed by NHS England.

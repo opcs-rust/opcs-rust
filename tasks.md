@@ -45,6 +45,8 @@ submit them to `microsoft/winget-pkgs` as one pull request per version.
   [microsoft/winget-pkgs#515228](https://github.com/microsoft/winget-pkgs/pull/515228).
   The contributor licence agreement is signed and Microsoft's automated checks
   pass; a winget moderator's approval is next.
+- [ ] Then submit 0.4.1: its manifests are the `winget` artifact of the v0.4.1
+  release run, or write them again with `bin/make-winget`.
 - [ ] Once it is accepted, check `winget install opcs` on Windows, remove the
   "awaiting Microsoft's review" notes (`git grep 515228`, in every locale),
   and run `make publish`.
@@ -62,6 +64,8 @@ submit them to `microsoft/winget-pkgs` as one pull request per version.
 
 ## Done
 
+- [x] Released 0.4.1 to crates.io, GitHub and the Homebrew tap, and published
+  the website with updated dependencies (2026-12-23).
 - [x] Replaced Codeberg with Codefloe (`codefloe.com`): `origin` pushes to
   GitHub, GitLab and Codefloe (2026-12-23).
 - [x] Repeated the mutation testing: 1 of 352 mutants was missed, now tested.

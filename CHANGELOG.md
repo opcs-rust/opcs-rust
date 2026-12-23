@@ -3,6 +3,14 @@
 Notable changes to the `opcs` crates, newest first. All four crates share one
 version. While it is `0.x`, a minor release may break compatibility.
 
+## 0.4.1 (2026-12-23)
+
+The code is unchanged: this release updates the pages on crates.io.
+
+- `opcs-cli` and `opcs` say how to install the command with Homebrew and winget.
+- `opcs-cli` and `opcs-fake` say that they ship no classification content and are
+  not affiliated with NHS England.
+
 ## 0.4.0 (2026-12-23)
 
 ### Added
