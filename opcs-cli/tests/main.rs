@@ -223,6 +223,7 @@ fn fake_rule_7() {
         &["fake", "--count", "0"][..],
         &["fake", "--count", "10001"],
         &["fake", "--count"],
+        &["fake", "--count", "1", "--count", "2"],
         &["fake", "--seed", "-1"],
         &["fake", "--seed", "1", "--seed", "2"],
         &["fake", "extra"],

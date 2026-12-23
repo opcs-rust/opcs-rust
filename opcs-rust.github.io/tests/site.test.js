@@ -68,6 +68,31 @@ test('every page has a peer in every locale, and the peers agree', () => {
 	assert.deepEqual(content.peers('no such id'), {});
 });
 
+test('every translation keeps the commands, codes, links and structure', () => {
+	// What a translation must not change. Comments in code blocks are translated,
+	// word order moves inline code about, and links within the site are localized.
+	const facts = ({ subheadline, intro, body }) => {
+		const html = [subheadline, intro, body].join('\n');
+		const all = (pattern) => [...html.matchAll(pattern)].map((match) => match[1]);
+		return {
+			blocks: all(/<code class="[^"]*">([^]*?)<\/code>/g).map((code) =>
+				code.replace(/\s*(#|\/\/) .*$/gm, '').trim()
+			),
+			inline: all(/<code>(.*?)<\/code>/g).sort(),
+			links: all(/href="(https?:[^"]*)"/g).sort(),
+			structure: all(/<(h[23]|table|tr|td|li|pre)\b/g)
+		};
+	};
+	const pages = (locale) => [content.home(locale), ...content.topics(locale)];
+	const reference = new Map(pages('en-us').map((doc) => [doc.peerId, facts(doc)]));
+	assert.ok([...reference.values()].some(({ blocks, links }) => blocks.length && links.length));
+	for (const locale of i18n.LOCALES) {
+		for (const doc of pages(locale)) {
+			assert.deepEqual(facts(doc), reference.get(doc.peerId), doc.href);
+		}
+	}
+});
+
 test('the locale picker navigates only when the locale changes', () => {
 	const { localeTarget, localeFromPath } = i18n;
 	const peers = { 'cy-gb': '/locales/cy-gb/penodau/' };

@@ -50,7 +50,9 @@ How the website (`opcs-rust.github.io/`) is translated, per
 Proper nouns and identifiers: OPCS-4, NHS England, TRUD, Rust, crate and
 API names (`opcs`, `Classification::from_reader`), standard ids
 (`PRule 7`, `PGCS14`, `PGCS16`, `PCSZ2`, `Appendix 1`), and code text in code
-blocks (comments are translated).
+blocks (comments are translated). The website tests compare every page with its
+en-us peer: the code, the external links, and the numbers of headings, list
+items and table cells must match.
 
 ## Adding a locale
 

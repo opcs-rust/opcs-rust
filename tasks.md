@@ -43,7 +43,8 @@ submit them to `microsoft/winget-pkgs` as one pull request per version.
 
 - [ ] Get `opcs-rust.opcs` 0.4.0 accepted:
   [microsoft/winget-pkgs#515228](https://github.com/microsoft/winget-pkgs/pull/515228).
-  The contributor licence agreement is signed; Microsoft's review is next.
+  The contributor licence agreement is signed and Microsoft's automated checks
+  pass; a winget moderator's approval is next.
 - [ ] Once it is accepted, check `winget install opcs` on Windows, remove the
   "awaiting Microsoft's review" notes (`git grep 515228`, in every locale),
   and run `make publish`.
@@ -66,6 +67,9 @@ submit them to `microsoft/winget-pkgs` as one pull request per version.
 
 ## Done
 
+- [x] Repeated the mutation testing: 1 of 352 mutants was missed, now tested.
+  Website tests check that translations keep the code and links, and workflows
+  no longer keep Git credentials (2026-12-23).
 - [x] Install directions for Homebrew, winget and Cargo in the READMEs, the
   agent files and all 11 locales (2026-12-23).
 - [x] Added Windows archives to the v0.4.0 release, and submitted the winget
