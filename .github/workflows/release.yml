@@ -178,4 +178,7 @@ jobs:
           if ($LASTEXITCODE -ne 1) { throw "check exited $LASTEXITCODE, not 1" }
           if (@(opcs fake --count 2).Count -ne 2) { throw 'fake failed' }
           $PSNativeCommandUseErrorActionPreference = $true
-          winget uninstall --id opcs-rust.opcs --exact --disable-interactivity --accept-source-agreements
+          # Not by --id, which finds only what a winget source lists.
+          winget uninstall --manifest "winget/manifests/o/opcs-rust/opcs/$version" `
+            --disable-interactivity --accept-source-agreements
+          if (Get-Command opcs -ErrorAction SilentlyContinue) { throw 'opcs is still installed' }
