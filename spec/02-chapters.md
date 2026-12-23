@@ -43,7 +43,8 @@ the chapter headings.
    | Y | Subsidiary Classification of Methods of Operation | Y01–Y99, O44, O48 |
    | Z | Subsidiary Classification of Sites of Operation | Z01–Z99, O11–O14, O16, O28, O30–O31, O33–O34, O36, O42–O43, O45–O47, O50, O52–O53 |
 
-   These ranges are informative for OPCS-4.11; membership of an actual code
+   Every chapter has ranges, so `Chapter::published_ranges` always gives them.
+   They are informative for OPCS-4.11; membership of an actual code
    is decided by a loaded release (spec/05).
 3. A non-`O` category belongs to the chapter of its letter. An overflow
    category `Onn` belongs to whichever of L, W, Y, Z lists it above; each of

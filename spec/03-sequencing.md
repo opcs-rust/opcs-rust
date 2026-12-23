@@ -3,10 +3,11 @@
 Source: NCCS OPCS-4 (2026). `check_sequence` reads an episode's codes in
 recorded order. Each code from Chapters A–X opens a **group**; the Y and Z
 codes after it belong to that group (PConvention 2, PChSZ1). Findings are
-ordered by position, then by rule number below.
+ordered by position, then by rule number below. Printed findings count
+positions from 1; `Finding::index` is zero-based.
 
 1. **Subsidiary codes are never primary** (PRule 7, PChSZ1) — error. A
-   Chapter Y or Z code (overflow categories included) in position 0.
+   Chapter Y or Z code (overflow categories included) in first position.
 2. **Y before Z** (PGCS14) — warning. Within one group, a Chapter Y code
    after a Chapter Z code. A harvest code (Y54–Y67, Y69, Y83) or a biopsy
    code (Y20, Y23) is not a finding: PGCS12 and the PGCS10 examples put it
@@ -33,8 +34,8 @@ ordered by position, then by rule number below.
 7. **Residual subdivision on an extended category** (PRule 5) — error.
    Reject `.8` and `.9` on every extended category in spec/02 rule 4.
    This check is independent of chapter, position and release membership.
-8. **"Conversion from" code first** (PGCS16) — error. A `.0` code in position
-   0. Subdivision `.0` always means "conversion from" and must follow the
+8. **"Conversion from" code first** (PGCS16) — error. A `.0` code in first
+   position. Subdivision `.0` always means "conversion from" and must follow the
    "conversion to" code.
 
 The NCCS list for rule 3 omits H07.3, which the
@@ -50,10 +51,3 @@ exceptions), paired-code notes, and includes/excludes notes.
 
 Implemented in `opcs-core/src/sequence.rs`, `opcs-core/src/status.rs`,
 `opcs-core/src/laterality.rs`.
-
-## Planned changes
-
-Not in force until the code changes; see [tasks.md](../tasks.md).
-
-- **Positions** (D3). Printed findings count from 1. `Finding::index` stays
-  zero-based.
