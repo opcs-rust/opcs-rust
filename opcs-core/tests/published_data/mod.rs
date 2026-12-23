@@ -75,7 +75,6 @@ fn chapter_ranges_agree_across_spec_library_and_site() {
         let title = chapter.title();
         let ranges = chapter
             .published_ranges()
-            .unwrap()
             .iter()
             .map(ToString::to_string)
             .collect::<Vec<_>>()

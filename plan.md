@@ -13,9 +13,8 @@ tracked in [tasks.md](tasks.md).
 
 ## 2. Release 0.4.0
 
-- D3 changes printed output and D7 changes the API. Do them together.
-- For each: move the text from "Planned changes" in the spec into the numbered
-  rules, change the code and tests, then check the item off.
+- D3 changes printed output and D7 changes the API, so they are on the `0.4.0`
+  branch. Merge it only after 0.3.1 is released.
 
 ## Needs the maintainer
 

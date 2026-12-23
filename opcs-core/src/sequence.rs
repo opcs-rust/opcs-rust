@@ -4,7 +4,7 @@
 use core::fmt;
 
 use crate::chapter::Chapter;
-use crate::code::Code;
+use crate::code::{ordinal, Code};
 use crate::laterality::is_laterality_code;
 use crate::status::{is_paused, is_retired};
 
@@ -74,7 +74,8 @@ impl Rule {
 /// One problem found in a code sequence.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub struct Finding {
-    /// Zero-based position of the offending code in the input.
+    /// Zero-based position of the offending code in the input. The printed form
+    /// counts from 1.
     pub index: usize,
     /// The offending code.
     pub code: Code,
@@ -122,7 +123,7 @@ impl fmt::Display for Finding {
             f,
             "{level}: {} (position {}): {what} [{}]",
             self.code,
-            self.index,
+            ordinal(self.index),
             self.rule.standard()
         )
     }
@@ -388,7 +389,7 @@ mod tests {
         assert_eq!(f.len(), 1);
         assert_eq!(
             f[0].to_string(),
-            "error: O37.0 (position 0): a 'conversion from' code must follow its 'conversion to' code [PGCS16]"
+            "error: O37.0 (position 1): a 'conversion from' code must follow its 'conversion to' code [PGCS16]"
         );
     }
 
@@ -403,7 +404,7 @@ mod tests {
         let f = check_sequence_str(&["Z94.2"]).unwrap();
         assert_eq!(
             f[0].to_string(),
-            "error: Z94.2 (position 0): Chapter Y and Z codes must only be coded in a secondary position [PRule7]"
+            "error: Z94.2 (position 1): Chapter Y and Z codes must only be coded in a secondary position [PRule7]"
         );
     }
 }

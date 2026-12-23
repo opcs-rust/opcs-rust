@@ -303,8 +303,8 @@ impl Chapter {
     /// ranges are informative; membership of a real code is decided by a
     /// loaded [`crate::Classification`].
     #[must_use]
-    pub const fn published_ranges(self) -> Option<&'static [CategoryRange]> {
-        Some(match self {
+    pub const fn published_ranges(self) -> &'static [CategoryRange] {
+        match self {
             Self::A => A_R,
             Self::B => B_R,
             Self::C => C_R,
@@ -329,7 +329,7 @@ impl Chapter {
             Self::X => X_R,
             Self::Y => Y_R,
             Self::Z => Z_R,
-        })
+        }
     }
 
     /// The chapter a category belongs to (spec/02 rule 3).
@@ -342,10 +342,9 @@ impl Chapter {
         if !category.is_overflow() {
             return Self::from_letter(category.letter());
         }
-        OVERFLOW_OWNERS.into_iter().find(|ch| {
-            ch.published_ranges()
-                .is_some_and(|rs| rs.iter().any(|r| r.contains(category)))
-        })
+        OVERFLOW_OWNERS
+            .into_iter()
+            .find(|ch| ch.published_ranges().iter().any(|r| r.contains(category)))
     }
 }
 
@@ -384,7 +383,7 @@ mod tests {
             let c = cat(&format!("O{n:02}"));
             let owners: Vec<Chapter> = OVERFLOW_OWNERS
                 .into_iter()
-                .filter(|ch| ch.published_ranges().unwrap().iter().any(|r| r.contains(c)))
+                .filter(|ch| ch.published_ranges().iter().any(|r| r.contains(c)))
                 .collect();
             assert_eq!(owners.len(), 1, "O{n:02} owners: {owners:?}");
         }
@@ -410,9 +409,6 @@ mod tests {
         assert_eq!(Chapter::K.to_string(), "Chapter K Heart");
         assert_eq!(CategoryRange::new('O', 37, 41).to_string(), "O37-O41");
         assert_eq!(CategoryRange::new('O', 29, 29).to_string(), "O29");
-        assert_eq!(
-            Chapter::F.published_ranges().unwrap()[0].to_string(),
-            "F01-F67"
-        );
+        assert_eq!(Chapter::F.published_ranges()[0].to_string(), "F01-F67");
     }
 }

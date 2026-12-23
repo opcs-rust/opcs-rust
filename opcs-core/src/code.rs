@@ -36,6 +36,13 @@ pub enum ParseError {
     },
 }
 
+/// A zero-based index as people count, from 1 (spec/01 rule 4, spec/03).
+pub(crate) fn ordinal(index: usize) -> String {
+    index
+        .checked_add(1)
+        .map_or_else(|| format!("{index}+1"), |n| n.to_string())
+}
+
 impl fmt::Display for ParseError {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
@@ -49,7 +56,8 @@ impl fmt::Display for ParseError {
             Self::Digit { position, found } => {
                 write!(
                     f,
-                    "expected a digit at position {position}, found {found:?}"
+                    "expected a digit at position {}, found {found:?}",
+                    ordinal(*position)
                 )
             }
             Self::Separator { found } => {
@@ -293,10 +301,17 @@ mod tests {
     }
 
     #[test]
+    fn ordinals_count_from_one() {
+        assert_eq!(ordinal(0), "1");
+        // Public fields can hold any value, so printing must not overflow.
+        assert_eq!(ordinal(usize::MAX), format!("{}+1", usize::MAX));
+    }
+
+    #[test]
     fn rejects_bad_input() {
         assert_eq!(
             Code::parse("H2é9").unwrap_err().to_string(),
-            "expected a digit at position 2, found 'é'"
+            "expected a digit at position 3, found 'é'"
         );
         assert_eq!(
             Code::parse("H22-9").unwrap_err().to_string(),

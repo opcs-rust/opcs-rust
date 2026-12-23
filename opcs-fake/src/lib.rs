@@ -111,7 +111,7 @@ impl Faker {
     /// A code with a category in the chapter's published ranges.
     fn code_in(&mut self, chapter: Chapter) -> Option<Code> {
         let categories: Vec<(char, u8)> = chapter
-            .published_ranges()?
+            .published_ranges()
             .iter()
             .flat_map(|r| (r.first..=r.last).map(move |n| (r.letter, n)))
             .collect();

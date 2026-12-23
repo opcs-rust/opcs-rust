@@ -88,7 +88,6 @@ fn cmd_chapters(out: &mut String, args: &[String]) -> Outcome {
     for c in Chapter::ALL {
         let ranges = c
             .published_ranges()
-            .unwrap_or(&[])
             .iter()
             .map(ToString::to_string)
             .collect::<Vec<_>>()

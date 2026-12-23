@@ -3,7 +3,16 @@
 Notable changes to the `opcs` crates, newest first. All four crates share one
 version. While it is `0.x`, a minor release may break compatibility.
 
-## Unreleased
+## Unreleased, for 0.4.0
+
+### Changed
+
+- **Breaking:** `Chapter::published_ranges` returns the slice itself, not an
+  `Option`, because every chapter has ranges.
+- Printed findings and parse errors count positions from 1. `Finding::index` and
+  `ParseError::Digit::position` are still zero-based.
+
+## Unreleased, for 0.3.1
 
 ### Changed
 

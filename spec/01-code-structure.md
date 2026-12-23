@@ -13,6 +13,8 @@ Source: NCCS OPCS-4 (2026), PRule 4 "Category and code structure".
 3. A code may be read without its dot (`H229`), the form some release
    files use; it is always displayed with the dot.
 4. Every character after the letter (other than the dot) is an ASCII digit.
+   Error messages count characters from 1; `ParseError::Digit::position` is
+   zero-based.
 5. Subdivision `.8` is the residual "Other specified" subcategory and
    `.9` is "Unspecified" (PRule 4). These are syntactic facts about the
    digit; whether a given category has them is a release-file question.

@@ -75,7 +75,7 @@ fn check_rule_2() {
     assert_eq!(code, 1);
     assert_eq!(
         out,
-        "error: E07.8 (position 0): only the principal category may use .8 or .9 [PRule5]\n"
+        "error: E07.8 (position 1): only the principal category may use .8 or .9 [PRule5]\n"
     );
 }
 
