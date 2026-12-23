@@ -2,7 +2,7 @@
 
 24 pennod OPCS-4, gyda'r ystodau categorïau a gyhoeddwyd ar gyfer OPCS-4.11.
 
-Mae gan OPCS-4 24 pennod: 20 pennod ar gyfer systemau'r corff (A–T a V–W), Pennod U ar gyfer delweddu diagnostig, profion ac adsefydlu, Pennod X ar gyfer llawdriniaethau amrywiol, a dwy bennod atodol, Y (dulliau llawdriniaeth) a Z (safleoedd ac ochroldeb llawdriniaeth), na chaiff eu codau eu codio ond mewn safle eilaidd. Pan fo pennod yn llawn, mae ei chategorïau gorlif yn defnyddio'r llythyren `O`, pa bennod bynnag y maent yn perthyn iddi. Daw'r ystodau o'r Safonau Codio Clinigol Cenedlaethol OPCS-4 (2026). Daw'r ystodau ar gyfer F ac N o Restr Dablaidd OPCS-4.11.
+Mae gan OPCS-4 24 pennod: 20 pennod ar gyfer systemau'r corff (A–T a V–W), Pennod U ar gyfer delweddu diagnostig, profion ac adsefydlu, Pennod X ar gyfer llawdriniaethau amrywiol, a dwy bennod atodol, Y (dulliau llawdriniaeth) a Z (safleoedd ac ochroldeb llawdriniaeth), na chaiff eu codau eu codio ond mewn safle eilaidd. Pan fo pennod yn llawn, mae ei chategorïau gorlif yn defnyddio'r llythyren `O`, pa bennod bynnag y maent yn perthyn iddi. Daw'r ystodau o'r Safonau Codio Clinigol Cenedlaethol OPCS-4 (2026). Daw'r ystodau ar gyfer F, J ac N o Restr Dablaidd OPCS-4.11.
 
 | Pennod | Teitl | Categorïau |
 |---|---|---|
@@ -14,7 +14,7 @@ Mae gan OPCS-4 24 pennod: 20 pennod ar gyfer systemau'r corff (A–T a V–W), P
 | `F` | Ceg | F01–F67 |
 | `G` | Llwybr Treulio Uchaf | G01–G84 |
 | `H` | Llwybr Treulio Isaf | H01–H74 |
-| `J` | Organau Eraill yr Abdomen – Treulio yn Bennaf | J01–J78 |
+| `J` | Organau Eraill yr Abdomen – Treulio yn Bennaf | J01–J79 |
 | `K` | Calon | K01–K79 |
 | `L` | Rhydwelïau a Gwythiennau | L01–L99, O01–O05, O15, O20, O54, O56 |
 | `M` | Wrinol | M01–M92 |

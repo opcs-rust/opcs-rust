@@ -10,13 +10,15 @@ Synthetic OPCS-4 coded episodes for tests and demonstrations, from crate
 2. An episode is one or two groups. Each group is a Chapter A–X code, then
    optionally a Chapter Y code, then optionally a Chapter Z site code (never
    category Z94), then optionally a laterality code (Z94.1–Z94.3, never on
-   Chapter K).
+   Chapter K). Drawing always ends: after 1000 rejected draws an optional code
+   is left out, and A01.1 stands in for the Chapter A–X code.
 3. Every episode passes `check_sequence` (spec/03) with no findings, errors
    or warnings.
 4. The seed decides the output: the same seed gives the same episodes in the
    same order within one version of the crate. Nothing reads the clock, the
    environment, or the operating system's random source. The generator is
-   not cryptographic.
+   not cryptographic. A test holds the expected episodes for one seed, so a
+   change to the output is noticed.
 5. `opcs-fake` depends only on `opcs-core` (no external crates).
 
 Implemented in `opcs-fake/src/lib.rs`.

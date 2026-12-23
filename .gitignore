@@ -1,5 +1,7 @@
 /target
-Cargo.lock
+# The published workspace has no external dependencies to lock. benches/ and
+# fuzz/ do, so their lock files are committed.
+/Cargo.lock
 *.zip
 
 # OPCS-4 release content (TRUD downloads) is licensed material — never commit it.

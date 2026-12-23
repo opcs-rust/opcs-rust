@@ -9,7 +9,7 @@
 #   --base REF   diff REF..HEAD plus working tree and untracked files
 #
 # Formats (default: env):
-#   --format=env     POSIX sh assignments (rust, crates, docs, site, scripts, ci, benches, fuzz)
+#   --format=env     POSIX sh assignments (rust, crates, cross, docs, site, scripts, ci, benches, fuzz)
 #   --format=human   human-readable summary
 set -eu
 
@@ -65,6 +65,7 @@ done
 rust=false
 need_opcs=false
 need_cli=false
+cross=false
 docs=false
 site=false
 scripts=false
@@ -75,6 +76,13 @@ fuzz=false
 classify_path() {
   p="${1#./}"
   [ -n "$p" ] || return 0
+  # Files that the doctests and opcs-core/tests read.
+  case "$p" in
+    opcs/*.md | opcs-core/*.md | opcs-cli/* | opcs-fake/*.md | README.md | CLAUDE.md | tasks.md | \
+      spec/* | skills/* | opcs-rust.github.io/src/* | opcs-rust.github.io/locales/*)
+      cross=true
+      ;;
+  esac
   case "$p" in
     opcs-rust.github.io/*)
       site=true
@@ -91,7 +99,8 @@ classify_path() {
     bin/* | .githooks/* | Makefile)
       scripts=true
       ;;
-    opcs/*.md | opcs/*/*.md | opcs-core/*.md | opcs-core/*/*.md | opcs-cli/*.md | opcs-cli/*/*.md | opcs-fake/*.md | *.md | spec/* | skills/* | llms.txt | llms.json | LICENSE* | LICENSES/* | .gitignore)
+    opcs/LICENSE* | opcs-core/LICENSE* | opcs-cli/LICENSE* | opcs-fake/LICENSE* | \
+      opcs/*.md | opcs/*/*.md | opcs-core/*.md | opcs-core/*/*.md | opcs-cli/*.md | opcs-cli/*/*.md | opcs-fake/*.md | *.md | spec/* | skills/* | llms.txt | llms.json | LICENSE* | LICENSES/* | .gitignore)
       docs=true
       ;;
     opcs/* | opcs-core/* | opcs-fake/*)
@@ -112,6 +121,7 @@ classify_path() {
       rust=true
       need_opcs=true
       need_cli=true
+      cross=true
       docs=true
       site=true
       scripts=true
@@ -178,6 +188,7 @@ case "$format" in
   env)
     printf "rust=%s\n" "$rust"
     printf "crates='%s'\n" "$crates"
+    printf "cross=%s\n" "$cross"
     printf "docs=%s\n" "$docs"
     printf "site=%s\n" "$site"
     printf "scripts=%s\n" "$scripts"
@@ -188,6 +199,7 @@ case "$format" in
   human)
     printf 'rust: %s\n' "$rust"
     printf 'crates: %s\n' "${crates:-none}"
+    printf 'cross: %s\n' "$cross"
     printf 'docs: %s\n' "$docs"
     printf 'site: %s\n' "$site"
     printf 'scripts: %s\n' "$scripts"

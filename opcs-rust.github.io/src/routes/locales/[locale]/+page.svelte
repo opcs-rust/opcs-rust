@@ -11,7 +11,6 @@
 
 <svelte:head>
 	<title>{page.data.title}</title>
-	<meta name="description" content={data.doc.title} />
 	{@html jsonLdScript(homeJsonLd(data.locale))}
 </svelte:head>
 

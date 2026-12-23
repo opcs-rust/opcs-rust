@@ -23,7 +23,10 @@ Index of Standards, and a release-file loader. Plus the website.
 - Website: `cd opcs-rust.github.io && pnpm install && pnpm run dev`
 - MSRV (N-2 and N-1): `make ci-minimum-supported-rust-version`
 - Benchmarks (Criterion test mode): `make test-benchmarks`
-- Coverage (cargo-llvm-cov, 95% line floor): `make test-coverage`
+- Coverage (cargo-llvm-cov, 99% line floor): `make test-coverage`
+- Licence texts in every crate package: `bin/check-packages`; Markdown
+  hygiene: `bin/check-docs`
+- Website tests: `cd opcs-rust.github.io && pnpm run test`
 - Publish the website: `make publish` (git subtree split of
   `opcs-rust.github.io/` fast-forwarded into the sibling export repo
   `../opcs-rust.github.io`, then pushed).

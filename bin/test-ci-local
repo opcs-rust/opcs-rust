@@ -3,6 +3,8 @@
 set -eu
 
 unset $(git rev-parse --local-env-vars) 2>/dev/null || true
+# Personal settings, such as commit signing, must not reach the test repos.
+export GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_SYSTEM=/dev/null
 
 root="$(cd "$(dirname "$0")/.." && pwd)"
 tmpdir="$(mktemp -d "${TMPDIR:-/tmp}/test-ci-local.XXXXXX")"
@@ -66,6 +68,7 @@ assert_eq "$crates" "-p opcs-core -p opcs-fake -p opcs-cli -p opcs" "root Cargo.
 eval "$(classify_stdin 'opcs-cli/src/main.rs')"
 assert_eq "$rust" "true" "opcs-cli only rust"
 assert_eq "$crates" "-p opcs-cli -p opcs" "opcs-cli only crates"
+assert_eq "$cross" "true" "opcs-cli sources are read by tests"
 
 eval "$(classify_stdin 'opcs/src/lib.rs' 'opcs-cli/src/main.rs')"
 assert_eq "$rust" "true" "opcs + opcs-cli rust"
@@ -74,6 +77,7 @@ assert_eq "$crates" "-p opcs-core -p opcs-fake -p opcs-cli -p opcs" "opcs + opcs
 eval "$(classify_stdin 'spec/01-code-structure.md' 'README.md')"
 assert_eq "$rust" "false" "docs-only rust"
 assert_eq "$crates" "" "docs-only crates"
+assert_eq "$cross" "true" "spec and README are read by tests"
 assert_eq "$docs" "true" "docs-only docs"
 assert_eq "$site" "false" "docs-only site"
 
@@ -81,6 +85,19 @@ eval "$(classify_stdin 'opcs-rust.github.io/src/routes/+page.svelte')"
 assert_eq "$rust" "false" "site-only rust"
 assert_eq "$crates" "" "site-only crates"
 assert_eq "$site" "true" "site-only site"
+assert_eq "$cross" "true" "site sources are read by tests"
+
+eval "$(classify_stdin 'AGENTS.md' 'LICENSE.md' 'docs/audits/2026-12-22.md')"
+assert_eq "$docs" "true" "untested docs docs"
+assert_eq "$cross" "false" "untested docs cross"
+
+eval "$(classify_stdin 'opcs-fake/README.md')"
+assert_eq "$rust" "false" "crate README rust"
+assert_eq "$cross" "true" "crate README is a doctest"
+
+eval "$(classify_stdin 'opcs/LICENSE-MIT' 'opcs-core/LICENSES')"
+assert_eq "$rust" "false" "crate licence rust"
+assert_eq "$docs" "true" "crate licence docs"
 
 eval "$(classify_stdin 'bin/ci-local')"
 assert_eq "$rust" "false" "scripts-only rust"
@@ -109,11 +126,14 @@ assert_contains "$smoke_list" "rust-fmt" "smoke list rust-fmt"
 assert_contains "$smoke_list" "rust-clippy" "smoke list rust-clippy"
 assert_contains "$smoke_list" "rust-test-smoke" "smoke list rust-test-smoke"
 assert_not_contains "$smoke_list" "rust-coverage" "smoke list excludes coverage"
+assert_not_contains "$smoke_list" "cross-test" "smoke list excludes cross-test"
+assert_not_contains "$smoke_list" "packages-check" "smoke list excludes packages-check"
 assert_not_contains "$smoke_list" "rust-msrv" "smoke list excludes msrv"
 
 fast_list="$("$root/bin/ci-local" --fast --list)"
 assert_contains "$fast_list" "rust-test" "fast list rust-test"
 assert_contains "$fast_list" "rust-doc" "fast list rust-doc"
+assert_contains "$fast_list" "packages-check" "fast list packages-check"
 assert_contains "$fast_list" "benches-check" "fast list benches-check"
 assert_contains "$fast_list" "fuzz-check" "fast list fuzz-check"
 assert_contains "$fast_list" "site-check" "fast list site-check"
@@ -130,7 +150,9 @@ fake_bin="$tmpdir/fake-bin"
 mkdir -p "$docs_repo/bin" "$docs_repo/spec" "$fake_bin"
 cp "$root/bin/ci-changes" "$docs_repo/bin/ci-changes"
 cp "$root/bin/ci-local" "$docs_repo/bin/ci-local"
-chmod +x "$docs_repo/bin/ci-changes" "$docs_repo/bin/ci-local"
+cp "$root/bin/check-docs" "$docs_repo/bin/check-docs"
+printf '#!/bin/sh\nexit 0\n' >"$docs_repo/bin/check-packages"
+chmod +x "$docs_repo/bin/"*
 cat >"$fake_bin/cargo" <<'EOF'
 #!/bin/sh
 echo "unexpected cargo invocation: $*" >&2
@@ -142,19 +164,29 @@ git -C "$docs_repo" init -q -b main
 git -C "$docs_repo" config user.name "Test User"
 git -C "$docs_repo" config user.email "test@example.com"
 printf '# Repo\n' >"$docs_repo/README.md"
-git -C "$docs_repo" add README.md bin/ci-changes bin/ci-local
+printf '# Agents\n' >"$docs_repo/AGENTS.md"
+git -C "$docs_repo" add README.md AGENTS.md bin
 git -C "$docs_repo" commit -q -m "initial"
 
-printf '# Updated docs\nTwo business days.\n' >"$docs_repo/README.md"
+printf '# Updated docs\nTwo business days.\n' >"$docs_repo/AGENTS.md"
 docs_list="$(cd "$docs_repo" && ./bin/ci-local --changed --list)"
 assert_contains "$docs_list" "docs-check" "docs-only list has docs-check"
 assert_not_contains "$docs_list" "rust-fmt" "docs-only list skips rust-fmt"
 assert_not_contains "$docs_list" "rust-clippy" "docs-only list skips rust-clippy"
 assert_not_contains "$docs_list" "rust-test-smoke" "docs-only list skips rust-test-smoke"
+assert_not_contains "$docs_list" "cross-test" "docs that no test reads skip cross-test"
 
 if ! (cd "$docs_repo" && PATH="$fake_bin:$PATH" ./bin/ci-local --changed >/dev/null 2>&1); then
   fail "docs-only --changed failed or invoked cargo"
 fi
+
+printf '# Two days\n' >"$docs_repo/AGENTS.md"
+if (cd "$docs_repo" && PATH="$fake_bin:$PATH" ./bin/ci-local --changed >/dev/null 2>&1); then
+  fail "docs-check accepted a bare \"days\""
+fi
+
+printf '# Updated\n' >"$docs_repo/README.md"
+assert_contains "$(cd "$docs_repo" && ./bin/ci-local --changed --list)" "cross-test" "README change lists cross-test"
 
 # Non-ASCII paths must not be C-quoted, and a move out of opcs/ must count.
 paths_repo="$tmpdir/paths-repo"
@@ -248,8 +280,30 @@ printf '%s\n' "$push_stdin" | (cd "$hook_repo" && CI_PRE_PUSH_RUNNER="$mock_runn
 run_count="$(wc -l <"$count_file" | tr -d '[:space:]')"
 assert_eq "$run_count" "3" "modified worktree invalidates stamp"
 
+# The gates check this checkout: say when the push is of something else, and do
+# not reuse the result of one commit for another.
+git -C "$hook_repo" checkout -q -- README.md
+git -C "$hook_repo" commit -q --allow-empty -m "second"
+new_sha="$(git -C "$hook_repo" rev-parse HEAD)"
+hook_dry() {
+  printf 'refs/heads/x %s refs/heads/x %s\n' "$1" "$zero_sha" | (cd "$hook_repo" && CI_PRE_PUSH_DRY_RUN=1 CI_PRE_PUSH_RUNNER="$mock_runner" ./.githooks/pre-push origin url 2>&1)
+}
+printf 'refs/heads/x %s refs/heads/x %s\n' "$new_sha" "$zero_sha" | (cd "$hook_repo" && CI_PRE_PUSH_RUNNER="$mock_runner" ./.githooks/pre-push origin url >/dev/null 2>&1)
+same="$(hook_dry "$new_sha")"
+assert_contains "$same" "dry-run skip" "same commit is cached"
+assert_not_contains "$same" "warning" "pushing a clean HEAD does not warn"
+other="$(hook_dry "$head_sha")"
+assert_contains "$other" "dry-run would run" "another commit is not cached"
+assert_contains "$other" "the gates check HEAD" "another commit warns"
+git -C "$hook_repo" tag -a -m "tag" v1
+tagged="$(hook_dry "$(git -C "$hook_repo" rev-parse v1)")"
+assert_not_contains "$tagged" "warning" "a tag of HEAD does not warn"
+printf 'stray\n' >"$hook_repo/untracked"
+assert_contains "$(hook_dry "$new_sha")" "uncommitted changes" "a dirty tree warns"
+rm "$hook_repo/untracked"
+
 # A new branch with no origin/main has no base to narrow against.
-no_base_out="$(printf '%s\n' "$push_stdin" | (cd "$hook_repo" && CI_PRE_PUSH_MODE=changed CI_PRE_PUSH_DRY_RUN=1 ./.githooks/pre-push origin "git@github.com:opcs-rust/opcs-rust.git"))"
+no_base_out="$(printf '%s\n' "$push_stdin" | (cd "$hook_repo" && CI_PRE_PUSH_MODE=changed CI_PRE_PUSH_DRY_RUN=1 ./.githooks/pre-push origin "git@github.com:opcs-rust/opcs-rust.git" 2>/dev/null))"
 assert_contains "$no_base_out" "bin/ci-local --fast" "changed mode without a base runs --fast"
 
 echo "test-ci-local: all checks passed"

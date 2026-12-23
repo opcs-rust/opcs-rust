@@ -1,0 +1,52 @@
+# Changelog
+
+Notable changes to the `opcs` crates, newest first. All four crates share one
+version. While it is `0.x`, a minor release may break compatibility.
+
+## 0.3.1 (2026-12-23)
+
+### Changed
+
+- `check_sequence` accepts a harvest or biopsy code after a site code, as PGCS12
+  and PGCS10 require. Some sequences for which `opcs check` exited 1 now exit 0.
+- Any other Chapter Y code after a Chapter Z code is now a warning, not an error,
+  so on its own it no longer makes `opcs check` exit 1.
+- An unknown overflow code ends the current group, so it no longer causes errors
+  on the codes after it.
+- H07.3 is reported as retired.
+- A "conversion from" code (`.0`) in first position is an error (PGCS16):
+  `Rule::ConversionFromInPrimaryPosition`.
+- The Chapter J range is J01–J79. The episodes `opcs-fake` produces for a given
+  seed have changed as a result.
+- A release file that is not UTF-8 gives `LoadError::NotUtf8` with the line
+  number, not `LoadError::Io`. Only a byte order mark at the start of the file is
+  skipped.
+- `opcs` exits 2 when it cannot write its output.
+
+### Added
+
+- `opcs --version`, and `--help` after any command.
+- `--release <FILE>` may come after the codes or words.
+- `standards::APPENDIX_1`, which `opcs standard "Appendix 1"` finds.
+- The licence texts, in every published crate.
+
+### Fixed
+
+- Generating a fake episode always ends.
+- The website no longer redirects `/` and `/chapters`, or adds an extra history
+  entry on every page.
+
+## 0.3.0 (2026-12-22)
+
+- Split `opcs` into `opcs-core` (the logic) and a facade with the features
+  `fake`, `cli` and `full`. `opcs-cli` is also a library.
+- Added `opcs-fake` and the `opcs fake` command.
+
+## 0.2.0 to 0.2.2 (2026-12-15 to 2026-12-20)
+
+- Updated to OPCS-4.11 and the NCCS OPCS-4 (2026).
+- Added the check for `.8` and `.9` on extended categories (PRule 5).
+
+## 0.1.0 (2026-12-10)
+
+- First release, for OPCS-4.10.

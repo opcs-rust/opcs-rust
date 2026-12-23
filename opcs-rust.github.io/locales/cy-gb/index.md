@@ -22,7 +22,8 @@ Nid yw'r prosiect hwn yn cynnwys unrhyw gynnwys o ddosbarthiad OPCS-4. NHS Engla
 | Safon | Gwiriad |
 |---|---|
 | `PRule 7` | Dim ond mewn safle eilaidd y caiff codau Pennod Y a Z eu codio. |
-| `PGCS14` | Daw cod Pennod Y o flaen codau Pennod Z yr un driniaeth. |
+| `PGCS14` | Daw cod Pennod Y o flaen codau Pennod Z yr un driniaeth, ac eithrio codau cynaeafu meinwe a biopsi. |
+| `PGCS16` | Ni ddaw cod “conversion from” (`.0`) byth yn gyntaf. |
 | `PRule 5` | Dim ond y prif gategori a all ddefnyddio .8 neu .9. |
 | `PRule 6` | Ni ddylid defnyddio codau a chategorïau sydd wedi'u hymddeol. |
 | `Appendix 1` | Caiff triniaethau rhwyll sydd wedi'u hoedi eu nodi i'w cadarnhau gyda'r ymgynghorydd cyfrifol. |
@@ -30,7 +31,7 @@ Nid yw'r prosiect hwn yn cynnwys unrhyw gynnwys o ddosbarthiad OPCS-4. NHS Engla
 
 ## Cychwyn cyflym
 
-Mae fersiwn 0.3.0 yn defnyddio OPCS-4.11. Mae fersiwn 0.1.0 yn defnyddio OPCS-4.10.
+Mae fersiwn 0.3.1 yn defnyddio OPCS-4.11. Mae fersiwn 0.1.0 yn defnyddio OPCS-4.10.
 
 ```sh
 cargo add opcs

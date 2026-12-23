@@ -12,7 +12,7 @@ export const chapters: Chapter[] = [
 	{ letter: 'F', title: 'Mouth', ranges: 'F01–F67' },
 	{ letter: 'G', title: 'Upper Digestive Tract', ranges: 'G01–G84' },
 	{ letter: 'H', title: 'Lower Digestive Tract', ranges: 'H01–H74' },
-	{ letter: 'J', title: 'Other Abdominal Organs – Principally Digestive', ranges: 'J01–J78' },
+	{ letter: 'J', title: 'Other Abdominal Organs – Principally Digestive', ranges: 'J01–J79' },
 	{ letter: 'K', title: 'Heart', ranges: 'K01–K79' },
 	{ letter: 'L', title: 'Arteries and Veins', ranges: 'L01–L99, O01–O05, O15, O20, O54, O56' },
 	{ letter: 'M', title: 'Urinary', ranges: 'M01–M92' },

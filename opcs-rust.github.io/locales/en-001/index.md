@@ -22,7 +22,8 @@ This project ships no OPCS-4 classification content. NHS England publishes the T
 | Standard | Check |
 |---|---|
 | `PRule 7` | Chapter Y and Z codes are only ever coded in a secondary position. |
-| `PGCS14` | A Chapter Y code precedes the Chapter Z codes of the same procedure. |
+| `PGCS14` | A Chapter Y code precedes the Chapter Z codes of the same procedure, unless it is a harvest or biopsy code. |
+| `PGCS16` | A “conversion from” code (`.0`) never comes first. |
 | `PRule 5` | Only the principal category may use .8 or .9. |
 | `PRule 6` | Retired codes and categories must not be used. |
 | `Appendix 1` | Paused mesh procedures are flagged for confirmation with the responsible consultant. |
@@ -30,7 +31,7 @@ This project ships no OPCS-4 classification content. NHS England publishes the T
 
 ## Quick start
 
-Version 0.3.0 targets OPCS-4.11. Version 0.1.0 targets OPCS-4.10.
+Version 0.3.1 targets OPCS-4.11. Version 0.1.0 targets OPCS-4.10.
 
 ```sh
 cargo add opcs

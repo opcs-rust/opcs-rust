@@ -1,0 +1,29 @@
+#!/bin/sh
+# Markdown hygiene for the root, crate and spec documents.
+set -eu
+cd "$(dirname "$0")/.."
+
+bad=0
+check_file() {
+  f="$1"
+  if grep -nE '\.local([^a-zA-Z0-9_-]|$)' "$f" >/dev/null 2>&1; then
+    echo "error: literal .local hostname in $f" >&2
+    bad=1
+  fi
+  if grep -nE -i '\bdays\b' "$f" | grep -vE -i '(calendar|business) days' >/dev/null 2>&1; then
+    echo "error: bare \"days\" in $f (use calendar days or business days)" >&2
+    bad=1
+  fi
+}
+for f in *.md opcs/*.md opcs-core/*.md opcs-cli/*.md opcs-fake/*.md; do
+  [ -f "$f" ] || continue
+  check_file "$f"
+done
+if [ -d spec ]; then
+  while IFS= read -r f; do
+    [ -n "$f" ] && check_file "$f"
+  done <<EOF
+$(find spec -name '*.md' -type f)
+EOF
+fi
+exit "$bad"

@@ -3,13 +3,14 @@
 
 use crate::code::Code;
 
-/// Four-character codes retired from OPCS-4 (PRule 6, NCCS OPCS-4 2026).
+/// Four-character codes retired from OPCS-4 (PRule 6, NCCS OPCS-4 2026, and
+/// H07.3 from the OPCS-4.11 Tabular List; spec/03 rule 3).
 pub const RETIRED_CODES: &[&str] = &[
-    "E63.2", "E63.3", "E63.4", "G80.2", "G80.3", "H05.2", "H06.1", "H06.3", "H06.5", "H07.5",
-    "H08.2", "H08.3", "H08.6", "H09.6", "H10.1", "H10.6", "H11.6", "H30.3", "H30.4", "H30.5",
-    "H44.3", "L74.1", "L99.1", "M06.4", "M10.5", "M11.2", "M11.3", "M16.4", "M21.1", "M28.1",
-    "M28.2", "M28.3", "M30.4", "P15.3", "Q35.4", "Q36.2", "R40.2", "T46.1", "X15.3", "X35.1",
-    "Y76.1", "Y76.2", "Y76.3", "Y76.4", "Y76.6",
+    "E63.2", "E63.3", "E63.4", "G80.2", "G80.3", "H05.2", "H06.1", "H06.3", "H06.5", "H07.3",
+    "H07.5", "H08.2", "H08.3", "H08.6", "H09.6", "H10.1", "H10.6", "H11.6", "H30.3", "H30.4",
+    "H30.5", "H44.3", "L74.1", "L99.1", "M06.4", "M10.5", "M11.2", "M11.3", "M16.4", "M21.1",
+    "M28.1", "M28.2", "M28.3", "M30.4", "P15.3", "Q35.4", "Q36.2", "R40.2", "T46.1", "X15.3",
+    "X35.1", "Y76.1", "Y76.2", "Y76.3", "Y76.4", "Y76.6",
 ];
 
 /// Three-character categories retired from OPCS-4 (PRule 6): every code in
@@ -44,7 +45,7 @@ mod tests {
 
     #[test]
     fn lists_parse_and_classify() {
-        assert_eq!(RETIRED_CODES.len(), 45);
+        assert_eq!(RETIRED_CODES.len(), 46);
         assert_eq!(RETIRED_CATEGORIES.len(), 10);
         assert!(!is_retired(Code::parse("V13.1").unwrap()));
         for s in RETIRED_CODES {

@@ -25,6 +25,26 @@ export type Locale = (typeof LOCALES)[number];
 
 export const isLocale = (code: string): code is Locale => (LOCALES as readonly string[]).includes(code);
 
+/** The locale of a `/locales/<code>/...` path, if it has one. */
+export function localeFromPath(path: string): Locale | undefined {
+	const code = path.match(/^\/locales\/([^/]+)(?:\/|$)/)?.[1];
+	return code && isLocale(code) ? code : undefined;
+}
+
+/**
+ * Where to go when the locale picker reports `next`: this page in that locale
+ * (`peers`, by .locale-peer-id), or the locale's home page when there is none.
+ * The picker also reports its starting value on every page load. That is not a
+ * choice, so there is nowhere to go.
+ */
+export function localeTarget(
+	next: string,
+	current: string,
+	peers: Record<string, string>
+): string | undefined {
+	return next === current ? undefined : (peers[next] ?? `/locales/${next}/`);
+}
+
 /** Picker labels, each written in its own language. */
 export const LOCALE_LABELS: Record<string, string> = {
 	'ar-001': 'العربية (العالم)',
@@ -90,6 +110,8 @@ export type Ui = {
 	breadcrumb: string;
 	wordmark: string;
 	projectTags: string;
+	notFound: string;
+	notFoundText: string;
 	/** Between items of an inline list: ', ' / '、' / '، '. */
 	listSeparator: string;
 };
@@ -118,6 +140,8 @@ const enUs: Ui = {
 	breadcrumb: 'Breadcrumb',
 	wordmark: 'OPCS-4 for Rust',
 	projectTags: 'Project tags',
+	notFound: 'Page not found',
+	notFoundText: 'This page does not exist, or it has moved.',
 	listSeparator: ', '
 };
 
@@ -147,6 +171,8 @@ const zh: Ui = {
 	breadcrumb: '面包屑导航',
 	wordmark: '面向 Rust 的 OPCS-4',
 	projectTags: '项目标签',
+	notFound: '找不到页面',
+	notFoundText: '此页面不存在或已移动。',
 	listSeparator: '、'
 };
 
@@ -174,6 +200,8 @@ const hi: Ui = {
 	breadcrumb: 'ब्रेडक्रंब',
 	wordmark: 'Rust के लिए OPCS-4',
 	projectTags: 'परियोजना टैग',
+	notFound: 'पृष्ठ नहीं मिला',
+	notFoundText: 'यह पृष्ठ मौजूद नहीं है या इसे स्थानांतरित कर दिया गया है।',
 	listSeparator: ', '
 };
 
@@ -201,6 +229,8 @@ const cy: Ui = {
 	breadcrumb: 'Briwsion bara',
 	wordmark: 'OPCS-4 ar gyfer Rust',
 	projectTags: 'Tagiau prosiect',
+	notFound: 'Heb ganfod y dudalen',
+	notFoundText: "Nid yw'r dudalen hon yn bodoli, neu mae wedi symud.",
 	listSeparator: ', '
 };
 
@@ -228,6 +258,8 @@ const ar: Ui = {
 	breadcrumb: 'مسار التنقل',
 	wordmark: 'OPCS-4 للغة Rust',
 	projectTags: 'وسوم المشروع',
+	notFound: 'الصفحة غير موجودة',
+	notFoundText: 'هذه الصفحة غير موجودة أو نُقلت.',
 	listSeparator: '، '
 };
 

@@ -14,12 +14,16 @@
 #![forbid(unsafe_code)]
 #![warn(missing_docs)]
 
-use opcs_core::{check_sequence, Chapter, Code, Laterality};
+use opcs_core::{check_sequence, is_laterality_code, Chapter, Code, Laterality};
 
 /// The README's example, compiled and run as a doctest.
 #[cfg(doctest)]
 #[doc = include_str!("../README.md")]
 mod readme {}
+
+/// Draws before giving up on a code (spec/07 rule 2). Few draws are rejected,
+/// so this is only reached if a check leaves nothing to draw.
+const MAX_DRAWS: usize = 1000;
 
 /// A source of synthetic episodes (spec/07 rule 4).
 #[derive(Debug, Clone)]
@@ -45,14 +49,14 @@ impl Faker {
     }
 
     fn group(&mut self, episode: &mut Vec<Code>) {
-        let primary = self.push(episode, Self::primary_chapter);
+        let primary = self.push_first(episode, Self::primary_chapter);
         if self.one_in(2) {
             self.push(episode, |_| Chapter::Y);
         }
         if self.one_in(2) {
             self.push(episode, |_| Chapter::Z);
         }
-        if primary.chapter() != Some(Chapter::K) && self.one_in(3) {
+        if primary.and_then(|code| code.chapter()) != Some(Chapter::K) && self.one_in(3) {
             let sides = [Laterality::Bilateral, Laterality::Right, Laterality::Left];
             if let Some(side) = self.pick(&sides) {
                 episode.push(side.code());
@@ -60,24 +64,39 @@ impl Faker {
         }
     }
 
+    /// As `push`, with A01.1 when drawing fails, so an episode is never empty.
+    fn push_first(
+        &mut self,
+        episode: &mut Vec<Code>,
+        chapter: impl Fn(&mut Self) -> Chapter,
+    ) -> Option<Code> {
+        self.push(episode, chapter).or_else(|| {
+            let known = Code::parse("A01.1").ok();
+            episode.extend(known);
+            known
+        })
+    }
+
     /// Append a code from a chosen chapter that leaves the episode without
-    /// findings, drawing again until one does.
-    fn push(&mut self, episode: &mut Vec<Code>, chapter: impl Fn(&mut Self) -> Chapter) -> Code {
-        loop {
+    /// findings, drawing until one does or `MAX_DRAWS` have failed.
+    fn push(
+        &mut self,
+        episode: &mut Vec<Code>,
+        chapter: impl Fn(&mut Self) -> Chapter,
+    ) -> Option<Code> {
+        (0..MAX_DRAWS).find_map(|_| {
             let chosen = chapter(self);
-            let Some(code) = self.code_in(chosen) else {
-                continue;
-            };
             // Laterality is added separately (spec/07 rule 2).
-            if code.category().as_str() == "Z94" {
-                continue;
-            }
+            let code = self
+                .code_in(chosen)
+                .filter(|code| !is_laterality_code(*code))?;
             episode.push(code);
             if check_sequence(episode).is_empty() {
-                return code;
+                return Some(code);
             }
             episode.pop();
-        }
+            None
+        })
     }
 
     /// One of Chapters A–X.
@@ -118,5 +137,23 @@ impl Faker {
         z = (z ^ (z >> 30)).wrapping_mul(0xBF58_476D_1CE4_E5B9);
         z = (z ^ (z >> 27)).wrapping_mul(0x94D0_49BB_1331_11EB);
         z ^ (z >> 31)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn drawing_gives_up_when_nothing_can_pass_rule_2() {
+        // A Chapter Z code can never come first (spec/03 rule 1).
+        let mut episode = Vec::new();
+        let drawn = Faker::with_seed(1).push(&mut episode, |_| Chapter::Z);
+        assert_eq!(drawn, None);
+        assert!(episode.is_empty());
+
+        let first = Faker::with_seed(1).push_first(&mut episode, |_| Chapter::Z);
+        assert_eq!(first.map(|code| code.to_string()).as_deref(), Some("A01.1"));
+        assert_eq!(first.as_slice(), episode);
     }
 }

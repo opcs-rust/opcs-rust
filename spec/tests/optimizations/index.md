@@ -5,9 +5,9 @@ Normative specification for the cheap-first local verification runner, change cl
 ## Goals
 
 1. **Cheap-first fail-fast smoke loop (`bin/ci-local --smoke`):** run sub-second formatting, doc, and script self-tests before invoking `cargo clippy` and `cargo nextest` library unit tests, stopping on the first failure (`--keep-going` overrides).
-2. **Change-aware narrowing (`bin/ci-changes` + `bin/ci-local --changed`):** classify changed files into `rust`, `crates`, `docs`, `site`, `scripts`, `ci`, `benches`, and `fuzz`. Docs-only, site-only, script-only, and CI-only edits skip Cargo completely (`rust=false`, `crates=""`). When only `opcs-cli/` changes, Cargo runs only `-p opcs-cli -p opcs` (the facade re-exports the CLI); when `opcs/`, `opcs-core/`, `opcs-fake/`, or root Cargo/toolchain configuration changes, Cargo runs the whole workspace.
+2. **Change-aware narrowing (`bin/ci-changes` + `bin/ci-local --changed`):** classify changed files into `rust`, `crates`, `docs`, `site`, `scripts`, `ci`, `benches`, and `fuzz`. Script-only and CI-only edits, and documents that no test reads, skip Cargo completely (`rust=false`, `crates=""`, `cross=false`). Other docs-only and site-only edits run only the tests that read those files (`cross=true`). When only `opcs-cli/` changes, Cargo runs only `-p opcs-cli -p opcs` (the facade re-exports the CLI); when `opcs/`, `opcs-core/`, `opcs-fake/`, or root Cargo/toolchain configuration changes, Cargo runs the whole workspace.
 3. **Clean-room reproducibility:** `bin/ci-local` strips `kache` compiler/test wrappers and `kache/shims` from `PATH` by default (`CI_KEEP_CACHE=1` opts back in) and clears git hook local env vars so nested temp-repo tests remain isolated.
-4. **4-mirror `pre-push` deduplication:** `origin` pushes to four remotes (GitHub, GitLab, Codefloe, Codeberg). `.githooks/pre-push` writes a SHA-256 fingerprint of `(mode, scope, HEAD, working-tree diff, status)` to `$(git rev-parse --git-dir)/ci-local-pre-push.stamp` so mirrors 2 through 4 reuse the verified result without repeating the gate run.
+4. **4-mirror `pre-push` deduplication:** `origin` pushes to four remotes (GitHub, GitLab, Codefloe, Codeberg). `.githooks/pre-push` writes a SHA-256 fingerprint of `(mode, scope, pushed commits, HEAD, working-tree diff, status)` to `$(git rev-parse --git-dir)/ci-local-pre-push.stamp` so mirrors 2 through 4 reuse the verified result without repeating the gate run.
 5. **Preserve all safety and quality guards:** `-D warnings`, `overflow-checks = true` in `[profile.release]`, `retries = 0` in all nextest profiles, and all workspace clippy lints remain strict.
 
 ## Profiles and configuration
@@ -36,7 +36,8 @@ When `CARGO_NEXTEST=0` is set or `cargo-nextest` is unavailable, `bin/ci-local` 
 
 - `rust`: `true` for `opcs/*` (non-Markdown), `opcs-core/*` (non-Markdown), `opcs-fake/*` (non-Markdown), `opcs-cli/*` (non-Markdown), `Cargo.toml`, `Cargo.lock`, `rust-toolchain.toml`, `clippy.toml`, `.config/*`, or unknown paths. `false` for docs-only, site-only, scripts-only, CI-only, benches-only, and fuzz-only changes.
 - `crates`: `"-p opcs-core -p opcs-fake -p opcs-cli -p opcs"` when `opcs/`, `opcs-core/`, `opcs-fake/`, or root workspace files change; `"-p opcs-cli -p opcs"` when only `opcs-cli/` changes; `""` when `rust=false`.
-- `docs`: `true` for `*.md`, `spec/*`, `skills/*`, `llms.txt`, `llms.json`, `LICENSE*`, `LICENSES/*`, `.gitignore`.
+- `cross`: `true` for files that the doctests or `opcs-core/tests` read: crate `*.md`, `README.md`, `CLAUDE.md`, `tasks.md`, `spec/*`, `skills/*`, `opcs-cli/*`, and the website's `src/` and `locales/`.
+- `docs`: `true` for `*.md`, `spec/*`, `skills/*`, `llms.txt`, `llms.json`, `LICENSE*` (root and crates), `LICENSES/*`, `.gitignore`.
 - `site`: `true` for `opcs-rust.github.io/*`.
 - `scripts`: `true` for `bin/*`, `.githooks/*`, `Makefile`.
 - `ci`: `true` for `.github/*`.
@@ -47,30 +48,35 @@ When `CARGO_NEXTEST=0` is set or `cargo-nextest` is unavailable, `bin/ci-local` 
 
 | Gate / Job | `--smoke` (default) | `--changed` | `--fast` | `--full` | GitHub Actions CI |
 | --- | --- | --- | --- | --- | --- |
-| `docs-check` (Markdown hygiene) | yes | when `docs`/`scripts`/`ci` | yes | yes | — |
-| `test-ci-local` (script + hook self-tests) | yes | when `scripts`/`ci` | yes | yes | — |
+| `docs-check` (`bin/check-docs`, Markdown hygiene) | yes | when `docs`/`scripts`/`ci` | yes | yes | `scripts` |
+| `test-ci-local` (script + hook self-tests) | yes | when `scripts`/`ci` | yes | yes | `scripts` |
 | `rust-fmt` (`cargo fmt --all -- --check`) | yes | when `rust=true` | yes | yes | `test` |
 | `rust-clippy` (`cargo clippy ... --all-targets -- -D warnings`) | yes | when `rust=true` | yes | yes | `test` |
 | `rust-test-smoke` (`nextest --profile smoke --lib`, fallback `cargo test --lib`) | yes | when `rust=true` (`--smoke`) | — | — | — |
 | `rust-test` (`nextest --profile ci` + `cargo test --doc`) | deferred | when `rust=true` (`--fast`/`--full`) | yes | yes | `test` (`cargo test --all`) |
-| `rust-doc` (`RUSTDOCFLAGS="-D warnings" cargo doc --no-deps`) | deferred | when `rust=true` (`--fast`/`--full`) | yes | yes | — |
-| `benches-check` (`benches`: `cargo check --all-targets`) | deferred | when `benches=true` | yes | yes | — |
-| `fuzz-check` (`fuzz`: `cargo check --all-targets`) | deferred | when `fuzz=true` | yes | yes | — |
-| `site-check` (`opcs-rust.github.io`: `pnpm run check`) | deferred | when `site=true` | yes | yes | `site` |
+| `rust-doc` (`RUSTDOCFLAGS="-D warnings" cargo doc --no-deps`) | deferred | when `rust=true` (`--fast`/`--full`) | yes | yes | `test` |
+| `cross-test` (`opcs-core` integration tests + doctests) | deferred | when `cross=true`, unless `rust-test` includes them | in `rust-test` | in `rust-test` | `test` |
+| `packages-check` (`bin/check-packages`, licence texts) | deferred | when `rust`/`docs` | yes | yes | `test` |
+| `benches-check` (`benches`: `cargo check --all-targets`) | deferred | when `benches=true` | yes | yes | `tools` |
+| `fuzz-check` (`fuzz`: `cargo check --all-targets`) | deferred | when `fuzz=true` | yes | yes | `tools` |
+| `site-check` (`opcs-rust.github.io`: `pnpm run check`, `pnpm run test`) | deferred | when `site=true` | yes | yes | `site` |
 | `site-build` (`opcs-rust.github.io`: `pnpm run build`) | deferred | when `site=true` (`--full`) | deferred | yes | `site` |
-| `rust-coverage` (`bin/test-coverage`, 95% line floor) | deferred | when `rust=true` (`--full`) | deferred | yes | `test` |
-| `rust-msrv` (`bin/make-ci-minimum-supported-rust-version`, N-2/N-1) | deferred | when `rust=true` (`--full`) | deferred | yes | `msrv` (`1.98`) |
+| `rust-coverage` (`bin/test-coverage`, 99% line floor) | deferred | when `rust=true` (`--full`) | deferred | yes | `test` |
+| `rust-msrv` (`bin/make-ci-minimum-supported-rust-version`, N-2/N-1) | deferred | when `rust=true` (`--full`) | deferred | yes | `msrv` (`1.98`, `1.99`) |
 | `make test-benchmarks` (`bin/test-benchmarks`, Criterion `--test`) | manual | — | manual | manual | — |
 
 Cargo gates pass `--all-features`, so the facade's optional crates are checked.
 
-Note: `opcs-core` integration tests (`spec_citations`, `published_data`, `no_panic`) read files across `spec/`, `opcs-rust.github.io/`, and `skills/`. To keep docs-only and site-only local loops fast (`rust=false`), cross-project citation and table-sync tests are deferred to `--fast`, `--full`, and GitHub Actions CI.
+Note: `opcs-core` integration tests (`spec_citations`, `published_data`, `no_panic`) read files across `spec/`, `opcs-rust.github.io/`, and `skills/`. `--changed` runs them, as `cross-test`, when one of those files changes. `--smoke` without `--changed` defers them.
+
+`bin/test-coverage` puts the rustup toolchain that `rust-toolchain.toml` names first on `PATH`, because another `cargo`, such as Homebrew's, ignores that file. GitHub Actions are pinned to commit hashes.
 
 ## Pre-push hook (`.githooks/pre-push`)
 
 Install once per clone with `bin/install-hooks` (or `make install-hooks`), which sets `git config core.hooksPath .githooks`.
 
 - `CI_PRE_PUSH_MODE`: `smoke` (default), `changed`, `fast`, `full`, or `off`. When `changed` finds no single base for the push (a new branch with no `origin/main` merge base, an unknown remote commit, or refs with different bases), it runs `--fast` instead of narrowing.
+- The gates check the current checkout. The hook warns when a pushed commit is not `HEAD` or when there are uncommitted changes.
 - `CI_PRE_PUSH_NO_CACHE=1`: bypasses the stamp cache and runs the selected gate suite.
 - `CI_PRE_PUSH_DRY_RUN=1`: prints whether the hook would run or skip from cache without executing `bin/ci-local` or writing the stamp.
 - `CI_PRE_PUSH_STAMP`: overrides the stamp path (defaults to `$(git rev-parse --git-dir)/ci-local-pre-push.stamp`).

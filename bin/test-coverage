@@ -11,6 +11,13 @@ cd "$(dirname "$0")/.."
 case "${RUSTC_WRAPPER:-}" in
   kache|*/kache) export RUSTC_WRAPPER='' ;;
 esac
+# Another cargo first on PATH, such as Homebrew's, ignores rust-toolchain.toml
+# and lacks llvm-tools. Put the pinned toolchain first.
+if command -v rustup >/dev/null 2>&1; then
+  pinned="$(rustup which cargo)"
+  PATH="$(dirname "$pinned"):$PATH"
+  export PATH
+fi
 exec cargo llvm-cov --workspace --all-features --summary-only \
   --ignore-filename-regex '(^|/)tests/' \
-  --fail-under-lines "${COVERAGE_FLOOR:-95}" "$@"
+  --fail-under-lines "${COVERAGE_FLOOR:-99}" "$@"

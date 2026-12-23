@@ -4,8 +4,8 @@
 import { chapters, type Chapter } from '#lib/chapters.js';
 import { WORKSPACE_MSRV, WORKSPACE_VERSION } from '#lib/crates.js';
 import { DEFAULT_LOCALE, LOCALES, bcp47, ui } from '#lib/i18n.js';
+import { SITE_ORIGIN } from '#lib/seo.js';
 
-const SITE_ORIGIN = 'https://opcs-rust.github.io';
 const REPO_URL = 'https://github.com/opcs-rust/opcs-rust';
 
 type FaqItem = {
@@ -36,17 +36,17 @@ const COPY: Record<string, LocalizedCopy> = {
 			{
 				question: 'How do overflow O categories work in OPCS-4?',
 				answer:
-					'O is the overflow letter (PRule 3), not a separate chapter. Each Onn category belongs to Chapter L, W, Y, or Z depending on its number. Always use Code::chapter() rather than the first letter to determine a code’s chapter.'
+					'O is the overflow letter (PRule 5), not a separate chapter. Each Onn category belongs to Chapter L, W, Y, or Z depending on its number. Always use Code::chapter() rather than the first letter to determine a code’s chapter.'
 			},
 			{
 				question: 'Which NCCS sequencing rules does check_sequence enforce?',
 				answer:
-					'check_sequence enforces PRule 7 (Chapter Y and Z codes only in secondary positions), PGCS14 (Chapter Y precedes Chapter Z codes for the same procedure), PRule 5 (only the principal category may use .8 or .9), PRule 6 (retired codes and categories), Appendix 1 (paused mesh procedures as warnings), and PCSZ2 (no Z94 laterality with Chapter K heart procedures).'
+					'check_sequence enforces PRule 7 (Chapter Y and Z codes only in secondary positions), PGCS14 (Chapter Y precedes Chapter Z codes for the same procedure, except harvest and biopsy codes), PGCS16 (a “conversion from” code never comes first), PRule 5 (only the principal category may use .8 or .9), PRule 6 (retired codes and categories), Appendix 1 (paused mesh procedures as warnings), and PCSZ2 (no Z94 laterality with Chapter K heart procedures).'
 			},
 			{
 				question: 'What are the dependency, safety, and licensing guarantees?',
 				answer:
-					'The published opcs and opcs-cli crates have zero external dependencies (including dev-dependencies), forbid unsafe code (#![forbid(unsafe_code)]), use checked arithmetic, and never panic on any input their types allow. Code is licensed under your choice of MIT OR Apache-2.0 OR BSD-3-Clause OR GPL-2.0-only OR GPL-3.0-only OR OGL-UK-3.0 OR CC-BY-SA-4.0 (MSRV 1.98).'
+					'The four published crates (opcs, opcs-core, opcs-cli and opcs-fake) have zero external dependencies (including dev-dependencies), forbid unsafe code (#![forbid(unsafe_code)]), use checked arithmetic, and never panic on any input their types allow. Code is licensed under your choice of MIT OR Apache-2.0 OR BSD-3-Clause OR GPL-2.0-only OR GPL-3.0-only OR OGL-UK-3.0 OR CC-BY-SA-4.0 (MSRV 1.98).'
 			}
 		]
 	},
@@ -67,17 +67,17 @@ const COPY: Record<string, LocalizedCopy> = {
 			{
 				question: 'OPCS-4 中的溢出 O 类目如何归属章节？',
 				answer:
-					'O 是溢出字母（PRule 3），并非独立章节。每个 Onn 类目按编号归属于 L、W、Y 或 Z 章。判断章节时请始终使用 Code::chapter()，而不要只看首字母。'
+					'O 是溢出字母（PRule 5），并非独立章节。每个 Onn 类目按编号归属于 L、W、Y 或 Z 章。判断章节时请始终使用 Code::chapter()，而不要只看首字母。'
 			},
 			{
 				question: 'check_sequence 检查哪些 NCCS 顺序规则？',
 				answer:
-					'check_sequence 检查 PRule 7（Y、Z 章代码只能位于次要位置）、PGCS14（同一手术中 Y 章代码位于 Z 章之前）、PRule 5（仅主类目可使用 .8 或 .9）、PRule 6（已停用代码与类目）、Appendix 1（暂停的网片手术警告）以及 PCSZ2（K 章心脏手术不得附加 Z94 侧别代码）。'
+					'check_sequence 检查 PRule 7（Y、Z 章代码只能位于次要位置）、PGCS14（同一手术中 Y 章代码位于 Z 章之前，组织采集和活检代码除外）、PGCS16（“conversion from”代码不得位于首位）、PRule 5（仅主类目可使用 .8 或 .9）、PRule 6（已停用代码与类目）、Appendix 1（暂停的网片手术警告）以及 PCSZ2（K 章心脏手术不得附加 Z94 侧别代码）。'
 			},
 			{
 				question: '该项目有哪些依赖、安全与许可证保证？',
 				answer:
-					'已发布的 opcs 与 opcs-cli crate 具有零外部依赖（含开发依赖），禁止不安全代码（#![forbid(unsafe_code)]），使用受检算术，且对任意合法输入均不会 panic。代码采用七选一许可证：MIT OR Apache-2.0 OR BSD-3-Clause OR GPL-2.0-only OR GPL-3.0-only OR OGL-UK-3.0 OR CC-BY-SA-4.0（MSRV 1.98）。'
+					'已发布的四个 crate（opcs、opcs-core、opcs-cli、opcs-fake）具有零外部依赖（含开发依赖），禁止不安全代码（#![forbid(unsafe_code)]），使用受检算术，且对任意合法输入均不会 panic。代码采用七选一许可证：MIT OR Apache-2.0 OR BSD-3-Clause OR GPL-2.0-only OR GPL-3.0-only OR OGL-UK-3.0 OR CC-BY-SA-4.0（MSRV 1.98）。'
 			}
 		]
 	},
@@ -98,17 +98,17 @@ const COPY: Record<string, LocalizedCopy> = {
 			{
 				question: 'OPCS-4 में ओवरफ़्लो O श्रेणियाँ कैसे काम करती हैं?',
 				answer:
-					'O एक ओवरफ़्लो अक्षर है (PRule 3), अलग अध्याय नहीं। प्रत्येक Onn श्रेणी अपनी संख्या के अनुसार अध्याय L, W, Y या Z से संबंधित होती है। अध्याय तय करने के लिए पहले अक्षर के बजाय हमेशा Code::chapter() का उपयोग करें।'
+					'O एक ओवरफ़्लो अक्षर है (PRule 5), अलग अध्याय नहीं। प्रत्येक Onn श्रेणी अपनी संख्या के अनुसार अध्याय L, W, Y या Z से संबंधित होती है। अध्याय तय करने के लिए पहले अक्षर के बजाय हमेशा Code::chapter() का उपयोग करें।'
 			},
 			{
 				question: 'check_sequence कौन-से NCCS अनुक्रमण नियम जाँचता है?',
 				answer:
-					'check_sequence PRule 7 (अध्याय Y और Z केवल द्वितीयक स्थिति में), PGCS14 (उसी प्रक्रिया में Y कोड Z से पहले), PRule 5 (केवल मुख्य श्रेणी में .8 या .9), PRule 6 (सेवानिवृत्त कोड व श्रेणियाँ), Appendix 1 (स्थगित मेश प्रक्रियाओं की चेतावनी) और PCSZ2 (अध्याय K हृदय प्रक्रियाओं के साथ Z94 पार्श्वता नहीं) की जाँच करता है।'
+					'check_sequence PRule 7 (अध्याय Y और Z केवल द्वितीयक स्थिति में), PGCS14 (उसी प्रक्रिया में Y कोड Z से पहले, ऊतक-संग्रह और बायोप्सी कोड को छोड़कर), PGCS16 (“conversion from” कोड कभी पहले नहीं), PRule 5 (केवल मुख्य श्रेणी में .8 या .9), PRule 6 (सेवानिवृत्त कोड व श्रेणियाँ), Appendix 1 (स्थगित मेश प्रक्रियाओं की चेतावनी) और PCSZ2 (अध्याय K हृदय प्रक्रियाओं के साथ Z94 पार्श्वता नहीं) की जाँच करता है।'
 			},
 			{
 				question: 'निर्भरता, सुरक्षा और लाइसेंस गारंटियाँ क्या हैं?',
 				answer:
-					'प्रकाशित opcs और opcs-cli क्रेट में शून्य बाहरी निर्भरताएँ हैं (dev-dependencies सहित), असुरक्षित कोड निषिद्ध है (#![forbid(unsafe_code)]), जाँचा गया अंकगणित उपयोग होता है और किसी भी इनपुट पर panic नहीं होता। कोड लाइसेंस: MIT OR Apache-2.0 OR BSD-3-Clause OR GPL-2.0-only OR GPL-3.0-only OR OGL-UK-3.0 OR CC-BY-SA-4.0 (MSRV 1.98)।'
+					'प्रकाशित चारों क्रेट (opcs, opcs-core, opcs-cli, opcs-fake) में शून्य बाहरी निर्भरताएँ हैं (dev-dependencies सहित), असुरक्षित कोड निषिद्ध है (#![forbid(unsafe_code)]), जाँचा गया अंकगणित उपयोग होता है और किसी भी इनपुट पर panic नहीं होता। कोड लाइसेंस: MIT OR Apache-2.0 OR BSD-3-Clause OR GPL-2.0-only OR GPL-3.0-only OR OGL-UK-3.0 OR CC-BY-SA-4.0 (MSRV 1.98)।'
 			}
 		]
 	},
@@ -129,17 +129,17 @@ const COPY: Record<string, LocalizedCopy> = {
 			{
 				question: 'Sut mae categorïau gorlif O yn gweithio yn OPCS-4?',
 				answer:
-					'Llythyren orlif yw O (PRule 3), nid pennod ar wahân. Mae pob categori Onn yn perthyn i Bennod L, W, Y neu Z yn ôl ei rif. Defnyddiwch Code::chapter() bob amser yn lle’r llythyren gyntaf i ganfod y bennod.'
+					'Llythyren orlif yw O (PRule 5), nid pennod ar wahân. Mae pob categori Onn yn perthyn i Bennod L, W, Y neu Z yn ôl ei rif. Defnyddiwch Code::chapter() bob amser yn lle’r llythyren gyntaf i ganfod y bennod.'
 			},
 			{
 				question: 'Pa reolau dilyniant NCCS mae check_sequence yn eu gwirio?',
 				answer:
-					'Mae check_sequence yn gwirio PRule 7 (codau Penodau Y a Z mewn safle eilaidd yn unig), PGCS14 (cod Y cyn codau Z ar gyfer yr un weithdrefn), PRule 5 (y prif gategori yn unig sy’n cael defnyddio .8 neu .9), PRule 6 (codau a chategorïau wedi’u hymddeol), Appendix 1 (rhybuddion am weithdrefnau rhwyll wedi’u hoedi), a PCSZ2 (dim ochr-benodi Z94 gyda gweithdrefnau calon Pennod K).'
+					'Mae check_sequence yn gwirio PRule 7 (codau Penodau Y a Z mewn safle eilaidd yn unig), PGCS14 (cod Y cyn codau Z ar gyfer yr un weithdrefn, ac eithrio codau cynaeafu meinwe a biopsi), PGCS16 (cod “conversion from” byth yn gyntaf), PRule 5 (y prif gategori yn unig sy’n cael defnyddio .8 neu .9), PRule 6 (codau a chategorïau wedi’u hymddeol), Appendix 1 (rhybuddion am weithdrefnau rhwyll wedi’u hoedi), a PCSZ2 (dim ochr-benodi Z94 gyda gweithdrefnau calon Pennod K).'
 			},
 			{
 				question: 'Beth yw’r gwarantau dibyniaeth, diogelwch a thrwyddedu?',
 				answer:
-					'Nid oes gan y cratiau cyhoeddedig opcs ac opcs-cli unrhyw ddibyniaethau allanol (gan gynnwys dev-dependencies), maent yn gwahardd cod anniogel (#![forbid(unsafe_code)]), yn defnyddio rhifyddeg wedi’i gwirio, ac nid ydynt byth yn creu panic ar unrhyw fewnbwn. Trwydded cod: MIT OR Apache-2.0 OR BSD-3-Clause OR GPL-2.0-only OR GPL-3.0-only OR OGL-UK-3.0 OR CC-BY-SA-4.0 (MSRV 1.98).'
+					'Nid oes gan y pedwar crât cyhoeddedig (opcs, opcs-core, opcs-cli ac opcs-fake) unrhyw ddibyniaethau allanol (gan gynnwys dev-dependencies), maent yn gwahardd cod anniogel (#![forbid(unsafe_code)]), yn defnyddio rhifyddeg wedi’i gwirio, ac nid ydynt byth yn creu panic ar unrhyw fewnbwn. Trwydded cod: MIT OR Apache-2.0 OR BSD-3-Clause OR GPL-2.0-only OR GPL-3.0-only OR OGL-UK-3.0 OR CC-BY-SA-4.0 (MSRV 1.98).'
 			}
 		]
 	},
@@ -160,17 +160,17 @@ const COPY: Record<string, LocalizedCopy> = {
 			{
 				question: 'كيف تعمل فئات الفائض O في OPCS-4؟',
 				answer:
-					'الحرف O هو حرف فائض (PRule 3) وليس فصلًا مستقلًا. تنتمي كل فئة Onn إلى الفصل L أو W أو Y أو Z حسب رقمها. استخدم دائمًا Code::chapter() بدلًا من الحرف الأول لتحديد الفصل.'
+					'الحرف O هو حرف فائض (PRule 5) وليس فصلًا مستقلًا. تنتمي كل فئة Onn إلى الفصل L أو W أو Y أو Z حسب رقمها. استخدم دائمًا Code::chapter() بدلًا من الحرف الأول لتحديد الفصل.'
 			},
 			{
 				question: 'ما قواعد التسلسل التي يتحقق منها check_sequence؟',
 				answer:
-					'يتحقق check_sequence من PRule 7 (رموز الفصلين Y وZ في الموضع الثانوي فقط)، وPGCS14 (رمز الفصل Y يسبق رموز الفصل Z لنفس الإجراء)، وPRule 5 (الفئة الرئيسية فقط يمكنها استخدام .8 أو .9)، وPRule 6 (الرموز والفئات المتوقفة)، وAppendix 1 (تحذيرات الإجراءات الشبكية المعلّقة)، وPCSZ2 (منع استخدام رمز الجانب Z94 مع إجراءات القلب في الفصل K).'
+					'يتحقق check_sequence من PRule 7 (رموز الفصلين Y وZ في الموضع الثانوي فقط)، وPGCS14 (رمز الفصل Y يسبق رموز الفصل Z لنفس الإجراء، باستثناء رموز أخذ الطعوم والخزعات)، وPGCS16 (رمز “conversion from” لا يأتي أولًا)، وPRule 5 (الفئة الرئيسية فقط يمكنها استخدام .8 أو .9)، وPRule 6 (الرموز والفئات المتوقفة)، وAppendix 1 (تحذيرات الإجراءات الشبكية المعلّقة)، وPCSZ2 (منع استخدام رمز الجانب Z94 مع إجراءات القلب في الفصل K).'
 			},
 			{
 				question: 'ما ضمانات الاعتماديات والأمان والترخيص؟',
 				answer:
-					'لا تحتوي الحزمتان المنشورتان opcs وopcs-cli على أي اعتماديات خارجية (بما في ذلك اعتماديات التطوير)، وتمنعان الشيفرة غير الآمنة (#![forbid(unsafe_code)])، وتستخدمان حسابًا متحققًا منه دون panic على أي إدخال. ترخيص الشيفرة: MIT OR Apache-2.0 OR BSD-3-Clause OR GPL-2.0-only OR GPL-3.0-only OR OGL-UK-3.0 OR CC-BY-SA-4.0 (MSRV 1.98).'
+					'لا تحتوي الحزم الأربع المنشورة (opcs وopcs-core وopcs-cli وopcs-fake) على أي اعتماديات خارجية (بما في ذلك اعتماديات التطوير)، وتمنع الشيفرة غير الآمنة (#![forbid(unsafe_code)])، وتستخدم حسابًا متحققًا منه دون panic على أي إدخال. ترخيص الشيفرة: MIT OR Apache-2.0 OR BSD-3-Clause OR GPL-2.0-only OR GPL-3.0-only OR OGL-UK-3.0 OR CC-BY-SA-4.0 (MSRV 1.98).'
 			}
 		]
 	}

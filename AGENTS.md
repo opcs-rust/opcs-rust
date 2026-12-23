@@ -5,10 +5,10 @@ Agent entry point for `opcs-rust`. See [CLAUDE.md](CLAUDE.md) for the full contr
 ## Local verification
 
 - `make smoke` (`bin/ci-local --smoke`): fast fail-fast check (`docs-check`, `bin/test-ci-local`, `cargo fmt --all -- --check`, `cargo clippy --workspace --all-targets -- -D warnings`, `cargo nextest run --profile smoke --lib`).
-- `make test-changed` (`bin/ci-local --changed`): classifies changed files via `bin/ci-changes` and skips Cargo on docs-only or site-only changes.
+- `make test-changed` (`bin/ci-local --changed`): classifies changed files via `bin/ci-changes` and, for docs-only or site-only changes, runs only the Cargo tests that read those files.
 - `make ci-fast` (`bin/ci-local --fast`): adds full `nextest --profile ci`, doctests, rustdoc (`-D warnings`), `benches`/`fuzz` checks, and `opcs-rust.github.io` check.
 - `make test-benchmarks` (`bin/test-benchmarks`): runs all Criterion benchmarks in `benches/` in `--test` mode.
-- `make test-coverage` (`bin/test-coverage`): runs `cargo-llvm-cov` with a 95% line coverage floor.
+- `make test-coverage` (`bin/test-coverage`): runs `cargo-llvm-cov` with a 99% line coverage floor.
 - `make ci-minimum-supported-rust-version` (`bin/make-ci-minimum-supported-rust-version`): checks and tests on Rust N-2 and N-1.
 - `make install-hooks` (`bin/install-hooks`): enables `.githooks/pre-push` with 4-mirror stamp deduplication (`CI_PRE_PUSH_MODE=smoke|changed|fast|full|off`).
 

@@ -1,0 +1,17 @@
+#!/bin/sh
+# Check that every published crate includes the text of each licence it
+# offers (spec/08 rule 7). Needs no network and builds nothing.
+set -eu
+cd "$(dirname "$0")/.."
+
+bad=0
+for crate in opcs opcs-core opcs-cli opcs-fake; do
+  list="$(cargo package --list --allow-dirty -p "$crate")"
+  for file in LICENSE.md LICENSE-MIT LICENSE-APACHE LICENSES/*/index.md; do
+    if ! printf '%s\n' "$list" | grep -qxF "$file"; then
+      echo "error: the $crate package lacks $file" >&2
+      bad=1
+    fi
+  done
+done
+exit "$bad"
