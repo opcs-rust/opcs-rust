@@ -20,3 +20,6 @@ From the command line:
 ```sh
 opcs fake --count 3 --seed 42
 ```
+
+This is an independent work, not affiliated with or endorsed by NHS England,
+and ships no OPCS-4 classification content.

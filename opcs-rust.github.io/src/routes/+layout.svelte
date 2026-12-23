@@ -29,6 +29,7 @@
 	const locale = $derived(localeFromPath(page.url.pathname));
 	const peers = $derived((page.data.peers ?? {}) as Record<string, string>);
 	const t = $derived(ui(locale));
+	const url = $derived(canonicalUrl(page.url.pathname));
 	const homeHref = $derived((page.data.homeHref as string | undefined) ?? (locale ? `/locales/${locale}/` : '/'));
 	const chaptersHref = $derived(
 		(page.data.topicLinks as { href: string }[] | undefined)?.[0]?.href ?? '/chapters'
@@ -43,7 +44,6 @@
 <svelte:head>
 	<link rel="icon" href={favicon} />
 	{#if page.status === 200}
-		{@const url = canonicalUrl(page.url.pathname)}
 		<meta name="description" content={page.data.description} />
 		<link rel="canonical" href={url} />
 		{#each alternates(peers) as alt (alt.hreflang)}

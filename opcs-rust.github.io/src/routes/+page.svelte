@@ -61,7 +61,7 @@ println!("{}", findings[0]);
 					<TagGroup label="Project tags">
 						<Tag label="Language">Rust</Tag>
 						<Tag label="Domain">NHS clinical coding</Tag>
-						<Tag label="Dependencies">Zero</Tag>
+						<Tag label="Dependencies">Zero dependencies</Tag>
 					</TagGroup>
 				{/snippet}
 				<h1>OPCS-4 for Rust</h1>
@@ -141,7 +141,7 @@ println!("{}", findings[0]);
 	<section aria-labelledby="quick-start-heading">
 		<div class="container">
 			<h2 id="quick-start-heading">Quick start</h2>
-			<p>Version 0.4.0 targets OPCS-4.11. Version 0.1.0 targets OPCS-4.10.</p>
+			<p>Version 0.4.1 targets OPCS-4.11. Version 0.1.0 targets OPCS-4.10.</p>
 			<!-- svelte-ignore a11y_no_noninteractive_tabindex -->
 			<pre tabindex="0"><code>cargo add opcs</code></pre>
 			<!-- svelte-ignore a11y_no_noninteractive_tabindex -->
