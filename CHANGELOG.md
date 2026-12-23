@@ -3,7 +3,7 @@
 Notable changes to the `opcs` crates, newest first. All four crates share one
 version. While it is `0.x`, a minor release may break compatibility.
 
-## Unreleased
+## 0.3.1 (2026-12-23)
 
 ### Changed
 

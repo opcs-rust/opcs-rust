@@ -3,15 +3,7 @@
 What is left from the [2026-12-22 audit](docs/audits/2026-12-22.md). Items are
 tracked in [tasks.md](tasks.md).
 
-## 1. Release 0.3.1
-
-- Every fix so far is compatible: no public item was removed or changed type.
-- Follow the release procedure in [tasks.md](tasks.md). Move the "Unreleased"
-  notes in [CHANGELOG.md](CHANGELOG.md) under the new version.
-- Publish the website, so it does not describe checks that the released crate
-  lacks.
-
-## 2. Release 0.4.0
+## Release 0.4.0
 
 - D3 changes printed output and D7 changes the API. Do them together.
 - For each: move the text from "Planned changes" in the spec into the numbered

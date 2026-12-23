@@ -23,8 +23,6 @@ that completes them.
 From [docs/audits/2026-12-22.md](docs/audits/2026-12-22.md), which says what was
 done. What is left:
 
-- [ ] Release the fixes as 0.3.1 and publish the website. The changelog has the
-  notes. Some sequences change exit status.
 - [ ] D3. Print positions from 1 (spec/03; 0.4.0, because output changes).
 - [ ] D7. Drop the `Option` from `Chapter::published_ranges` (0.4.0, because
   the API changes).
@@ -60,6 +58,8 @@ put its URLs and checksums in `../homebrew-tap/Formula/opcs.rb`.
 
 ## Done
 
+- [x] Released 0.3.1 to crates.io, GitHub and the Homebrew tap, and published
+  the website (2026-12-23).
 - [x] Fixed the 2026-12-22 audit findings, except those listed above:
   sequencing checks, loader, CLI, licences, CI, hook, tests and website.
 - [x] `brew install opcs-rust/tap/opcs` installs the prebuilt 0.3.0 binary;
