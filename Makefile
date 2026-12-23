@@ -30,7 +30,7 @@ github-pages:
 ci-minimum-supported-rust-version:
 	bin/make-ci-minimum-supported-rust-version
 
-# cargo-llvm-cov line coverage with a 95% floor; see bin/test-coverage.
+# cargo-llvm-cov line coverage with a 99% floor; see bin/test-coverage.
 test-coverage:
 	bin/test-coverage
 

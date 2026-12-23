@@ -10,8 +10,9 @@
 #             (falls back to cargo test --lib when CARGO_NEXTEST=0 or nextest absent)
 #   --fast    adds full workspace tests (nextest --profile ci + doctests),
 #             rustdoc (-D warnings), benches/fuzz cargo check, and website check
-#   --full    adds website build, cargo-llvm-cov coverage (95% floor), and MSRV (N-2, N-1)
-#   --changed [BASE]  narrow gates via bin/ci-changes (docs/site-only skips Cargo)
+#   --full    adds website build, cargo-llvm-cov coverage (99% floor), and MSRV (N-2, N-1)
+#   --changed [BASE]  narrow gates via bin/ci-changes (docs/site-only changes run only the
+#             tests that read those files)
 #   --list    print selected gates without running them
 #   --keep-going / --fail-fast  override fail-fast behavior (--smoke defaults to fail-fast)
 #
@@ -100,6 +101,7 @@ fi
 # Classification flags (all enabled by default when --changed is not passed).
 rust=true
 crates="-p opcs-core -p opcs-fake -p opcs-cli -p opcs"
+cross=false
 docs=true
 site=true
 scripts=true
@@ -148,15 +150,15 @@ if [ "$changed" = yes ]; then
     fi
   fi
 
-  if [ "$rust" = false ] && [ "$docs" = false ] && [ "$site" = false ] && \
+  if [ "$rust" = false ] && [ "$cross" = false ] && [ "$docs" = false ] && [ "$site" = false ] && \
      [ "$scripts" = false ] && [ "$ci" = false ] && [ "$benches" = false ] && [ "$fuzz" = false ]; then
     [ "$list_only" = yes ] || echo "ci-local: no changed files ($changed_scope); nothing to run." >&2
     exit 0
   fi
 
   if [ "$list_only" = no ]; then
-    printf 'ci-local (%s, changed in %s): rust=%s crates="%s" docs=%s site=%s scripts=%s ci=%s benches=%s fuzz=%s\n' \
-      "$mode" "$changed_scope" "$rust" "$crates" "$docs" "$site" "$scripts" "$ci" "$benches" "$fuzz" >&2
+    printf 'ci-local (%s, changed in %s): rust=%s crates="%s" cross=%s docs=%s site=%s scripts=%s ci=%s benches=%s fuzz=%s\n' \
+      "$mode" "$changed_scope" "$rust" "$crates" "$cross" "$docs" "$site" "$scripts" "$ci" "$benches" "$fuzz" >&2
   fi
 fi
 
@@ -226,33 +228,7 @@ skip() {
 
 # Stage 1: zero-build fast checks.
 if [ "$docs" = true ] || [ "$scripts" = true ] || [ "$ci" = true ] || [ "$changed" = no ]; then
-  gate docs-check "$root" '
-    set -eu
-    bad=0
-    check_file() {
-      f="$1"
-      if grep -nE "\.local([^a-zA-Z0-9_-]|$)" "$f" >/dev/null 2>&1; then
-        echo "error: literal .local hostname in $f" >&2
-        bad=1
-      fi
-      if grep -nE -i "\bdays\b" "$f" | grep -vE -i "(calendar|business) days" >/dev/null 2>&1; then
-        echo "error: bare \"days\" in $f (use calendar days or business days)" >&2
-        bad=1
-      fi
-    }
-    for f in *.md opcs/*.md opcs-core/*.md opcs-cli/*.md opcs-fake/*.md; do
-      [ -f "$f" ] || continue
-      check_file "$f"
-    done
-    if [ -d spec ]; then
-      while IFS= read -r f; do
-        [ -n "$f" ] && check_file "$f"
-      done <<EOF
-$(find spec -name "*.md" -type f)
-EOF
-    fi
-    exit "$bad"
-  '
+  gate docs-check "$root" 'sh bin/check-docs'
 fi
 
 if { [ "$changed" = no ] || [ "$scripts" = true ] || [ "$ci" = true ]; } && [ "${CI_LOCAL_IN_SELF_TEST:-}" != "1" ]; then
@@ -288,6 +264,16 @@ if [ "$rust" = true ]; then
   fi
 fi
 
+# Doctests and integration tests that read Markdown, the CLI sources or the
+# website, when those files changed. The full workspace run above includes them.
+if [ "$cross" = true ] && { [ "$rust" = false ] || [ "$cli_only" = yes ] || [ "$mode" = "--smoke" ]; }; then
+  gate cross-test "$root" 'cargo test -p opcs-core --test main && cargo test --doc --workspace --all-features'
+fi
+
+if [ "$changed" = no ] && [ "$mode" != "--smoke" ] || { [ "$changed" = yes ] && { [ "$rust" = true ] || [ "$docs" = true ]; }; }; then
+  gate packages-check "$root" 'sh bin/check-packages'
+fi
+
 # Stage 3: standalone packages and website.
 if [ "$mode" != "--smoke" ] || { [ "$changed" = yes ] && [ "$benches" = true ]; }; then
   if [ "$benches" = true ] || [ "$rust" = true ] || [ "$changed" = no ]; then
@@ -304,7 +290,7 @@ fi
 if [ "$mode" != "--smoke" ] || { [ "$changed" = yes ] && [ "$site" = true ]; }; then
   if [ "$site" = true ] || [ "$changed" = no ]; then
     if [ "$list_only" = yes ] || [ -d "$root/opcs-rust.github.io/node_modules/.bin" ]; then
-      gate site-check "$root/opcs-rust.github.io" 'pnpm run check'
+      gate site-check "$root/opcs-rust.github.io" 'pnpm run check && pnpm run test'
     else
       skip site-check "run cd opcs-rust.github.io && pnpm install first"
     fi

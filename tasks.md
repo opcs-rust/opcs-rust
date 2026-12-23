@@ -20,38 +20,18 @@ that completes them.
 
 ## Audit 2026-12-22
 
-From [docs/audits/2026-12-22.md](docs/audits/2026-12-22.md); order and approach
-in [plan.md](plan.md).
+From [docs/audits/2026-12-22.md](docs/audits/2026-12-22.md), which says what was
+done. What is left:
 
-- [ ] **A1. Stop reporting valid harvest and biopsy sequences as errors**
-  (spec/03 rule 2). Add the 12 worked examples as tests.
-- [ ] **A2. Reset the group at an unknown overflow code** (spec/03 rule 6).
-- [ ] B1. Include licence texts in all four published crates (spec/08).
-- [ ] B2. Run the affected Cargo tests when Markdown, specs, the CLI or the
-  website change (spec/tests/optimizations).
-- [ ] B3. Name the line when a release file is not UTF-8 (spec/05). See also
-  the TRUD check above.
-- [ ] B4. CI: add rustdoc, script self-tests, docs check, benches, fuzz and
-  Rust N-1; pin actions to commit hashes; commit the benches and fuzz
-  `Cargo.lock`. Decide on branch protection for `main`.
-- [ ] B5. Make `bin/test-coverage` use the rustup toolchain.
-- [ ] C1. Cover `opcs-fake` fully, then raise the coverage floor to 99%.
-- [ ] C2. Test `Code::is_subsidiary`, `Classification::contains` and
-  `is_empty` directly, and one fixed `opcs-fake` output.
-- [ ] C3. Test the website's Markdown renderer and locale peer lookup.
-- [ ] D1. Exit 2 when output cannot be written, except a broken pipe (spec/06).
-- [ ] D2. Add `--version` and per-command `--help`; accept `--release`
-  anywhere (spec/06).
-- [ ] D3. Print positions from 1 (spec/03; next minor release).
-- [ ] D4. Make `opcs standard "Appendix 1"` work (spec/04).
-- [ ] D5. Strip only a leading byte order mark (spec/05 rule 1).
-- [ ] D6. Bound the redraws in `Faker::episode` (spec/07).
-- [ ] D7. Drop the `Option` from `Chapter::published_ranges` (next minor
-  release).
-- [ ] E1. Website: canonical, `hreflang` and Open Graph tags; name the sitemap
-  in `robots.txt` (spec/locale).
-- [ ] E2. Website: a real meta description in every locale (spec/locale).
-- [ ] E3. Website: a 404 page.
+- [ ] Release the fixes as 0.3.1 and publish the website. The changelog has the
+  notes. Some sequences change exit status.
+- [ ] D3. Print positions from 1 (spec/03; 0.4.0, because output changes).
+- [ ] D7. Drop the `Option` from `Chapter::published_ranges` (0.4.0, because
+  the API changes).
+- [ ] B4, B7. Decide on GitHub settings: branch protection for `main`,
+  Dependabot, and secret scanning. Dependabot can also update the pinned
+  actions.
+- [ ] Consider telling NHS England that the NCCS omits J79 and H07.3 (A3, A4).
 
 ## Release procedure
 
@@ -80,6 +60,8 @@ put its URLs and checksums in `../homebrew-tap/Formula/opcs.rb`.
 
 ## Done
 
+- [x] Fixed the 2026-12-22 audit findings, except those listed above:
+  sequencing checks, loader, CLI, licences, CI, hook, tests and website.
 - [x] `brew install opcs-rust/tap/opcs` installs the prebuilt 0.3.0 binary;
   the tap's Test workflow passes on macOS and Linux (2026-12-22).
 - [x] Published `opcs-core`, `opcs-fake`, `opcs-cli` and `opcs` 0.3.0 to
