@@ -53,7 +53,7 @@ When `CARGO_NEXTEST=0` is set or `cargo-nextest` is unavailable, `bin/ci-local` 
 | `rust-fmt` (`cargo fmt --all -- --check`) | yes | when `rust=true` | yes | yes | `test` |
 | `rust-clippy` (`cargo clippy ... --all-targets -- -D warnings`) | yes | when `rust=true` | yes | yes | `test` |
 | `rust-test-smoke` (`nextest --profile smoke --lib`, fallback `cargo test --lib`) | yes | when `rust=true` (`--smoke`) | — | — | — |
-| `rust-test` (`nextest --profile ci` + `cargo test --doc`) | deferred | when `rust=true` (`--fast`/`--full`) | yes | yes | `test` (`cargo test --all`) |
+| `rust-test` (`nextest --profile ci` + `cargo test --doc`) | deferred | when `rust=true` (`--fast`/`--full`) | yes | yes | `test`, `windows` (`cargo test --all`) |
 | `rust-doc` (`RUSTDOCFLAGS="-D warnings" cargo doc --no-deps`) | deferred | when `rust=true` (`--fast`/`--full`) | yes | yes | `test` |
 | `cross-test` (`opcs-core` integration tests + doctests) | deferred | when `cross=true`, unless `rust-test` includes them | in `rust-test` | in `rust-test` | `test` |
 | `packages-check` (`bin/check-packages`, licence texts) | deferred | when `rust`/`docs` | yes | yes | `test` |

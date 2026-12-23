@@ -35,7 +35,19 @@ publish `opcs-core`, `opcs-fake`, `opcs-cli` and `opcs`, in that order. For a
 same-day release, use `CARGO_RESOLVER_INCOMPATIBLE_PUBLISH_AGE=allow` for every
 crate after the first, so Cargo can resolve the new libraries within the two-day
 window. Then push the tag `v<version>`, which builds the GitHub release, and
-put its URLs and checksums in `../homebrew-tap/Formula/opcs.rb`.
+put its URLs and checksums in `../homebrew-tap/Formula/opcs.rb`. The same
+workflow tests the winget manifests and keeps them as its `winget` artifact:
+submit them to `microsoft/winget-pkgs` as one pull request per version.
+
+## Windows (winget)
+
+- [ ] Add the Windows archives to the v0.4.0 release:
+  `gh workflow run release.yml -f tag=v0.4.0`, once this is on `main`. Then
+  change the release notes to say macOS, Linux and Windows.
+- [ ] Submit `opcs-rust.opcs` 0.4.0 to `microsoft/winget-pkgs`. Microsoft asks
+  the submitter to sign its contributor licence agreement.
+- [ ] Once it is accepted, add `winget install opcs-rust.opcs` to the READMEs
+  and to the website in every locale.
 
 ## Debian and Ubuntu
 

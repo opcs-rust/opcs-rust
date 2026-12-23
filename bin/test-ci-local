@@ -1,5 +1,6 @@
 #!/bin/sh
-# Self-tests for bin/ci-changes, bin/ci-local, and .githooks/pre-push.
+# Self-tests for bin/ci-changes, bin/ci-local, bin/make-winget, and
+# .githooks/pre-push.
 set -eu
 
 unset $(git rev-parse --local-env-vars) 2>/dev/null || true
@@ -305,5 +306,24 @@ rm "$hook_repo/untracked"
 # A new branch with no origin/main has no base to narrow against.
 no_base_out="$(printf '%s\n' "$push_stdin" | (cd "$hook_repo" && CI_PRE_PUSH_MODE=changed CI_PRE_PUSH_DRY_RUN=1 ./.githooks/pre-push origin "git@github.com:opcs-rust/opcs-rust.git" 2>/dev/null))"
 assert_contains "$no_base_out" "bin/ci-local --fast" "changed mode without a base runs --fast"
+
+# bin/make-winget takes each checksum from SHA256SUMS, and fails without one.
+sums="$tmpdir/SHA256SUMS"
+sum_a="$(printf '%064d' 0 | tr 0 a)"
+sum_b="$(printf '%064d' 0 | tr 0 b)"
+printf '%s  %s\n' "$sum_a" opcs-1.2.3-x86_64-pc-windows-msvc.zip >"$sums"
+if "$root/bin/make-winget" 1.2.3 2026-01-02 "$sums" "$tmpdir/winget" >/dev/null 2>&1; then
+  fail "make-winget accepts a missing checksum"
+fi
+[ ! -e "$tmpdir/winget" ] || fail "make-winget writes manifests without every checksum"
+printf '%s  %s\n' "$sum_b" opcs-1.2.3-aarch64-pc-windows-msvc.zip >>"$sums"
+winget_dir="$("$root/bin/make-winget" 1.2.3 2026-01-02 "$sums" "$tmpdir/winget")"
+assert_eq "$winget_dir" "$tmpdir/winget/manifests/o/opcs-rust/opcs/1.2.3" "make-winget path"
+assert_eq "$(find "$winget_dir" -type f | wc -l | tr -d '[:space:]')" "3" "make-winget files"
+installer="$(cat "$winget_dir/opcs-rust.opcs.installer.yaml")"
+assert_contains "$installer" "v1.2.3/opcs-1.2.3-x86_64-pc-windows-msvc.zip
+  InstallerSha256: $(printf '%s' "$sum_a" | tr a A)" "make-winget x64"
+assert_contains "$installer" "v1.2.3/opcs-1.2.3-aarch64-pc-windows-msvc.zip
+  InstallerSha256: $(printf '%s' "$sum_b" | tr b B)" "make-winget arm64"
 
 echo "test-ci-local: all checks passed"
