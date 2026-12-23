@@ -20,6 +20,7 @@ How the workspace is divided. Project behaviour, not part of the NCCS.
    Actions are pinned to commit hashes.
 7. Each published crate includes the texts of the licences it offers.
    `bin/check-packages` verifies this.
-8. The winget package is `opcs-rust.opcs`. `bin/make-winget` writes its
+8. The winget package is `opcs-rust.opcs`, with the name and moniker `opcs`, so
+   that `winget install opcs` finds it. `bin/make-winget` writes its
    manifests from `SHA256SUMS`, and the release workflow validates them and
    installs from them on Windows, on x64 and arm64.

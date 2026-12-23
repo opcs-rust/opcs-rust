@@ -149,6 +149,20 @@ println!("{}", findings[0]);
 		</div>
 	</section>
 
+	<section aria-labelledby="install-heading">
+		<div class="container">
+			<h2 id="install-heading">Install the command line</h2>
+			<p>
+				Install the <code>opcs</code> command with a package manager, or download it from the
+				<a href={`${gh}/releases`} rel="external">releases page</a>.
+			</p>
+			<!-- svelte-ignore a11y_no_noninteractive_tabindex -->
+			<pre tabindex="0"><code>brew install opcs-rust/tap/opcs   # macOS and Linux
+winget install opcs               # Windows
+cargo install opcs-cli            # any platform, with Rust</code></pre>
+		</div>
+	</section>
+
 	<section aria-labelledby="fake-heading">
 		<div class="container">
 			<h2 id="fake-heading">Fake data and the command line</h2>
@@ -159,7 +173,6 @@ println!("{}", findings[0]);
 			</p>
 			<!-- svelte-ignore a11y_no_noninteractive_tabindex -->
 			<pre tabindex="0"><code>cargo add opcs --features fake
-cargo install opcs-cli
 opcs fake --count 3 --seed 42</code></pre>
 		</div>
 	</section>

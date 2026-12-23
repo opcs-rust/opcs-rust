@@ -4,9 +4,23 @@ The `opcs` command-line tool for OPCS-4 (spec/06-cli.md).
 
 Version 0.4.0 targets OPCS-4.11. Version 0.1.0 targets OPCS-4.10.
 
-```sh
-cargo install opcs-cli
+## Install
 
+```sh
+brew install opcs-rust/tap/opcs   # macOS and Linux
+winget install opcs               # Windows
+cargo install opcs-cli            # any platform, with Rust
+```
+
+Archives for macOS, Linux and Windows are also on the
+[releases page](https://github.com/opcs-rust/opcs-rust/releases).
+
+The winget package is [awaiting Microsoft's review](https://github.com/microsoft/winget-pkgs/pull/515228).
+Until it is accepted, use the Windows archive.
+
+## Use
+
+```sh
 opcs parse H22.9 O29.1
 opcs check O29.1 Y76.7 W84.4 Z81.2 Z94.2
 opcs chapters

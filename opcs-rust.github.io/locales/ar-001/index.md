@@ -49,13 +49,22 @@ let findings = check_sequence_str(&["Z94.2", "M10.4"]).map_err(|(_, e)| e)?;
 assert_eq!(findings[0].rule, Rule::SubsidiaryInPrimaryPosition);
 ```
 
+## تثبيت أداة سطر الأوامر
+
+ثبّت الأمر `opcs` باستخدام مدير حزم، أو نزّله من [صفحة الإصدارات](https://github.com/opcs-rust/opcs-rust/releases).
+
+```sh
+brew install opcs-rust/tap/opcs   # macOS و Linux
+winget install opcs               # Windows
+cargo install opcs-cli            # أي منصة، مع Rust
+```
+
 ## البيانات الوهمية وسطر الأوامر
 
 تعيد حزمة `opcs` تصدير منطقها من `opcs-core`. تضيف الميزة `fake` نوبات علاج مُصطنعة للاختبارات والعروض التوضيحية؛ وقد لا تكون رموزها موجودة في أي إصدار. أما الأمر `opcs` فيأتي من `opcs-cli`.
 
 ```sh
 cargo add opcs --features fake
-cargo install opcs-cli
 opcs fake --count 3 --seed 42
 ```
 

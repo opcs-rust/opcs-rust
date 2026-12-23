@@ -49,13 +49,22 @@ let findings = check_sequence_str(&["Z94.2", "M10.4"]).map_err(|(_, e)| e)?;
 assert_eq!(findings[0].rule, Rule::SubsidiaryInPrimaryPosition);
 ```
 
+## 安装命令行工具
+
+使用包管理器安装 `opcs` 命令，或从[发布页面](https://github.com/opcs-rust/opcs-rust/releases)下载。
+
+```sh
+brew install opcs-rust/tap/opcs   # macOS 和 Linux
+winget install opcs               # Windows
+cargo install opcs-cli            # 任何平台，需要 Rust
+```
+
 ## 模拟数据与命令行
 
 `opcs` crate 重新导出 `opcs-core` 中的逻辑。`fake` 特性提供用于测试和演示的合成诊疗记录；其中的代码可能并不存在于任何发布版本中。`opcs` 命令由 `opcs-cli` 提供。
 
 ```sh
 cargo add opcs --features fake
-cargo install opcs-cli
 opcs fake --count 3 --seed 42
 ```
 

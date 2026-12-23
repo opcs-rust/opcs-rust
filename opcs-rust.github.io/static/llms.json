@@ -8,6 +8,23 @@
   "edition": "OPCS-4.11",
   "standard": "National Clinical Coding Standards OPCS-4 (2026), v13.1",
   "affiliation": "Independent work, not affiliated with or endorsed by NHS England. Ships no OPCS-4 Tabular List or Alphabetical Index; obtain the classification from NHS England (TRUD) under its own terms.",
+  "install": {
+    "homebrew": {
+      "platforms": ["macOS", "Linux"],
+      "command": "brew install opcs-rust/tap/opcs"
+    },
+    "winget": {
+      "platforms": ["Windows"],
+      "command": "winget install opcs",
+      "package": "opcs-rust.opcs"
+    },
+    "cargo": {
+      "platforms": ["any, with Rust"],
+      "command": "cargo install opcs-cli"
+    },
+    "archives": "https://github.com/opcs-rust/opcs-rust/releases",
+    "library": "cargo add opcs"
+  },
   "locales": [
     "ar-001",
     "ar-eg",
