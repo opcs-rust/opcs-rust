@@ -16,7 +16,8 @@
     "winget": {
       "platforms": ["Windows"],
       "command": "winget install opcs",
-      "package": "opcs-rust.opcs"
+      "package": "opcs-rust.opcs",
+      "status": "Awaiting Microsoft's review: https://github.com/microsoft/winget-pkgs/pull/515228. Until it is accepted, use the Windows archive."
     },
     "cargo": {
       "platforms": ["any, with Rust"],

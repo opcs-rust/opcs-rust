@@ -160,6 +160,11 @@ println!("{}", findings[0]);
 			<pre tabindex="0"><code>brew install opcs-rust/tap/opcs   # macOS and Linux
 winget install opcs               # Windows
 cargo install opcs-cli            # any platform, with Rust</code></pre>
+			<p>
+				The winget package is
+				<a href="https://github.com/microsoft/winget-pkgs/pull/515228" rel="external">awaiting Microsoft's review</a>. Until it is accepted,
+				use the Windows archive from the releases page.
+			</p>
 		</div>
 	</section>
 

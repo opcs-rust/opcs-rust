@@ -59,6 +59,8 @@ winget install opcs               # Windows
 cargo install opcs-cli            # any platform, with Rust
 ```
 
+The winget package is [awaiting Microsoft's review](https://github.com/microsoft/winget-pkgs/pull/515228). Until it is accepted, use the Windows archive from the releases page.
+
 ## Fake data and the command line
 
 The `opcs` crate re-exports its logic from `opcs-core`. The `fake` feature adds synthetic episodes for tests and demonstrations; their codes may not exist in any release. The `opcs` command comes from `opcs-cli`.

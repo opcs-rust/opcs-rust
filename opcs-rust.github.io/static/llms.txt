@@ -7,7 +7,7 @@ Independent work, not affiliated with or endorsed by NHS England. Ships no OPCS-
 Install the `opcs` command:
 
 - Homebrew (macOS and Linux): `brew install opcs-rust/tap/opcs`
-- winget (Windows): `winget install opcs`
+- winget (Windows): `winget install opcs` (package `opcs-rust.opcs`; [awaiting Microsoft's review](https://github.com/microsoft/winget-pkgs/pull/515228), so use the Windows archive until it is accepted)
 - Cargo (any platform, with Rust): `cargo install opcs-cli`
 - [Archives for macOS, Linux and Windows](https://github.com/opcs-rust/opcs-rust/releases)
 
