@@ -29,8 +29,11 @@ Only publish when asked. Bump the version first, then
 publish `opcs-core`, `opcs-fake`, `opcs-cli` and `opcs`, in that order. For a
 same-day release, use `CARGO_RESOLVER_INCOMPATIBLE_PUBLISH_AGE=allow` for every
 crate after the first, so Cargo can resolve the new libraries within the two-day
-window. Then push the tag `v<version>`, which builds the GitHub release, and
-put its URLs and checksums in `../homebrew-tap/Formula/opcs.rb`. If GitHub
+window. Then push the tag `v<version>`, which builds the GitHub release. Next, Homebrew:
+download the release's `.tar.gz` files, run
+`bin/make-homebrew <version> <dir> <out>`, attach `<out>/bottles/*` to a new
+release `opcs-<version>` in `opcs-rust/homebrew-tap`, and only then push
+`<out>/opcs.rb` as its `Formula/opcs.rb`. If GitHub
 cancels a Mac build because no runner is free, run
 `gh run rerun <run-id> --failed`; for 0.4.2 this took almost two hours. The same
 workflow tests the winget manifests and keeps them as its `winget` artifact:
@@ -62,6 +65,10 @@ submit them to `microsoft/winget-pkgs` as one pull request per version.
 
 ## Done
 
+- [x] Homebrew installs opcs 0.4.3 from bottles, so outdated Command Line Tools
+  no longer stop it (2026-12-24).
+- [x] Protected `main`, and turned on Dependabot and secret scanning
+  (2026-12-24).
 - [x] `opcs fake` picks a random seed unless given `--seed`; released as 0.4.3
   (2026-12-24).
 - [x] Released 0.4.2 to crates.io, GitHub and the Homebrew tap, published the

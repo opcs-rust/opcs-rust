@@ -1,0 +1,156 @@
+#!/bin/sh
+# Write the Homebrew formula and its bottles for a release (spec/08 rule 10),
+# from its published archives. Needs no network.
+#
+# Usage: bin/make-homebrew VERSION DIR OUT
+#
+#   gh release download v0.4.3 --pattern '*.tar.gz' --dir target/dist
+#   bin/make-homebrew 0.4.3 target/dist target/homebrew
+#
+# DIR holds the release's macOS and Linux archives. OUT is a new directory: it
+# gets opcs.rb and bottles/. A second run on the same system makes the same files.
+set -eu
+
+[ $# -eq 3 ] || {
+  echo "usage: bin/make-homebrew VERSION DIR OUT" >&2
+  exit 64
+}
+version="$1"
+dir="$2"
+out="$3"
+repo="https://github.com/opcs-rust/opcs-rust"
+tap="https://github.com/opcs-rust/homebrew-tap"
+
+[ ! -e "$out" ] || {
+  echo "error: $out already exists" >&2
+  exit 1
+}
+for target in aarch64-apple-darwin x86_64-apple-darwin \
+  aarch64-unknown-linux-musl x86_64-unknown-linux-musl; do
+  [ -s "$dir/opcs-$version-$target.tar.gz" ] || {
+    echo "error: no opcs-$version-$target.tar.gz in $dir" >&2
+    exit 1
+  }
+done
+
+tmp="$(mktemp -d "${TMPDIR:-/tmp}/make-homebrew.XXXXXX")"
+trap 'rm -rf "$tmp"' EXIT HUP INT TERM
+
+checksum() {
+  sum="$(shasum -a 256 "$1" | cut -d ' ' -f 1)"
+  [ "${#sum}" -eq 64 ] || {
+    echo "error: cannot checksum $1" >&2
+    exit 1
+  }
+  printf '%s\n' "$sum"
+}
+
+mac_arm="$(checksum "$dir/opcs-$version-aarch64-apple-darwin.tar.gz")"
+mac_intel="$(checksum "$dir/opcs-$version-x86_64-apple-darwin.tar.gz")"
+linux_arm="$(checksum "$dir/opcs-$version-aarch64-unknown-linux-musl.tar.gz")"
+linux_intel="$(checksum "$dir/opcs-$version-x86_64-unknown-linux-musl.tar.gz")"
+
+# Print the formula, with the given bottle block after the licence.
+formula() {
+  cat <<EOF
+class Opcs < Formula
+  desc "Parse, check, and fake OPCS-4 procedure codes"
+  homepage "https://opcs-rust.github.io/"
+  license any_of: [
+    "MIT",
+    "Apache-2.0",
+    "BSD-3-Clause",
+    "GPL-2.0-only",
+    "GPL-3.0-only",
+    "OGL-UK-3.0",
+    "CC-BY-SA-4.0",
+  ]
+$1
+  head do
+    url "$repo.git", branch: "main"
+    depends_on "rust" => :build
+  end
+
+  on_macos do
+    on_arm do
+      url "$repo/releases/download/v$version/opcs-$version-aarch64-apple-darwin.tar.gz"
+      sha256 "$mac_arm"
+    end
+    on_intel do
+      url "$repo/releases/download/v$version/opcs-$version-x86_64-apple-darwin.tar.gz"
+      sha256 "$mac_intel"
+    end
+  end
+
+  on_linux do
+    on_arm do
+      url "$repo/releases/download/v$version/opcs-$version-aarch64-unknown-linux-musl.tar.gz"
+      sha256 "$linux_arm"
+    end
+    on_intel do
+      url "$repo/releases/download/v$version/opcs-$version-x86_64-unknown-linux-musl.tar.gz"
+      sha256 "$linux_intel"
+    end
+  end
+
+  def install
+    if build.head?
+      system "cargo", "install", *std_cargo_args(path: "opcs-cli")
+    else
+      bin.install "opcs"
+    end
+  end
+
+  test do
+    assert_match "Lower Digestive Tract", shell_output("#{bin}/opcs parse H22.9")
+    assert_match "PRule7", shell_output("#{bin}/opcs check Z94.2 M10.4", 1)
+    assert_equal 2, shell_output("#{bin}/opcs fake --count 2").lines.size
+  end
+end
+EOF
+}
+
+# BSD and GNU tar name the options for an anonymous owner differently.
+if tar --version | grep -q bsdtar; then
+  owner="--uid 0 --gid 0 --numeric-owner"
+else
+  owner="--owner=0 --group=0 --numeric-owner"
+fi
+
+# Write one bottle, named for the oldest system it runs on, and print its line
+# of the formula. The owner, dates and order are fixed, so that a bottle does
+# not name the user who built it, and building it again gives the same file.
+# COPYFILE_DISABLE keeps macOS metadata out.
+bottle() {
+  keg="$tmp/$1/opcs/$version"
+  mkdir -p "$keg/bin" "$keg/.brew"
+  tar -xzf "$dir/opcs-$version-$2.tar.gz" -C "$keg"
+  mv "$keg/opcs" "$keg/bin/opcs"
+  cp "$tmp/opcs.rb" "$keg/.brew/opcs.rb"
+  file="$tmp/out/bottles/opcs-$version.$1.bottle.tar.gz"
+  chmod -R u=rwX,go=rX "$tmp/$1"
+  find "$tmp/$1/opcs" -exec env TZ=UTC touch -t 202001010000 {} +
+  (cd "$tmp/$1" && find opcs | LC_ALL=C sort) >"$tmp/files"
+  # shellcheck disable=SC2086 # the options are separate words
+  COPYFILE_DISABLE=1 tar $owner --no-recursion -cf "$tmp/bottle.tar" -C "$tmp/$1" -T "$tmp/files"
+  gzip -nc "$tmp/bottle.tar" >"$file"
+  sum="$(checksum "$file")"
+  printf '    sha256 cellar: :any_skip_relocation, %-14s "%s"\n' "$1:" "$sum"
+}
+
+mkdir -p "$tmp/out/bottles"
+formula "" >"$tmp/opcs.rb"
+{
+  printf '\n  bottle do\n    root_url "%s"\n' "$tap/releases/download/opcs-$version"
+  bottle arm64_big_sur aarch64-apple-darwin
+  bottle big_sur x86_64-apple-darwin
+  bottle arm64_linux aarch64-unknown-linux-musl
+  bottle x86_64_linux x86_64-unknown-linux-musl
+  printf '  end\n'
+} >"$tmp/block"
+formula "$(cat "$tmp/block")
+" >"$tmp/out/opcs.rb"
+
+mkdir -p "$(dirname "$out")"
+mv "$tmp/out" "$out"
+printf '%s\n' "$out"

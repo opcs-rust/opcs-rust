@@ -27,3 +27,9 @@ How the workspace is divided. Project behaviour, not part of the NCCS.
 9. Every crate uses Rust edition 2024 and supports the two stable Rust versions
    before the current one. `rust-version` in the root `Cargo.toml` names the
    oldest; `rust-toolchain.toml` pins the current one.
+10. The Homebrew formula is `opcs`, in the tap `opcs-rust/homebrew-tap`. It has
+    a bottle with the release's binary for macOS and Linux, on arm64 and x86-64.
+    Without one, Homebrew treats the install as a build from source and refuses
+    it on a Mac whose Command Line Tools are outdated. `bin/make-homebrew` writes
+    the formula and the bottles, which are assets of the tap's release
+    `opcs-<version>`. A bottle doesn't name the user who built it.
