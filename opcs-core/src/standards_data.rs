@@ -29,6 +29,7 @@ pub const APPENDIX_1: Standard = Standard {
 
 /// Every standard in the NCCS OPCS-4 (2026) Index of Standards, in
 /// publication order.
+#[rustfmt::skip] // One row per line keeps the table easy to compare with the PDF.
 pub const STANDARDS: &[Standard] = &[
     Standard { id: "PRule1", title: "Definition of an intervention", page: 19 },
     Standard { id: "PRule2", title: "Single procedure analysis and multiple coding", page: 19 },

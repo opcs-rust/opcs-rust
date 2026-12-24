@@ -14,7 +14,7 @@
 #![forbid(unsafe_code)]
 #![warn(missing_docs)]
 
-use opcs_core::{check_sequence, is_laterality_code, Chapter, Code, Laterality};
+use opcs_core::{Chapter, Code, Laterality, check_sequence, is_laterality_code};
 
 /// The README's example, compiled and run as a doctest.
 #[cfg(doctest)]

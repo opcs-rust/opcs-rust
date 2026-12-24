@@ -10,7 +10,7 @@ use std::io::{BufReader, ErrorKind, Write};
 use std::process::ExitCode;
 
 use opcs_core::standards::standard;
-use opcs_core::{check_sequence, Chapter, Classification, Code, Severity};
+use opcs_core::{Chapter, Classification, Code, Severity, check_sequence};
 use opcs_fake::Faker;
 
 const VERSION: &str = concat!("opcs ", env!("CARGO_PKG_VERSION"), "\n");
@@ -182,7 +182,7 @@ fn cmd_fake(out: &mut String, args: &[String]) -> Outcome {
             _ => {
                 return Err(Fatal(
                     "fake takes --count <N> and --seed <N>, once each".into(),
-                ))
+                ));
             }
         }
     }

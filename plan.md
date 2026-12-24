@@ -1,7 +1,7 @@
 # Plan
 
-What is left from the [2026-12-22 audit](docs/audits/2026-12-22.md). Items are
-tracked in [tasks.md](tasks.md).
+What is left from the 2026-12-22 audit. Items are tracked in
+[tasks.md](tasks.md).
 
 ## Needs the maintainer
 
@@ -12,4 +12,4 @@ tracked in [tasks.md](tasks.md).
 
 ## Not planned
 
-- Performance work (audit section F): no measured need.
+- Performance work: no measured need.

@@ -24,3 +24,6 @@ How the workspace is divided. Project behaviour, not part of the NCCS.
    that `winget install opcs` finds it. `bin/make-winget` writes its
    manifests from `SHA256SUMS`, and the release workflow validates them and
    installs from them on Windows, on x64 and arm64.
+9. Every crate uses Rust edition 2024 and supports the two stable Rust versions
+   before the current one. `rust-version` in the root `Cargo.toml` names the
+   oldest; `rust-toolchain.toml` pins the current one.

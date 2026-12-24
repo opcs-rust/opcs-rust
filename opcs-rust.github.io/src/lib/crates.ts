@@ -20,5 +20,5 @@ export const crates: Crate[] = [...(generated as Crate[])].sort(
 	(a, b) => rank(a.name) - rank(b.name) || a.name.localeCompare(b.name)
 );
 
-export const WORKSPACE_VERSION = crates[0]?.version ?? '0.4.1';
+export const WORKSPACE_VERSION = crates[0]?.version ?? '0.4.2';
 export const WORKSPACE_MSRV = crates[0]?.rustVersion ?? '1.98';

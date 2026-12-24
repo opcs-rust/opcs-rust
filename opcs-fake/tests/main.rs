@@ -3,7 +3,7 @@
 
 use std::collections::BTreeSet;
 
-use opcs_core::{check_sequence, is_laterality_code, Chapter, Code};
+use opcs_core::{Chapter, Code, check_sequence, is_laterality_code};
 use opcs_fake::Faker;
 
 fn episodes(seed: u64, count: usize) -> Vec<Vec<Code>> {

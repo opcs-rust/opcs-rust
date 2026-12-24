@@ -31,7 +31,7 @@ This project ships no OPCS-4 classification content. NHS England publishes the T
 
 ## Quick start
 
-Version 0.4.1 targets OPCS-4.11. Version 0.1.0 targets OPCS-4.10.
+Version 0.4.2 targets OPCS-4.11. Version 0.1.0 targets OPCS-4.10.
 
 ```sh
 cargo add opcs

@@ -52,5 +52,5 @@ mod readme {}
 pub use chapter::{CategoryRange, Chapter, ChapterKind};
 pub use classification::{Classification, LoadError};
 pub use code::{Category, Code, ParseError};
-pub use laterality::{is_laterality_code, Laterality};
-pub use sequence::{check_sequence, check_sequence_str, Finding, Rule, Severity};
+pub use laterality::{Laterality, is_laterality_code};
+pub use sequence::{Finding, Rule, Severity, check_sequence, check_sequence_str};
