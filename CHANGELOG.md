@@ -3,6 +3,13 @@
 Notable changes to the `opcs` crates, newest first. All four crates share one
 version. While it is `0.x`, a minor release may break compatibility.
 
+## 0.4.3 (2026-12-24)
+
+### Fixed
+
+- `opcs fake` prints new episodes on each run. It used to print the same ones
+  every time unless you gave `--seed`. For the old output, use `--seed 0`.
+
 ## 0.4.2 (2026-12-24)
 
 The crates now use Rust edition 2024. Their API, behaviour and minimum Rust

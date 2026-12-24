@@ -44,7 +44,7 @@ make publish                                # website: subtree split to ../opcs-
    Criterion and libFuzzer live only in the standalone `benches/` and `fuzz/` workspaces.
 2. Never commit OPCS-4 release content; tests use tiny hand-written rows.
 3. `#![forbid(unsafe_code)]`; public error and rule enums are `#[non_exhaustive]`.
-4. No public API panics; output deterministic (`BTreeMap`, ordered findings).
+4. No public API panics; output deterministic (`BTreeMap`, ordered findings), except `opcs fake` without `--seed`.
 5. Strict workspace lints (no `as`, checked arithmetic, no unwrap outside tests) are deliberate.
 6. Renumbering a spec rule means fixing every `spec/NN rule M` citation in the same change.
 7. `O` is the overflow letter; use `Code::chapter()`.

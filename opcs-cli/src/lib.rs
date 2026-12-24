@@ -6,6 +6,7 @@
 #![warn(missing_docs)]
 
 use std::fs::File;
+use std::hash::{BuildHasher, RandomState};
 use std::io::{BufReader, ErrorKind, Write};
 use std::process::ExitCode;
 
@@ -25,6 +26,7 @@ commands:
   title --release <FILE> <CODE>...      code titles from a release file
   search --release <FILE> <WORDS>...    search titles in a release file
   fake [--count <N>] [--seed <N>]       synthetic episodes, one per line
+                                        (--seed gives the same ones again)
 
   --help                                this text, also after a command
   --version                             the version
@@ -157,6 +159,12 @@ fn cmd_search(out: &mut String, args: &[String]) -> Outcome {
     Ok(true)
 }
 
+/// A new seed for each run. The standard library keys `RandomState` from the
+/// operating system's random source, which needs no dependency.
+fn random_seed() -> u64 {
+    RandomState::new().hash_one(())
+}
+
 /// spec/06 rule 7.
 fn cmd_fake(out: &mut String, args: &[String]) -> Outcome {
     let mut count: Option<u16> = None;
@@ -186,7 +194,7 @@ fn cmd_fake(out: &mut String, args: &[String]) -> Outcome {
             }
         }
     }
-    let mut faker = Faker::with_seed(seed.unwrap_or(0));
+    let mut faker = Faker::with_seed(seed.unwrap_or_else(random_seed));
     for _ in 0..count.unwrap_or(1) {
         let codes: Vec<String> = faker.episode().iter().map(ToString::to_string).collect();
         out.push_str(&codes.join(" "));

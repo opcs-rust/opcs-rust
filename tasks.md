@@ -45,8 +45,8 @@ submit them to `microsoft/winget-pkgs` as one pull request per version.
   [microsoft/winget-pkgs#515228](https://github.com/microsoft/winget-pkgs/pull/515228).
   The contributor licence agreement is signed and Microsoft's automated checks
   pass; a winget moderator's approval is next.
-- [ ] Then submit 0.4.2, skipping 0.4.1: its manifests are the `winget`
-  artifact of the v0.4.2 release run, or write them again with `bin/make-winget`.
+- [ ] Then submit 0.4.3, skipping the versions between: its manifests are the `winget`
+  artifact of the v0.4.3 release run, or write them again with `bin/make-winget`.
 - [ ] Once it is accepted, check `winget install opcs` on Windows, remove the
   "awaiting Microsoft's review" notes (`git grep 515228`, in every locale),
   and run `make publish`.
@@ -65,6 +65,8 @@ submit them to `microsoft/winget-pkgs` as one pull request per version.
 
 ## Done
 
+- [x] `opcs fake` picks a random seed unless given `--seed`; released as 0.4.3
+  (2026-12-24).
 - [x] Released 0.4.2 to crates.io, GitHub and the Homebrew tap, published the
   website, and added `CONTRIBUTING.md` (2026-12-24).
 - [x] Moved every crate to Rust edition 2024, updated SvelteKit to 3.7.0, and

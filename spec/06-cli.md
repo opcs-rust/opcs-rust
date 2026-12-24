@@ -1,7 +1,8 @@
 # 06 — Command-line interface
 
 The `opcs` binary (crate `opcs-cli`) exposes the library on the command
-line. Output is plain text, one record per line, deterministic.
+line. Output is plain text, one record per line, and the same every time,
+except for `opcs fake` without a seed (rule 7).
 
 1. `opcs parse <CODE>...` prints, per code: canonical form, category,
    chapter letter and title (or `unknown chapter`), and `other specified`
@@ -28,4 +29,5 @@ line. Output is plain text, one record per line, deterministic.
    already closed (`>&-`), which Rust's standard library does not report.
 7. `opcs fake [--count <N>] [--seed <N>]` prints synthetic episodes
    (spec/07), one per line, codes separated by spaces. `N` for `--count` is
-   1–10000, default 1; the seed defaults to 0.
+   1–10000, default 1. Without `--seed`, each run picks a new random seed, so
+   its episodes differ; the same seed always gives the same episodes.

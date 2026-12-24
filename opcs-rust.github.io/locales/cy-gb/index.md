@@ -31,7 +31,7 @@ Nid yw'r prosiect hwn yn cynnwys unrhyw gynnwys o ddosbarthiad OPCS-4. NHS Engla
 
 ## Cychwyn cyflym
 
-Mae fersiwn 0.4.2 yn defnyddio OPCS-4.11. Mae fersiwn 0.1.0 yn defnyddio OPCS-4.10.
+Mae fersiwn 0.4.3 yn defnyddio OPCS-4.11. Mae fersiwn 0.1.0 yn defnyddio OPCS-4.10.
 
 ```sh
 cargo add opcs

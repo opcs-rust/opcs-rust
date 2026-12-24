@@ -5,7 +5,7 @@ description: Help someone use opcs-rust, a zero-dependency Rust workspace for OP
 
 # opcs-rust-skill - using the opcs crate and CLI
 
-Version 0.4.2, MSRV 1.98, no external dependencies, no `unsafe`, no panics on any input.
+Version 0.4.3, MSRV 1.98, no external dependencies, no `unsafe`, no panics on any input.
 It ships **no OPCS-4 content** (Tabular List, Alphabetical Index): get the release from
 NHS England TRUD under its own terms and load it at run time. Facts it does carry (chapter
 titles and ranges, retired/paused codes, the 171-entry Index of Standards) are transcribed
@@ -54,7 +54,8 @@ opcs chapters                   # the 24 chapters and published ranges
 opcs standard PRule7            # an NCCS standard's title and page
 opcs title --release FILE CODE...
 opcs search --release FILE WORDS...
-opcs fake --count 3 --seed 42   # synthetic episodes, one per line
+opcs fake --count 3             # synthetic episodes, one per line, new each run
+opcs fake --count 3 --seed 42   # the same episodes every time
 opcs --version                  # also: --help after any command
 ```
 
