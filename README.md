@@ -12,7 +12,7 @@ Procedures.
 | [`spec/`](spec) | Distillation of the National Clinical Coding Standards OPCS-4 (2026) |
 | [`opcs-rust.github.io/`](opcs-rust.github.io) | Website (SvelteKit + Lily Design System, GitHub Pages) |
 
-Version 0.4.2 targets OPCS-4.11. Version 0.1.0 targets OPCS-4.10.
+Version 0.4.3 targets OPCS-4.11. Version 0.1.0 targets OPCS-4.10.
 Loading titles from another edition does not change the rules.
 
 ## Install

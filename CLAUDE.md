@@ -70,6 +70,7 @@ completes them.
 5. Public error enums and rule enums carry `#[non_exhaustive]`.
 6. No public API panics on any input its types allow.
 7. Output is deterministic: maps are `BTreeMap`, findings are ordered.
+   Only `opcs fake` without `--seed` varies (spec/06 rule 7).
 8. The strict workspace lints (no `as`, no unchecked arithmetic, no
    saturation, no unwrap outside tests) are deliberate; don't relax them.
 

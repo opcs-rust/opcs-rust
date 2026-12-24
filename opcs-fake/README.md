@@ -18,7 +18,8 @@ assert_eq!(episode, Faker::with_seed(7).episode());
 From the command line:
 
 ```sh
-opcs fake --count 3 --seed 42
+opcs fake --count 3             # new episodes each run
+opcs fake --count 3 --seed 42   # the same episodes every time
 ```
 
 This is an independent work, not affiliated with or endorsed by NHS England,

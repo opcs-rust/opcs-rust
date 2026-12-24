@@ -15,8 +15,9 @@ Synthetic OPCS-4 coded episodes for tests and demonstrations, from crate
 3. Every episode passes `check_sequence` (spec/03) with no findings, errors
    or warnings.
 4. The seed decides the output: the same seed gives the same episodes in the
-   same order within one version of the crate. Nothing reads the clock, the
-   environment, or the operating system's random source. The generator is
+   same order within one version of the crate. The crate never reads the clock,
+   the environment, or the operating system's random source; the `opcs` command
+   picks a random seed when it is given none (spec/06 rule 7). The generator is
    not cryptographic. A test holds the expected episodes for one seed, so a
    change to the output is noticed.
 5. `opcs-fake` depends only on `opcs-core` (no external crates).

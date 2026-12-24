@@ -2,7 +2,7 @@
 
 The `opcs` command-line tool for OPCS-4 (spec/06-cli.md).
 
-Version 0.4.2 targets OPCS-4.11. Version 0.1.0 targets OPCS-4.10.
+Version 0.4.3 targets OPCS-4.11. Version 0.1.0 targets OPCS-4.10.
 
 ## Install
 
@@ -28,7 +28,8 @@ opcs chapters
 opcs standard PRule7
 opcs title H22.9 --release OPCS4.txt
 opcs search --release OPCS4.txt closure cornea
-opcs fake --count 3 --seed 42   # synthetic episodes (spec/07)
+opcs fake --count 3             # synthetic episodes, new each run (spec/07)
+opcs fake --count 3 --seed 42   # the same episodes every time
 ```
 
 Exit status: 0 success; 1 a check found an error, or a code is not in the

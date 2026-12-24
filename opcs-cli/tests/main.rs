@@ -207,7 +207,12 @@ fn fake_rule_7() {
     let (code, one, err) = opcs(&["fake"]);
     assert_eq!((code, err.as_str()), (0, ""));
     assert_eq!(one.lines().count(), 1);
-    assert_eq!(opcs(&["fake", "--seed", "0", "--count", "1"]).1, one);
+    // Without a seed, every run differs: 25 episodes never match by chance.
+    let unseeded = ["fake", "--count", "25"];
+    assert_ne!(opcs(&unseeded).1, opcs(&unseeded).1);
+    // Seed 0 is a seed like any other, not the absence of one.
+    let zero = ["fake", "--seed", "0", "--count", "25"];
+    assert_eq!(opcs(&zero).1, opcs(&zero).1);
 
     let (code, many, _) = opcs(&["fake", "--count", "25", "--seed", "42"]);
     assert_eq!(code, 0);

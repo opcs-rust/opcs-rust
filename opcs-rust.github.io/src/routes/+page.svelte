@@ -141,7 +141,7 @@ println!("{}", findings[0]);
 	<section aria-labelledby="quick-start-heading">
 		<div class="container">
 			<h2 id="quick-start-heading">Quick start</h2>
-			<p>Version 0.4.2 targets OPCS-4.11. Version 0.1.0 targets OPCS-4.10.</p>
+			<p>Version 0.4.3 targets OPCS-4.11. Version 0.1.0 targets OPCS-4.10.</p>
 			<!-- svelte-ignore a11y_no_noninteractive_tabindex -->
 			<pre tabindex="0"><code>cargo add opcs</code></pre>
 			<!-- svelte-ignore a11y_no_noninteractive_tabindex -->
