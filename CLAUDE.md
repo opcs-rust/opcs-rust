@@ -27,6 +27,8 @@ Index of Standards, and a release-file loader. Plus the website.
 - Licence texts in every crate package: `bin/check-packages`; Markdown
   hygiene: `bin/check-docs`
 - Winget manifests for a release: `bin/make-winget` (spec/08 rule 8)
+- Homebrew formula and bottles for a release: `bin/make-homebrew` (spec/08
+  rule 10)
 - Website tests: `cd opcs-rust.github.io && pnpm run test`
 - Publish the website: `make publish` (git subtree split of
   `opcs-rust.github.io/` fast-forwarded into the sibling export repo

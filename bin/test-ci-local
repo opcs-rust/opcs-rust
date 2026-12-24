@@ -1,6 +1,6 @@
 #!/bin/sh
-# Self-tests for bin/ci-changes, bin/ci-local, bin/make-winget, and
-# .githooks/pre-push.
+# Self-tests for bin/ci-changes, bin/ci-local, bin/make-winget,
+# bin/make-homebrew, and .githooks/pre-push.
 set -eu
 
 unset $(git rev-parse --local-env-vars) 2>/dev/null || true
@@ -324,5 +324,41 @@ assert_contains "$installer" "v1.2.3/opcs-1.2.3-x86_64-pc-windows-msvc.zip
   InstallerSha256: $(printf '%s' "$sum_a" | tr a A)" "make-winget x64"
 assert_contains "$installer" "v1.2.3/opcs-1.2.3-aarch64-pc-windows-msvc.zip
   InstallerSha256: $(printf '%s' "$sum_b" | tr b B)" "make-winget arm64"
+
+# bin/make-homebrew puts each platform's binary in its own bottle, and writes
+# nothing without every archive.
+mkdir -p "$tmpdir/dist" "$tmpdir/stage"
+for target in aarch64-apple-darwin x86_64-apple-darwin aarch64-unknown-linux-musl; do
+  printf 'binary for %s' "$target" >"$tmpdir/stage/opcs"
+  tar -C "$tmpdir/stage" -czf "$tmpdir/dist/opcs-1.2.3-$target.tar.gz" .
+done
+if "$root/bin/make-homebrew" 1.2.3 "$tmpdir/dist" "$tmpdir/homebrew" >/dev/null 2>&1; then
+  fail "make-homebrew accepts a missing archive"
+fi
+[ ! -e "$tmpdir/homebrew" ] || fail "make-homebrew writes a formula without every archive"
+printf 'binary for x86_64-unknown-linux-musl' >"$tmpdir/stage/opcs"
+tar -C "$tmpdir/stage" -czf "$tmpdir/dist/opcs-1.2.3-x86_64-unknown-linux-musl.tar.gz" .
+"$root/bin/make-homebrew" 1.2.3 "$tmpdir/dist" "$tmpdir/homebrew" >/dev/null
+formula="$(cat "$tmpdir/homebrew/opcs.rb")"
+assert_contains "$formula" 'root_url "https://github.com/opcs-rust/homebrew-tap/releases/download/opcs-1.2.3"' "make-homebrew root_url"
+for pair in arm64_big_sur:aarch64-apple-darwin big_sur:x86_64-apple-darwin \
+  arm64_linux:aarch64-unknown-linux-musl x86_64_linux:x86_64-unknown-linux-musl; do
+  tag="${pair%%:*}"
+  target="${pair##*:}"
+  bottle="$tmpdir/homebrew/bottles/opcs-1.2.3.$tag.bottle.tar.gz"
+  assert_eq "$(tar -xzOf "$bottle" opcs/1.2.3/bin/opcs)" "binary for $target" "make-homebrew $tag binary"
+  assert_not_contains "$(tar -xzOf "$bottle" opcs/1.2.3/.brew/opcs.rb)" "bottle do" "make-homebrew $tag formula"
+  assert_eq "$(tar --numeric-owner -tvzf "$bottle" | grep -c -v -E ' 0(/| +)0 ')" "0" "make-homebrew $tag owner"
+  assert_eq "$(printf '%s\n' "$formula" | sed -n "s/.*any_skip_relocation, $tag: *\"\(.*\)\"/\1/p")" \
+    "$(shasum -a 256 "$bottle" | cut -d ' ' -f 1)" "make-homebrew $tag checksum"
+  assert_contains "$formula" "v1.2.3/opcs-1.2.3-$target.tar.gz\"
+      sha256 \"$(shasum -a 256 "$tmpdir/dist/opcs-1.2.3-$target.tar.gz" | cut -d ' ' -f 1)\"" "make-homebrew $target"
+done
+if "$root/bin/make-homebrew" 1.2.3 "$tmpdir/dist" "$tmpdir/homebrew" >/dev/null 2>&1; then
+  fail "make-homebrew replaces published bottles"
+fi
+sleep 1
+"$root/bin/make-homebrew" 1.2.3 "$tmpdir/dist" "$tmpdir/homebrew-again" >/dev/null
+diff -r "$tmpdir/homebrew" "$tmpdir/homebrew-again" >/dev/null || fail "make-homebrew is not reproducible"
 
 echo "test-ci-local: all checks passed"
