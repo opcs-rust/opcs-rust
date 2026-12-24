@@ -1,7 +1,7 @@
 //! Lookup over the NCCS OPCS-4 (2026) Index of Standards, per
 //! spec/04-standards.md.
 
-pub use crate::standards_data::{Standard, APPENDIX_1, STANDARDS};
+pub use crate::standards_data::{APPENDIX_1, STANDARDS, Standard};
 
 use crate::chapter::Chapter;
 

@@ -4,7 +4,7 @@
 use core::fmt;
 
 use crate::chapter::Chapter;
-use crate::code::{ordinal, Code};
+use crate::code::{Code, ordinal};
 use crate::laterality::is_laterality_code;
 use crate::status::{is_paused, is_retired};
 
@@ -232,10 +232,12 @@ mod tests {
         // PCSZ2: arthroscopic acromioplasty right shoulder.
         assert!(rules(&["O29.1", "Y76.7", "W84.4", "Z81.2", "Z94.2"]).is_empty());
         // PCSZ2: three lesions, three groups.
-        assert!(rules(&[
-            "S08.3", "Z47.3", "Z94.2", "D02.1", "S06.3", "Z94.3", "S11.1", "Z49.5", "Z94.2"
-        ])
-        .is_empty());
+        assert!(
+            rules(&[
+                "S08.3", "Z47.3", "Z94.2", "D02.1", "S06.3", "Z94.3", "S11.1", "Z49.5", "Z94.2"
+            ])
+            .is_empty()
+        );
         // H09.4 alone (PConvention 3).
         assert!(rules(&["H09.4"]).is_empty());
         let empty: [&str; 0] = [];
