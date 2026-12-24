@@ -106,6 +106,7 @@ cargo +nightly fuzz run category -- -runs=10000
 cargo +nightly fuzz run classification -- -runs=10000
 ```
 
+To contribute, see [CONTRIBUTING.md](CONTRIBUTING.md).
 Agents: see [llms.txt](llms.txt) and [skills/](skills).
 
 ## License

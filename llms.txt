@@ -13,6 +13,7 @@ https://opcs-rust.github.io/llms.json.
 - [README.md](README.md): project overview, quickstart, licensing
 - [CLAUDE.md](CLAUDE.md): agent and contributor rules, commands, layout
 - [AGENTS.md](AGENTS.md): quick-start guide and local CI workflow
+- [CONTRIBUTING.md](CONTRIBUTING.md): how to report problems and propose changes
 - [tasks.md](tasks.md): pending work
 - [opcs-rust.github.io](https://opcs-rust.github.io/): project homepage (11 locales)
 
