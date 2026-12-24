@@ -46,6 +46,11 @@
           "description": "quick-start guide and local CI workflow"
         },
         {
+          "title": "CONTRIBUTING.md",
+          "url": "CONTRIBUTING.md",
+          "description": "how to report problems and propose changes"
+        },
+        {
           "title": "tasks.md",
           "url": "tasks.md",
           "description": "pending work"

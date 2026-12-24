@@ -35,7 +35,7 @@ crate after the first, so Cargo can resolve the new libraries within the two-day
 window. Then push the tag `v<version>`, which builds the GitHub release, and
 put its URLs and checksums in `../homebrew-tap/Formula/opcs.rb`. If GitHub
 cancels a Mac build because no runner is free, run
-`gh run rerun <run-id> --failed`. The same
+`gh run rerun <run-id> --failed`; for 0.4.2 this took almost two hours. The same
 workflow tests the winget manifests and keeps them as its `winget` artifact:
 submit them to `microsoft/winget-pkgs` as one pull request per version.
 
@@ -45,8 +45,8 @@ submit them to `microsoft/winget-pkgs` as one pull request per version.
   [microsoft/winget-pkgs#515228](https://github.com/microsoft/winget-pkgs/pull/515228).
   The contributor licence agreement is signed and Microsoft's automated checks
   pass; a winget moderator's approval is next.
-- [ ] Then submit 0.4.1: its manifests are the `winget` artifact of the v0.4.1
-  release run, or write them again with `bin/make-winget`.
+- [ ] Then submit 0.4.2, skipping 0.4.1: its manifests are the `winget`
+  artifact of the v0.4.2 release run, or write them again with `bin/make-winget`.
 - [ ] Once it is accepted, check `winget install opcs` on Windows, remove the
   "awaiting Microsoft's review" notes (`git grep 515228`, in every locale),
   and run `make publish`.
@@ -56,7 +56,7 @@ submit them to `microsoft/winget-pkgs` as one pull request per version.
 - [ ] Publish `../apt` as the public repository `opcs-rust/apt`: create a
   signing key, run `./repository.sh <key-id>`, push, serve `docs/` with
   GitHub Pages, then confirm `sudo apt install opcs`. The local
-  package is 0.4.1, built and tested.
+  package is 0.4.2, built and tested.
 
 ## Ongoing maintenance
 
@@ -65,6 +65,8 @@ submit them to `microsoft/winget-pkgs` as one pull request per version.
 
 ## Done
 
+- [x] Released 0.4.2 to crates.io, GitHub and the Homebrew tap, published the
+  website, and added `CONTRIBUTING.md` (2026-12-24).
 - [x] Moved every crate to Rust edition 2024, updated SvelteKit to 3.7.0, and
   turned on private vulnerability reporting for the Homebrew tap (2026-12-24).
 - [x] Closed the 2026-12-22 audit: what is left is under "Needs external input",
