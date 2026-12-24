@@ -3,6 +3,11 @@
 Notable changes to the `opcs` crates, newest first. All four crates share one
 version. While it is `0.x`, a minor release may break compatibility.
 
+## 0.4.2 (2026-12-24)
+
+The crates now use Rust edition 2024. Their API, behaviour and minimum Rust
+version (1.98) are unchanged.
+
 ## 0.4.1 (2026-12-23)
 
 The code is unchanged: this release updates the pages on crates.io.

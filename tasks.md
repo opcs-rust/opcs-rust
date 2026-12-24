@@ -17,16 +17,14 @@ that completes them.
   zh-cn/zh-001 and ar-eg/ar-001. Content: `opcs-rust.github.io/locales/`;
   UI chrome: `opcs-rust.github.io/src/lib/i18n.ts`; JSON-LD descriptions and
   FAQ: `opcs-rust.github.io/src/lib/schema.ts`. See spec/locale/index.md.
-
-## Audit 2026-12-22
-
-From [docs/audits/2026-12-22.md](docs/audits/2026-12-22.md), which says what was
-done. What is left:
-
-- [ ] B4, B7. Decide on GitHub settings: branch protection for `main`,
-  Dependabot, and secret scanning. Dependabot can also update the pinned
+- [ ] **Choose the GitHub settings:** branch protection for `main`, Dependabot,
+  and secret scanning. All are off. Dependabot can also update the pinned
   actions.
-- [ ] Consider telling NHS England that the NCCS omits J79 and H07.3 (A3, A4).
+- [ ] Consider telling NHS England that the NCCS leaves J79 out of the Chapter J
+  heading and H07.3 out of the retired codes; the OPCS-4.11 Tabular List has
+  both.
+- [ ] Try the website with a screen reader. The 2026-12-22 audit ran only
+  automated accessibility checks.
 
 ## Release procedure
 
@@ -67,6 +65,10 @@ submit them to `microsoft/winget-pkgs` as one pull request per version.
 
 ## Done
 
+- [x] Moved every crate to Rust edition 2024, updated SvelteKit to 3.7.0, and
+  turned on private vulnerability reporting for the Homebrew tap (2026-12-24).
+- [x] Closed the 2026-12-22 audit: what is left is under "Needs external input",
+  and the report is in the Git history (2026-12-24).
 - [x] Released 0.4.1 to crates.io, GitHub and the Homebrew tap, and published
   the website with updated dependencies (2026-12-23).
 - [x] Replaced Codeberg with Codefloe (`codefloe.com`): `origin` pushes to
