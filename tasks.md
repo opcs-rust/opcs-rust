@@ -65,6 +65,10 @@ submit them to `microsoft/winget-pkgs` as one pull request per version.
 
 ## Done
 
+- [x] Homebrew installs opcs 0.4.3 from bottles, so outdated Command Line Tools
+  no longer stop it (2026-12-24).
+- [x] Protected `main`, and turned on Dependabot and secret scanning
+  (2026-12-24).
 - [x] `opcs fake` picks a random seed unless given `--seed`; released as 0.4.3
   (2026-12-24).
 - [x] Released 0.4.2 to crates.io, GitHub and the Homebrew tap, published the
