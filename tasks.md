@@ -56,7 +56,7 @@ submit them to `microsoft/winget-pkgs` as one pull request per version.
 - [ ] Publish `../apt` as the public repository `opcs-rust/apt`: create a
   signing key, run `./repository.sh <key-id>`, push, serve `docs/` with
   GitHub Pages, then confirm `sudo apt install opcs`. The local
-  package is 0.4.2, built and tested.
+  package is 0.4.3, built and tested.
 
 ## Ongoing maintenance
 
