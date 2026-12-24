@@ -17,9 +17,6 @@ that completes them.
   zh-cn/zh-001 and ar-eg/ar-001. Content: `opcs-rust.github.io/locales/`;
   UI chrome: `opcs-rust.github.io/src/lib/i18n.ts`; JSON-LD descriptions and
   FAQ: `opcs-rust.github.io/src/lib/schema.ts`. See spec/locale/index.md.
-- [ ] **Choose the GitHub settings:** branch protection for `main`, Dependabot,
-  and secret scanning. All are off. Dependabot can also update the pinned
-  actions.
 - [ ] Consider telling NHS England that the NCCS leaves J79 out of the Chapter J
   heading and H07.3 out of the retired codes; the OPCS-4.11 Tabular List has
   both.

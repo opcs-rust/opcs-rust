@@ -32,6 +32,14 @@ Index of Standards, and a release-file loader. Plus the website.
   `opcs-rust.github.io/` fast-forwarded into the sibling export repo
   `../opcs-rust.github.io`, then pushed).
 
+## GitHub
+
+- `main` is protected: changes arrive by pull request, and the `CI passed` job
+  must succeed. Add every new CI job to that job's `needs`. The GitLab and
+  Codefloe mirrors aren't protected, so a direct `git push origin main` would be
+  refused by GitHub but accepted by them.
+- Dependabot opens monthly update pull requests (`.github/dependabot.yml`).
+
 ## Layout
 
 Every crate is a top-level directory.

@@ -1,0 +1,28 @@
+# Monthly update pull requests, one per ecosystem. The published crates have no
+# external dependencies, so Cargo covers only the benches and fuzz workspaces.
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: monthly
+    groups:
+      actions:
+        patterns: ["*"]
+
+  - package-ecosystem: cargo
+    directories: [/benches, /fuzz]
+    schedule:
+      interval: monthly
+    groups:
+      cargo:
+        patterns: ["*"]
+
+  # pnpm uses the npm ecosystem.
+  - package-ecosystem: npm
+    directory: /opcs-rust.github.io
+    schedule:
+      interval: monthly
+    groups:
+      website:
+        patterns: ["*"]
