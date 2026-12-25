@@ -17,13 +17,18 @@ How the workspace is divided. Project behaviour, not part of the NCCS.
    and a `SHA256SUMS` file. The Linux binary is statically linked, and the
    Windows one includes the C runtime. The tests run on the tag first. Running
    the workflow again adds missing archives but never replaces a published one.
-   Actions are pinned to commit hashes.
+   Serialize runs per tag. Compare the live archives with recorded checksums
+   and stop on a mismatch, including a rebuilt file that would replace a
+   missing archive with different bytes. Repair a missing or incomplete
+   manifest separately after uploading missing archives. Actions are pinned
+   to commit hashes.
 7. Each published crate includes the texts of the licences it offers.
    `bin/check-packages` verifies this.
 8. The winget package is `opcs-rust.opcs`, with the name and moniker `opcs`, so
    that `winget install opcs` finds it. `bin/make-winget` writes its
    manifests from `SHA256SUMS`, and the release workflow validates them and
-   installs from them on Windows, on x64 and arm64.
+   installs from them on Windows, on x64 and arm64. Before writing files,
+   require exactly one 64-digit hexadecimal digest per Windows archive.
 9. Every crate uses Rust edition 2024 and supports the two stable Rust versions
    before the current one. `rust-version` in the root `Cargo.toml` names the
    oldest; `rust-toolchain.toml` pins the current one.

@@ -284,9 +284,7 @@ mod tests {
     #[test]
     fn only_a_broken_pipe_is_ignored_rule_6() {
         assert!(emit(&mut Failing(ErrorKind::BrokenPipe), "x").is_ok());
-        let Err(Fatal(message)) = emit(&mut Failing(ErrorKind::StorageFull), "x") else {
-            panic!("a full disk is a failure");
-        };
+        let Fatal(message) = emit(&mut Failing(ErrorKind::StorageFull), "x").unwrap_err();
         assert!(message.starts_with("cannot write output: "), "{message}");
         assert!(emit(&mut Failing(ErrorKind::StorageFull), "").is_ok());
     }

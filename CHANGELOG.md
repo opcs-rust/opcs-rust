@@ -3,6 +3,15 @@
 Notable changes to the `opcs` crates, newest first. All four crates share one
 version. While it is `0.x`, a minor release may break compatibility.
 
+## Unreleased
+
+- The minimum Rust version is now 1.99, up from 1.98.
+- Release iterators and `opcs search` follow Tabular List order, including
+  overflow categories, Y90 and subdivision zero. Sorting `Code` and `Category`
+  directly still uses lexical order. `codes_in` now looks up a single range.
+- Release files with whitespace around a category or code now produce an
+  error naming the line. Remove padding from the first column before loading.
+
 ## 0.4.3 (2026-12-24)
 
 ### Fixed

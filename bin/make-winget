@@ -24,11 +24,17 @@ dir="$4/manifests/o/opcs-rust/opcs/$version"
 
 # Print the checksum of an archive, in the upper case that winget uses.
 checksum() {
-  sum="$(awk -v name="$1" '$2 == name { print toupper($1) }' "$sums")"
-  [ "${#sum}" -eq 64 ] || {
+  if ! sum="$(LC_ALL=C awk -v name="$1" '
+    $2 == name {
+      count++
+      if (NF != 2 || length($1) != 64 || $1 ~ /[^0-9a-fA-F]/) bad = 1
+      digest = toupper($1)
+    }
+    END { if (bad || count != 1) exit 1; print digest }
+  ' "$sums")"; then
     echo "error: $sums has no single SHA-256 checksum for $1" >&2
     exit 1
-  }
+  fi
   printf '%s\n' "$sum"
 }
 

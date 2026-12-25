@@ -1,7 +1,7 @@
 import { error } from '@sveltejs/kit';
 import type { LayoutServerLoad } from './$types';
 import { isLocale, ui } from '#lib/i18n.js';
-import { home, topics } from '#lib/server/content.js';
+import { chaptersHref, home, topics } from '#lib/server/content.js';
 
 export const trailingSlash = 'always';
 
@@ -15,6 +15,6 @@ export const load: LayoutServerLoad = ({ params }) => {
 		locale: params.locale,
 		title: `opcs — ${ui(params.locale).wordmark}`,
 		homeHref: h.href,
-		topicLinks: topics(params.locale).map((t) => ({ href: t.href, title: t.title, slug: t.slug }))
+		chaptersHref: chaptersHref(topics(params.locale))
 	};
 };

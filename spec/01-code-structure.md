@@ -18,6 +18,13 @@ Source: NCCS OPCS-4 (2026), PRule 4 "Category and code structure".
 5. Subdivision `.8` is the residual "Other specified" subcategory and
    `.9` is "Unspecified" (PRule 4). These are syntactic facts about the
    digit; whether a given category has them is a release-file question.
-6. Codes order as the Tabular List does: by category, then final digit.
+6. `Ord` on `Category` and `Code` compares canonical text lexically for
+   compatibility. Release iteration and search use OPCS-4.11 Tabular List
+   order. Each chapter has its own numbered categories then its overflow
+   categories in number order (spec/02 rule 3), with
+   [Y90](https://classbrowser.nhs.uk/OPCS-4.11/volume1-p2-9.html#Y90)
+   after O48. Overflow categories with no known chapter sort last in number
+   order. Within each category subdivisions run from 1 to 9, then 0, as in
+   [W38](https://classbrowser.nhs.uk/OPCS-4.11/volume1-p2-8.html#W38).
 
-Implemented in `opcs-core/src/code.rs`.
+Implemented in `opcs-core/src/code.rs` and `opcs-core/src/classification.rs`.

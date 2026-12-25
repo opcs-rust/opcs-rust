@@ -168,7 +168,8 @@ impl FromStr for Category {
 
 /// A four-character OPCS-4 code such as `H22.9` (spec/01 rules 1-5).
 ///
-/// Ordering is the Tabular List order: by category, then by final digit.
+/// Ordering compares canonical text. [`crate::Classification`] iterates
+/// in publication order instead (spec/01 rule 6).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub struct Code {
     /// Canonical form with the dot, e.g. `b"H22.9"`.
@@ -380,11 +381,14 @@ mod tests {
     }
 
     #[test]
-    fn ordering_follows_tabular_list() {
+    fn ordering_preserves_lexical_comparison() {
         let mut v: Vec<Code> = ["H22.9", "A01.1", "H22.1", "H04.2"]
             .iter()
             .map(|s| s.parse().unwrap())
             .collect();
+        assert!(Code::parse("M01.1").unwrap() < Code::parse("O01.1").unwrap());
+        assert!(Category::parse("M01").unwrap() < Category::parse("O01").unwrap());
+        assert!(Code::parse("W38.0").unwrap() < Code::parse("W38.1").unwrap());
         v.sort();
         let s: Vec<String> = v.iter().map(ToString::to_string).collect();
         assert_eq!(s, ["A01.1", "H04.2", "H22.1", "H22.9"]);

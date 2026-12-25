@@ -161,6 +161,29 @@ exit 99
 EOF
 chmod +x "$fake_bin/cargo"
 
+# A standalone cargo first on PATH must never run the version matrix.
+mkdir -p "$tmpdir/versions/bin"
+cp "$root/bin/make-ci-minimum-supported-rust-version" "$tmpdir/versions/bin/"
+printf 'rust-version = "1.99"\n' >"$tmpdir/versions/Cargo.toml"
+cat >"$fake_bin/rustup" <<'EOF'
+#!/bin/sh
+set -eu
+[ "$1" = run ] || exit 1
+case "$3 $4" in
+  "rustc --version") echo "rustc $2" ;;
+  "cargo locate-project") echo "$PWD/Cargo.toml" ;;
+  "cargo check"|"cargo test") echo "$2 $4" ;;
+  *) exit 1 ;;
+esac
+EOF
+chmod +x "$fake_bin/rustup"
+versions="$(PATH="$fake_bin:$PATH" "$tmpdir/versions/bin/make-ci-minimum-supported-rust-version")"
+for version in 1.99 1.100; do
+  for action in check test; do
+    assert_contains "$versions" "$version $action" "rustup runs $action on $version"
+  done
+done
+
 git -C "$docs_repo" init -q -b main
 git -C "$docs_repo" config user.name "Test User"
 git -C "$docs_repo" config user.email "test@example.com"
@@ -306,6 +329,8 @@ rm "$hook_repo/untracked"
 no_base_out="$(printf '%s\n' "$push_stdin" | (cd "$hook_repo" && CI_PRE_PUSH_MODE=changed CI_PRE_PUSH_DRY_RUN=1 ./.githooks/pre-push origin "git@github.com:opcs-rust/opcs-rust.git" 2>/dev/null))"
 assert_contains "$no_base_out" "bin/ci-local --fast" "changed mode without a base runs --fast"
 
+"$root/bin/test-publish-archives"
+
 # bin/make-winget takes each checksum from SHA256SUMS, and fails without one.
 sums="$tmpdir/SHA256SUMS"
 sum_a="$(printf '%064d' 0 | tr 0 a)"
@@ -315,6 +340,18 @@ if "$root/bin/make-winget" 1.2.3 2026-01-02 "$sums" "$tmpdir/winget" >/dev/null 
   fail "make-winget accepts a missing checksum"
 fi
 [ ! -e "$tmpdir/winget" ] || fail "make-winget writes manifests without every checksum"
+for bad_sum in "$(printf '%064d' 0 | tr 0 q)" "$sum_b"; do
+  printf '%s  %s\n' "$bad_sum" opcs-1.2.3-aarch64-pc-windows-msvc.zip >>"$sums"
+  if [ "$bad_sum" = "$sum_b" ]; then
+    printf '%s  %s\n' "$sum_b" opcs-1.2.3-aarch64-pc-windows-msvc.zip >>"$sums"
+  fi
+  if "$root/bin/make-winget" 1.2.3 2026-01-02 "$sums" "$tmpdir/winget" >/dev/null 2>&1; then
+    fail "make-winget accepts an invalid or duplicate checksum"
+  fi
+  [ ! -e "$tmpdir/winget" ] || fail "make-winget wrote files on failure"
+  head -1 "$sums" >"$tmpdir/first"
+  mv "$tmpdir/first" "$sums"
+done
 printf '%s  %s\n' "$sum_b" opcs-1.2.3-aarch64-pc-windows-msvc.zip >>"$sums"
 winget_dir="$("$root/bin/make-winget" 1.2.3 2026-01-02 "$sums" "$tmpdir/winget")"
 assert_eq "$winget_dir" "$tmpdir/winget/manifests/o/opcs-rust/opcs/1.2.3" "make-winget path"

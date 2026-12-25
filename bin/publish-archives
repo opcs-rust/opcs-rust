@@ -1,0 +1,59 @@
+#!/usr/bin/env bash
+# Publish the build job's archives, preserving published bytes (spec/08 rule 6).
+# Usage: bin/publish-archives TAG DIST
+set -euo pipefail
+tag="${1:?expected a release tag}"
+cd "${2:?expected a distribution directory}"
+archives=(*.tar.gz *.zip)
+for archive in "${archives[@]}"; do
+  [[ -s "$archive" ]] || { echo "Missing archive: $archive" >&2; exit 1; }
+done
+
+if ! assets="$(gh release view "$tag" --json assets --jq '.assets[].name')"; then
+  # Creation cannot replace an existing release if the lookup failed.
+  shasum -a 256 -- "${archives[@]}" > SHA256SUMS
+  gh release create "$tag" --verify-tag --title "$tag" \
+    --notes "Prebuilt opcs binaries for macOS, Linux and Windows." \
+    -- "${archives[@]}" SHA256SUMS
+  exit 0
+fi
+
+published="$(mktemp -d)"
+trap 'rm -rf "$published"' EXIT
+has_asset() { grep -Fxq -- "$1" <<<"$assets"; }
+
+# A new build may have different timestamps. Hash the actual release for
+# existing assets, and use local bytes only where an archive is missing.
+missing=()
+for archive in "${archives[@]}"; do
+  if has_asset "$archive"; then
+    gh release download "$tag" --pattern "$archive" --dir "$published"
+  else
+    cp "$archive" "$published/"
+    missing+=("$archive")
+  fi
+done
+(cd "$published" && shasum -a 256 -- "${archives[@]}") > SHA256SUMS
+
+# Check all recorded digests before any upload, including a missing archive
+# for which package managers may already have pinned the old checksum.
+if has_asset SHA256SUMS; then
+  gh release download "$tag" --pattern SHA256SUMS --dir "$published"
+  awk '
+    NR == FNR { expected[$2] = $1; next }
+    NF == 0 { next }
+    NF != 2 || seen[$2]++ || expected[$2] != tolower($1) {
+      print "Unexpected or mismatched release checksum for " $2
+      exit 1
+    }
+  ' SHA256SUMS "$published/SHA256SUMS" >&2
+fi
+
+if (( ${#missing[@]} )); then
+  gh release upload "$tag" -- "${missing[@]}"
+fi
+if ! has_asset SHA256SUMS; then
+  gh release upload "$tag" -- SHA256SUMS
+elif ! cmp -s SHA256SUMS "$published/SHA256SUMS"; then
+  gh release upload "$tag" --clobber -- SHA256SUMS
+fi

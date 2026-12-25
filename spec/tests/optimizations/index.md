@@ -62,10 +62,13 @@ When `CARGO_NEXTEST=0` is set or `cargo-nextest` is unavailable, `bin/ci-local` 
 | `site-check` (`opcs-rust.github.io`: `pnpm run check`, `pnpm run test`) | deferred | when `site=true` | yes | yes | `site` |
 | `site-build` (`opcs-rust.github.io`: `pnpm run build`) | deferred | when `site=true` (`--full`) | deferred | yes | `site` |
 | `rust-coverage` (`bin/test-coverage`, 99% line floor) | deferred | when `rust=true` (`--full`) | deferred | yes | `test` |
-| `rust-msrv` (`bin/make-ci-minimum-supported-rust-version`, N-2/N-1) | deferred | when `rust=true` (`--full`) | deferred | yes | `msrv` (`1.98`, `1.99`) |
+| `rust-msrv` (`bin/make-ci-minimum-supported-rust-version`, N-2/N-1) | deferred | when `rust=true` (`--full`) | deferred | yes | `msrv` (`1.99`, `1.100`) |
 | `make test-benchmarks` (`bin/test-benchmarks`, Criterion `--test`) | manual | — | manual | manual | — |
 
 Cargo gates pass `--all-features`, so the facade's optional crates are checked.
+The local MSRV gate prints each selected compiler version and uses
+`rustup run` for Cargo so a standalone Cargo earlier on `PATH` cannot
+silently select a different compiler.
 
 Note: `opcs-core` integration tests (`spec_citations`, `published_data`, `no_panic`) read files across `spec/`, `opcs-rust.github.io/`, and `skills/`. `--changed` runs them, as `cross-test`, when one of those files changes. `--smoke` without `--changed` defers them.
 

@@ -65,6 +65,10 @@ submit them to `microsoft/winget-pkgs` as one pull request per version.
 
 ## Done
 
+- [x] Addressed the [December 25 audit](docs/audits/2026-12-25.md). Fixed
+  release retries and winget checksums, release ordering and category
+  lookups, padded keys, Rust toolchain selection and website metadata and
+  navigation. Updated the Rust window to 1.99 through 1.101 (2026-12-25).
 - [x] Homebrew installs opcs 0.4.3 from bottles, so outdated Command Line Tools
   no longer stop it (2026-12-24).
 - [x] Protected `main`, and turned on Dependabot and secret scanning

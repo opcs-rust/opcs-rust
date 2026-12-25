@@ -133,6 +133,19 @@ fn release_rule_5() {
     assert_eq!(opcs(&["search", "--release", p]).0, 2);
     assert_eq!(opcs(&["search", "--release", p, "  "]).0, 2);
     assert_eq!(opcs(&["title", "--file", p, "C47.8"]).0, 2);
+    assert_eq!(opcs(&["title", "--release", p, "C47.8", "bad"]).0, 2);
+    std::fs::write(&f, "A01\tsample\n A011 \ttitle\n").unwrap();
+    let (code, out, err) = opcs(&["search", "--release", p, "title"]);
+    assert_eq!(code, 2);
+    assert!(out.is_empty());
+    assert!(err.contains("line 2:"), "{err}");
+    let ordered = "L99.9\tx\nO01.1\tx\nO56.1\tx\nM01.1\tx\nW38.1\tx\nW38.9\tx\nW38.0\tx\n";
+    std::fs::write(&f, ordered.lines().rev().collect::<Vec<_>>().join("\n")).unwrap();
+    assert_eq!(opcs(&["search", "--release", p, "x"]).1, ordered);
+    assert_eq!(
+        opcs(&["title", "--release", p, "W38.0", "M01.1"]).1,
+        "W38.0\tx\nM01.1\tx\n"
+    );
     std::fs::write(&f, "invalid row").unwrap();
     let (code, out, err) = opcs(&["title", "--release", p, "C47.8"]);
     assert_eq!(code, 2);

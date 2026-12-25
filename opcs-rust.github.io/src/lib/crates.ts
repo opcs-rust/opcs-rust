@@ -21,4 +21,4 @@ export const crates: Crate[] = [...(generated as Crate[])].sort(
 );
 
 export const WORKSPACE_VERSION = crates[0]?.version ?? '0.4.3';
-export const WORKSPACE_MSRV = crates[0]?.rustVersion ?? '1.98';
+export const WORKSPACE_MSRV = crates[0]?.rustVersion ?? '1.99';

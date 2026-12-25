@@ -28,6 +28,17 @@ fn benchmarks(c: &mut Criterion) {
     c.bench_function("Classification::search/1000", |b| {
         b.iter(|| release.search(black_box("title 12")))
     });
+    let categories: Vec<_> = (0..100)
+        .map(|n| Category::parse(&format!("A{n:02}")).expect("synthetic category"))
+        .collect();
+    c.bench_function("Classification::codes_in/100-categories", |b| {
+        b.iter(|| {
+            black_box(&categories)
+                .iter()
+                .map(|&category| release.codes_in(category).count())
+                .sum::<usize>()
+        })
+    });
 }
 
 criterion_group!(benches, benchmarks);

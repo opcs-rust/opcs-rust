@@ -1,0 +1,91 @@
+#!/bin/sh
+# Run release retries offline against a directory of simulated assets.
+set -eu
+root="$(cd "$(dirname "$0")/.." && pwd)"
+work="$(mktemp -d)"
+trap 'rm -rf "$work"' EXIT
+cd "$work"
+mkdir bin dist
+export PATH="$work/bin:$PATH" remote="$work/remote" log="$work/uploads"
+cat >bin/gh <<'MOCK'
+#!/bin/sh
+set -eu
+[ "$1" = release ] && [ "$3" = v1.2.3 ] || exit 2
+action="$2"
+shift 3
+case "$action" in
+  view) ls -1 "$remote" 2>/dev/null ;;
+  download)
+    [ "$1" = --pattern ] && [ "$3" = --dir ] || exit 2
+    cp "$remote/$2" "$4/"
+    ;;
+  create)
+    mkdir "$remote"
+    while [ "$1" != -- ]; do shift; done
+    shift
+    cp "$@" "$remote/"
+    ;;
+  upload)
+    echo "$*" >>"$log"
+    if [ "$1" = --clobber ]; then
+      [ "$*" = "--clobber -- SHA256SUMS" ] || exit 2
+      shift
+    else
+      for file in "$@"; do [ ! -e "$remote/$file" ] || exit 2; done
+    fi
+    [ "$1" = -- ] || exit 2
+    shift
+    cp "$@" "$remote/"
+    ;;
+  *) exit 2 ;;
+esac
+MOCK
+chmod +x bin/gh
+publish() { "$root/bin/publish-archives" v1.2.3 dist; }
+printf 'linux' >dist/a.tar.gz
+printf 'windows' >dist/b.zip
+publish
+cp dist/SHA256SUMS original
+(cd remote && shasum -a 256 -c SHA256SUMS >/dev/null)
+
+# New builds can differ. Repair a partial manifest from published bytes.
+printf 'rebuilt' >dist/a.tar.gz
+head -1 original >remote/SHA256SUMS
+publish
+[ "$(cat "$log")" = "--clobber -- SHA256SUMS" ]
+cmp original remote/SHA256SUMS
+[ "$(cat remote/a.tar.gz)" = linux ]
+
+# After a partial upload, publish new files first, then replace only the list.
+: >"$log"
+rm remote/b.zip
+head -1 original >remote/SHA256SUMS
+publish
+[ "$(cat "$log")" = "-- b.zip
+--clobber -- SHA256SUMS" ]
+cmp original remote/SHA256SUMS
+
+# A recorded but absent file can only be restored with the same bytes.
+: >"$log"
+rm remote/b.zip
+printf 'different' >dist/b.zip
+if publish 2>/dev/null; then exit 1; fi
+[ ! -s "$log" ]
+printf 'windows' >dist/b.zip
+publish
+[ "$(cat "$log")" = "-- b.zip" ]
+
+# Detect a mismatch on a live file before adding anything else.
+: >"$log"
+printf 'changed' >remote/b.zip
+if publish 2>/dev/null; then exit 1; fi
+[ ! -s "$log" ]
+cp dist/b.zip remote/b.zip
+rm remote/SHA256SUMS
+publish
+[ "$(cat "$log")" = "-- SHA256SUMS" ]
+cmp original remote/SHA256SUMS
+: >"$log"
+publish
+[ ! -s "$log" ]
+cmp original dist/SHA256SUMS
