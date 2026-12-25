@@ -184,6 +184,27 @@ for version in 1.99 1.100; do
   done
 done
 
+# Empty overrides disable wrappers from Cargo config. Unset variables do not.
+wrapper_repo="$tmpdir/versions"
+cp "$root/bin/ci-local" "$root/bin/check-docs" "$root/bin/test-coverage" "$wrapper_repo/bin/"
+cat >"$wrapper_repo/bin/cargo" <<'EOF'
+#!/bin/sh
+set -eu
+[ "${RUSTC_WRAPPER-unset}" = "" ] && [ "${RUSTC_WORKSPACE_WRAPPER-unset}" = "" ]
+EOF
+cat >"$wrapper_repo/bin/rustup" <<'EOF'
+#!/bin/sh
+[ "$*" = "which cargo" ] && command -v cargo
+EOF
+chmod +x "$wrapper_repo/bin/cargo" "$wrapper_repo/bin/rustup"
+(
+  export PATH="$wrapper_repo/bin:$PATH" CI_LOCAL_IN_SELF_TEST=1 CI_KEEP_CACHE=0 CARGO_NEXTEST=0
+  export RUSTC_WRAPPER=kache RUSTC_WORKSPACE_WRAPPER=kache
+  "$wrapper_repo/bin/ci-local" --smoke >/dev/null 2>&1
+  unset RUSTC_WRAPPER RUSTC_WORKSPACE_WRAPPER
+  "$wrapper_repo/bin/test-coverage"
+)
+
 git -C "$docs_repo" init -q -b main
 git -C "$docs_repo" config user.name "Test User"
 git -C "$docs_repo" config user.email "test@example.com"

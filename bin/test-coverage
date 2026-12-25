@@ -8,8 +8,9 @@ set -eu
 cd "$(dirname "$0")/.."
 # Cached objects can remap the same source to both /src and the checkout,
 # splitting unit and integration coverage across duplicate files.
-case "${RUSTC_WRAPPER:-}" in
-  kache|*/kache) export RUSTC_WRAPPER='' ;;
+export RUSTC_WRAPPER='' RUSTC_WORKSPACE_WRAPPER=''
+case "${CARGO_TARGET_AARCH64_APPLE_DARWIN_RUNNER:-}" in
+  *kache*) unset CARGO_TARGET_AARCH64_APPLE_DARWIN_RUNNER ;;
 esac
 # Another cargo first on PATH, such as Homebrew's, ignores rust-toolchain.toml
 # and lacks llvm-tools. Put the pinned toolchain first.
