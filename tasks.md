@@ -56,7 +56,7 @@ submit them to `microsoft/winget-pkgs` as one pull request per version.
 - [ ] Publish `../apt` as the public repository `opcs-rust/apt`: create a
   signing key, run `./repository.sh <key-id>`, push, serve `docs/` with
   GitHub Pages, then confirm `sudo apt install opcs`. The local
-  package is 0.4.3, built and tested.
+  package is 0.5.0, built and tested.
 
 ## Ongoing maintenance
 
@@ -65,6 +65,9 @@ submit them to `microsoft/winget-pkgs` as one pull request per version.
 
 ## Done
 
+- [x] Released 0.5.0 to crates.io, GitHub and the Homebrew tap, published the
+  website, and tested the local Debian packages on Debian and Ubuntu for
+  amd64 and arm64 (2026-12-25).
 - [x] Addressed the [December 25 audit](docs/audits/2026-12-25.md). Fixed
   release retries and winget checksums, release ordering and category
   lookups, padded keys, Rust toolchain selection and website metadata and
