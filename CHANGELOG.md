@@ -3,7 +3,7 @@
 Notable changes to the `opcs` crates, newest first. All four crates share one
 version. While it is `0.x`, a minor release may break compatibility.
 
-## Unreleased
+## 0.5.0 (2026-12-25)
 
 - The minimum Rust version is now 1.99, up from 1.98.
 - Release iterators and `opcs search` follow Tabular List order, including
