@@ -39,7 +39,10 @@ How the website (`opcs-rust.github.io/`) is translated, per
   `x-default` for en-us, and Open Graph tags (`src/lib/seo.ts` and the root
   layout).
 - The canonical URLs of the en-us pages are `/` and `/chapters`. Sitemaps list
-  only canonical URLs, and `robots.txt` names the site-wide one.
+  only canonical URLs, and `robots.txt` names the site-wide one. JSON-LD page
+  IDs, URLs and breadcrumbs use those same canonical URLs.
+- The header and home page find the translated chapters topic by the peer
+  ID of the canonical chapters topic, independent of slug order.
 - Unknown paths get `404.html`, in the language of the path's locale. It is not
   indexed.
 - The locale picker navigates only when the locale changes, never on load.

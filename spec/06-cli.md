@@ -18,7 +18,8 @@ except for `opcs fake` without a seed (rule 7).
    `opcs search --release <FILE> <WORDS>...` load a release file (spec/05)
    and print `CODE<TAB>TITLE` lines; a code absent from the release prints
    `CODE<TAB>(not in release)` and makes the exit status 1. `--release <FILE>`
-   is given once, before or after the codes or words.
+   is given once, before or after the codes or words. Search results follow
+   spec/05 rule 5. Title lookups preserve argument order.
 6. Usage errors (including non-UTF-8 arguments), parse errors, unreadable
    files, empty search queries, and unknown ids print a message to stderr
    and exit 2. `opcs --help` (or no arguments, or `--help` or `-h` after a

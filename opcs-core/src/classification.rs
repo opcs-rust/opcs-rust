@@ -77,11 +77,55 @@ impl From<std::io::Error> for LoadError {
     }
 }
 
+// Field order implements spec/01 rule 6 without changing public Ord.
+// Compute the chapter once per lookup, outside the tree comparisons.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
+struct CategoryKey {
+    chapter: char,
+    section: Section,
+    category: Category,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
+enum Section {
+    Regular,
+    Overflow,
+    Y90,
+}
+
+impl From<Category> for CategoryKey {
+    fn from(category: Category) -> Self {
+        let (chapter, section) = match category.as_str() {
+            "Y90" => ('Y', Section::Y90),
+            _ if category.is_overflow() => (
+                category.chapter().map_or(char::MAX, crate::Chapter::letter),
+                Section::Overflow,
+            ),
+            _ => (category.letter(), Section::Regular),
+        };
+        Self {
+            chapter,
+            section,
+            category,
+        }
+    }
+}
+
+type CodeKey = (CategoryKey, u8);
+
+fn code_key(code: Code) -> CodeKey {
+    let rank = match code.subdivision() {
+        0 => 10,
+        digit => digit,
+    };
+    (code.category().into(), rank)
+}
+
 /// The categories and codes of one OPCS-4 release, with their titles.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct Classification {
-    categories: BTreeMap<Category, String>,
-    codes: BTreeMap<Code, String>,
+    categories: BTreeMap<CategoryKey, String>,
+    codes: BTreeMap<CodeKey, (Code, String)>,
 }
 
 impl Classification {
@@ -89,7 +133,7 @@ impl Classification {
     /// three characters is a category heading; four (`A011`) or five
     /// (`A01.1`) is a code. Blank lines and a UTF-8 byte order mark at the
     /// start of the file are skipped; trailing `\r` is removed. Columns after
-    /// the title are ignored.
+    /// the title are ignored. The code column must be unpadded.
     ///
     /// # Errors
     ///
@@ -110,7 +154,7 @@ impl Classification {
                 continue;
             }
             let mut cols = text.split('\t');
-            let key = cols.next().unwrap_or("").trim();
+            let key = cols.next().unwrap_or("");
             let title = cols
                 .next()
                 .ok_or(LoadError::MissingTab { line: line_no })?
@@ -127,12 +171,16 @@ impl Classification {
         let dup = |code: String| LoadError::Duplicate { line, code };
         if key.chars().count() == 3 {
             let c = Category::parse(key).map_err(|error| LoadError::BadCode { line, error })?;
-            if self.categories.insert(c, title.to_owned()).is_some() {
+            if self.categories.insert(c.into(), title.to_owned()).is_some() {
                 return Err(dup(c.to_string()));
             }
         } else {
             let c = Code::parse(key).map_err(|error| LoadError::BadCode { line, error })?;
-            if self.codes.insert(c, title.to_owned()).is_some() {
+            if self
+                .codes
+                .insert(code_key(c), (c, title.to_owned()))
+                .is_some()
+            {
                 return Err(dup(c.to_string()));
             }
         }
@@ -154,34 +202,39 @@ impl Classification {
     /// True when the release contains this code.
     #[must_use]
     pub fn contains(&self, code: Code) -> bool {
-        self.codes.contains_key(&code)
+        self.codes.contains_key(&code_key(code))
     }
 
     /// The title of a code.
     #[must_use]
     pub fn title(&self, code: Code) -> Option<&str> {
-        self.codes.get(&code).map(String::as_str)
+        self.codes.get(&code_key(code)).map(|(_, t)| t.as_str())
     }
 
     /// The title of a category heading.
     #[must_use]
     pub fn category_title(&self, category: Category) -> Option<&str> {
-        self.categories.get(&category).map(String::as_str)
+        self.categories.get(&category.into()).map(String::as_str)
     }
 
     /// Every code with its title, in Tabular List order.
     pub fn codes(&self) -> impl Iterator<Item = (Code, &str)> {
-        self.codes.iter().map(|(c, t)| (*c, t.as_str()))
+        self.codes.values().map(|(c, t)| (*c, t.as_str()))
     }
 
     /// Every category heading with its title, in Tabular List order.
     pub fn categories(&self) -> impl Iterator<Item = (Category, &str)> {
-        self.categories.iter().map(|(c, t)| (*c, t.as_str()))
+        self.categories
+            .iter()
+            .map(|(key, t)| (key.category, t.as_str()))
     }
 
-    /// The codes in one category, in order.
+    /// The codes in one category, in Tabular List order (spec/05 rule 5).
     pub fn codes_in(&self, category: Category) -> impl Iterator<Item = (Code, &str)> {
-        self.codes().filter(move |(c, _)| c.category() == category)
+        let key = CategoryKey::from(category);
+        self.codes
+            .range((key, u8::MIN)..=(key, u8::MAX))
+            .map(|(_, (code, title))| (*code, title.as_str()))
     }
 
     /// Codes whose title contains every whitespace-separated word of `query`,
@@ -228,6 +281,64 @@ mod tests {
         assert_eq!(hits.len(), 1);
         assert_eq!(hits[0].0.as_str(), "C47.9");
         assert!(c.search("   ").is_empty());
+    }
+
+    #[test]
+    fn publication_order_and_category_bounds() {
+        let categories = [
+            "L99", "O01", "O56", "M01", "W37", "W38", "W39", "O06", "X01", "Y99", "O44", "O48",
+            "Y90", "Z01", "Z99", "O11", "O57", "O99",
+        ];
+        let mut rows = String::from("W38.0\tsample zero\nW38.9\tsample nine\n");
+        for cat in categories.iter().rev() {
+            rows.push_str(&format!("{cat}\tgroup\n{cat}1\tsample\n"));
+        }
+        let release = Classification::from_reader(rows.as_bytes()).unwrap();
+        assert_eq!(
+            release
+                .categories()
+                .map(|(c, _)| c.to_string())
+                .collect::<Vec<_>>(),
+            categories
+        );
+        let expected = [
+            "L99.1", "O01.1", "O56.1", "M01.1", "W37.1", "W38.1", "W38.9", "W38.0", "W39.1",
+            "O06.1", "X01.1", "Y99.1", "O44.1", "O48.1", "Y90.1", "Z01.1", "Z99.1", "O11.1",
+            "O57.1", "O99.1",
+        ];
+        let codes: Vec<_> = release.codes().collect();
+        assert_eq!(
+            codes.iter().map(|(c, _)| c.to_string()).collect::<Vec<_>>(),
+            expected
+        );
+        assert_eq!(release.search("sample"), codes);
+        for (cat, title) in release.categories() {
+            assert_eq!(release.category_title(cat), Some(title));
+            assert!(
+                release
+                    .codes_in(cat)
+                    .eq(codes.iter().copied().filter(|(c, _)| c.category() == cat))
+            );
+        }
+        assert_eq!(release.codes_in("W40".parse().unwrap()).count(), 0);
+        for (code, title) in codes {
+            assert!(release.contains(code));
+            assert_eq!(release.title(code), Some(title));
+        }
+    }
+
+    #[test]
+    fn rejects_padded_keys_rule_2() {
+        for key in [" A01", "A01 ", " A011 ", "A01.1 ", "\u{a0}A011"] {
+            let rows = format!("A02\tsample\n{key}\ttitle\n");
+            assert!(
+                matches!(
+                    Classification::from_reader(rows.as_bytes()),
+                    Err(LoadError::BadCode { line: 2, .. })
+                ),
+                "{key:?}"
+            );
+        }
     }
 
     #[test]

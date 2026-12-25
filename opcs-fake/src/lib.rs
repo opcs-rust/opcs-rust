@@ -58,9 +58,7 @@ impl Faker {
         }
         if primary.and_then(|code| code.chapter()) != Some(Chapter::K) && self.one_in(3) {
             let sides = [Laterality::Bilateral, Laterality::Right, Laterality::Left];
-            if let Some(side) = self.pick(&sides) {
-                episode.push(side.code());
-            }
+            episode.extend(self.pick(sides.into_iter()).map(Laterality::code));
         }
     }
 
@@ -101,33 +99,35 @@ impl Faker {
 
     /// One of Chapters A–X.
     fn primary_chapter(&mut self) -> Chapter {
-        let primary: Vec<Chapter> = Chapter::ALL
-            .into_iter()
-            .filter(|c| !matches!(c, Chapter::Y | Chapter::Z))
-            .collect();
-        self.pick(&primary).unwrap_or(Chapter::A)
+        let primary = Chapter::ALL.into_iter().filter(|c| !c.is_subsidiary());
+        self.pick(primary).unwrap_or(Chapter::A)
     }
 
     /// A code with a category in the chapter's published ranges.
     fn code_in(&mut self, chapter: Chapter) -> Option<Code> {
-        let categories: Vec<(char, u8)> = chapter
+        let categories = chapter
             .published_ranges()
             .iter()
-            .flat_map(|r| (r.first..=r.last).map(move |n| (r.letter, n)))
-            .collect();
-        let (letter, number) = self.pick(&categories)?;
-        let subdivision = self.pick(&[1_u8, 2, 3, 4, 5, 6, 7, 8, 9])?;
-        Code::parse(&format!("{letter}{number:02}.{subdivision}")).ok()
+            .flat_map(|r| (r.first..=r.last).map(move |n| (r.letter, n)));
+        self.pick(categories).zip(self.pick(1_u8..=9)).and_then(
+            |((letter, number), subdivision)| {
+                Code::parse(&format!("{letter}{number:02}.{subdivision}")).ok()
+            },
+        )
     }
 
     fn one_in(&mut self, n: u64) -> bool {
         self.next_u64().checked_rem(n) == Some(0)
     }
 
-    fn pick<T: Copy>(&mut self, items: &[T]) -> Option<T> {
-        let len = u64::try_from(items.len()).ok()?;
-        let index = usize::try_from(self.next_u64().checked_rem(len)?).ok()?;
-        items.get(index).copied()
+    // Count and index the same small, repeatable range without allocating a
+    // vector. Keep one random draw per choice to preserve seeded episodes.
+    fn pick<T>(&mut self, mut items: impl Iterator<Item = T> + Clone) -> Option<T> {
+        let index = u64::try_from(items.clone().count())
+            .ok()
+            .and_then(|len| self.next_u64().checked_rem(len))
+            .and_then(|offset| usize::try_from(offset).ok())?;
+        items.nth(index)
     }
 
     /// SplitMix64.
@@ -143,6 +143,13 @@ impl Faker {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn empty_and_singleton_choices() {
+        let mut faker = Faker::with_seed(42);
+        assert_eq!(faker.pick(std::iter::empty::<u8>()), None);
+        assert_eq!(faker.pick(7..=7), Some(7));
+    }
 
     #[test]
     fn drawing_gives_up_when_nothing_can_pass_rule_2() {

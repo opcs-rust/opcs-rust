@@ -88,5 +88,13 @@ export function peers(peerId: string): Record<string, string> {
 /** The canonical locale's topic with a given slug (for the root English routes). */
 export const canonicalTopic = (slug: string): Doc | undefined => topic(DEFAULT_LOCALE, slug);
 
+/** Find the chapters translation even when another topic sorts before it. */
+export function chaptersHref(docs: Doc[]): string {
+	const id = canonicalTopic('chapters')?.peerId;
+	const chapters = docs.find((doc) => doc.peerId === id);
+	if (!chapters) throw new Error('Missing chapters translation');
+	return chapters.href;
+}
+
 /** Every page URL under one locale. */
 export const localeUrls = (locale: string): string[] => [hrefFor(locale, ''), ...topics(locale).map((t) => t.href)];

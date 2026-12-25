@@ -31,9 +31,7 @@
 	const t = $derived(ui(locale));
 	const url = $derived(canonicalUrl(page.url.pathname));
 	const homeHref = $derived((page.data.homeHref as string | undefined) ?? (locale ? `/locales/${locale}/` : '/'));
-	const chaptersHref = $derived(
-		(page.data.topicLinks as { href: string }[] | undefined)?.[0]?.href ?? '/chapters'
-	);
+	const chaptersHref = $derived((page.data.chaptersHref as string | undefined) ?? '/chapters');
 
 	function switchLocale(next: string) {
 		const target = localeTarget(next, locale ?? DEFAULT_LOCALE, peers);

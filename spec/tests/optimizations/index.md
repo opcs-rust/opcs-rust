@@ -6,7 +6,7 @@ Normative specification for the cheap-first local verification runner, change cl
 
 1. **Cheap-first fail-fast smoke loop (`bin/ci-local --smoke`):** run sub-second formatting, doc, and script self-tests before invoking `cargo clippy` and `cargo nextest` library unit tests, stopping on the first failure (`--keep-going` overrides).
 2. **Change-aware narrowing (`bin/ci-changes` + `bin/ci-local --changed`):** classify changed files into `rust`, `crates`, `docs`, `site`, `scripts`, `ci`, `benches`, and `fuzz`. Script-only and CI-only edits, and documents that no test reads, skip Cargo completely (`rust=false`, `crates=""`, `cross=false`). Other docs-only and site-only edits run only the tests that read those files (`cross=true`). When only `opcs-cli/` changes, Cargo runs only `-p opcs-cli -p opcs` (the facade re-exports the CLI); when `opcs/`, `opcs-core/`, `opcs-fake/`, or root Cargo/toolchain configuration changes, Cargo runs the whole workspace.
-3. **Clean-room reproducibility:** `bin/ci-local` strips `kache` compiler/test wrappers and `kache/shims` from `PATH` by default (`CI_KEEP_CACHE=1` opts back in) and clears git hook local env vars so nested temp-repo tests remain isolated.
+3. **Clean-room reproducibility:** `bin/ci-local` strips `kache` compiler/test wrappers and `kache/shims` from `PATH` by default (`CI_KEEP_CACHE=1` opts back in) and clears git hook local env vars so nested temp-repo tests remain isolated. Set compiler wrapper overrides to empty strings so Cargo cannot restore a cache from user configuration. Coverage always disables compiler wrappers to keep each source file under a single path.
 4. **3-mirror `pre-push` deduplication:** `origin` pushes to three remotes (GitHub, GitLab, Codefloe). `.githooks/pre-push` writes a SHA-256 fingerprint of `(mode, scope, pushed commits, HEAD, working-tree diff, status)` to `$(git rev-parse --git-dir)/ci-local-pre-push.stamp` so mirrors 2 and 3 reuse the verified result without repeating the gate run.
 5. **Preserve all safety and quality guards:** `-D warnings`, `overflow-checks = true` in `[profile.release]`, `retries = 0` in all nextest profiles, and all workspace clippy lints remain strict.
 
@@ -62,10 +62,13 @@ When `CARGO_NEXTEST=0` is set or `cargo-nextest` is unavailable, `bin/ci-local` 
 | `site-check` (`opcs-rust.github.io`: `pnpm run check`, `pnpm run test`) | deferred | when `site=true` | yes | yes | `site` |
 | `site-build` (`opcs-rust.github.io`: `pnpm run build`) | deferred | when `site=true` (`--full`) | deferred | yes | `site` |
 | `rust-coverage` (`bin/test-coverage`, 99% line floor) | deferred | when `rust=true` (`--full`) | deferred | yes | `test` |
-| `rust-msrv` (`bin/make-ci-minimum-supported-rust-version`, N-2/N-1) | deferred | when `rust=true` (`--full`) | deferred | yes | `msrv` (`1.98`, `1.99`) |
+| `rust-msrv` (`bin/make-ci-minimum-supported-rust-version`, N-2/N-1) | deferred | when `rust=true` (`--full`) | deferred | yes | `msrv` (`1.99`, `1.100`) |
 | `make test-benchmarks` (`bin/test-benchmarks`, Criterion `--test`) | manual | — | manual | manual | — |
 
 Cargo gates pass `--all-features`, so the facade's optional crates are checked.
+The local MSRV gate prints each selected compiler version and uses
+`rustup run` for Cargo so a standalone Cargo earlier on `PATH` cannot
+silently select a different compiler.
 
 Note: `opcs-core` integration tests (`spec_citations`, `published_data`, `no_panic`) read files across `spec/`, `opcs-rust.github.io/`, and `skills/`. `--changed` runs them, as `cross-test`, when one of those files changes. `--smoke` without `--changed` defers them.
 

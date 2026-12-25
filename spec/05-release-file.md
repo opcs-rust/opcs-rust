@@ -12,8 +12,11 @@ known variations.
    line.
 2. A three-character code column is a category heading; four or five
    characters is a code, with or without the dot (spec/01 rule 3).
-   Anything else is an error naming the line.
+   The code column must be unpadded. Leading or trailing whitespace in
+   that column and any other malformed key are errors naming the line.
 3. A category or code that appears twice is an error.
 4. Never commit release content. Tests use tiny hand-written rows only.
+5. `categories`, `codes`, `codes_in` and `search` use the publication order
+   in spec/01 rule 6, regardless of the input row order.
 
 Implemented in `opcs-core/src/classification.rs`.

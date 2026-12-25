@@ -12,6 +12,10 @@ on:
         description: "Existing release tag, such as v0.3.0"
         required: true
 
+concurrency:
+  group: release-${{ inputs.tag || github.ref_name }}
+  cancel-in-progress: false
+
 permissions:
   contents: read
 
@@ -102,28 +106,7 @@ jobs:
           path: dist
           merge-multiple: true
       - name: Publish the archives and their checksums
-        run: |
-          set -euo pipefail
-          cd dist
-          archives=(*.tar.gz *.zip)
-          if gh release view "$TAG" >/dev/null; then
-            # Add what is missing. Never replace a published archive: package
-            # managers pin its checksum.
-            gh release download "$TAG" --pattern SHA256SUMS
-            new=()
-            for archive in "${archives[@]}"; do
-              grep -qF "  $archive" SHA256SUMS || new+=("$archive")
-            done
-            if [ "${#new[@]}" -gt 0 ]; then
-              sha256sum -- "${new[@]}" >> SHA256SUMS
-              gh release upload "$TAG" --clobber -- "${new[@]}" SHA256SUMS
-            fi
-          else
-            sha256sum -- "${archives[@]}" > SHA256SUMS
-            gh release create "$TAG" --verify-tag --title "$TAG" \
-              --notes "Prebuilt opcs binaries for macOS, Linux and Windows." \
-              -- "${archives[@]}" SHA256SUMS
-          fi
+        run: bin/publish-archives "$TAG" dist
       - name: Write the winget manifests
         run: |
           set -euo pipefail

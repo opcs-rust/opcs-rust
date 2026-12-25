@@ -68,6 +68,13 @@ test('every page has a peer in every locale, and the peers agree', () => {
 	assert.deepEqual(content.peers('no such id'), {});
 });
 
+test('chapter navigation follows the peer ID across topic order and language', () => {
+	const docs = content.topics('cy-gb');
+	const earlier = { ...docs[0], slug: 'abc', href: '/locales/cy-gb/abc/', peerId: 'another' };
+	assert.equal(content.chaptersHref([earlier, ...docs]), '/locales/cy-gb/penodau/');
+	assert.throws(() => content.chaptersHref([earlier]), /Missing chapters/);
+});
+
 test('every translation keeps the commands, codes, links and structure', () => {
 	// What a translation must not change. Comments in code blocks are translated,
 	// word order moves inline code about, and links within the site are localized.

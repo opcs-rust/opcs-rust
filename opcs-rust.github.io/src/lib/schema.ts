@@ -4,7 +4,7 @@
 import { chapters, type Chapter } from '#lib/chapters.js';
 import { WORKSPACE_MSRV, WORKSPACE_VERSION } from '#lib/crates.js';
 import { DEFAULT_LOCALE, LOCALES, bcp47, ui } from '#lib/i18n.js';
-import { SITE_ORIGIN } from '#lib/seo.js';
+import { SITE_ORIGIN, canonicalUrl } from '#lib/seo.js';
 
 const REPO_URL = 'https://github.com/opcs-rust/opcs-rust';
 
@@ -46,7 +46,7 @@ const COPY: Record<string, LocalizedCopy> = {
 			{
 				question: 'What are the dependency, safety, and licensing guarantees?',
 				answer:
-					'The four published crates (opcs, opcs-core, opcs-cli and opcs-fake) have zero external dependencies (including dev-dependencies), forbid unsafe code (#![forbid(unsafe_code)]), use checked arithmetic, and never panic on any input their types allow. Code is licensed under your choice of MIT OR Apache-2.0 OR BSD-3-Clause OR GPL-2.0-only OR GPL-3.0-only OR OGL-UK-3.0 OR CC-BY-SA-4.0 (MSRV 1.98).'
+					`The four published crates (opcs, opcs-core, opcs-cli and opcs-fake) have zero external dependencies (including dev-dependencies), forbid unsafe code (#![forbid(unsafe_code)]), use checked arithmetic, and never panic on any input their types allow. Code is licensed under your choice of MIT OR Apache-2.0 OR BSD-3-Clause OR GPL-2.0-only OR GPL-3.0-only OR OGL-UK-3.0 OR CC-BY-SA-4.0 (MSRV ${WORKSPACE_MSRV}).`
 			}
 		]
 	},
@@ -77,7 +77,7 @@ const COPY: Record<string, LocalizedCopy> = {
 			{
 				question: '该项目有哪些依赖、安全与许可证保证？',
 				answer:
-					'已发布的四个 crate（opcs、opcs-core、opcs-cli、opcs-fake）具有零外部依赖（含开发依赖），禁止不安全代码（#![forbid(unsafe_code)]），使用受检算术，且对任意合法输入均不会 panic。代码采用七选一许可证：MIT OR Apache-2.0 OR BSD-3-Clause OR GPL-2.0-only OR GPL-3.0-only OR OGL-UK-3.0 OR CC-BY-SA-4.0（MSRV 1.98）。'
+					`已发布的四个 crate（opcs、opcs-core、opcs-cli、opcs-fake）具有零外部依赖（含开发依赖），禁止不安全代码（#![forbid(unsafe_code)]），使用受检算术，且对任意合法输入均不会 panic。代码采用七选一许可证：MIT OR Apache-2.0 OR BSD-3-Clause OR GPL-2.0-only OR GPL-3.0-only OR OGL-UK-3.0 OR CC-BY-SA-4.0（MSRV ${WORKSPACE_MSRV}）。`
 			}
 		]
 	},
@@ -108,7 +108,7 @@ const COPY: Record<string, LocalizedCopy> = {
 			{
 				question: 'निर्भरता, सुरक्षा और लाइसेंस गारंटियाँ क्या हैं?',
 				answer:
-					'प्रकाशित चारों क्रेट (opcs, opcs-core, opcs-cli, opcs-fake) में शून्य बाहरी निर्भरताएँ हैं (dev-dependencies सहित), असुरक्षित कोड निषिद्ध है (#![forbid(unsafe_code)]), जाँचा गया अंकगणित उपयोग होता है और किसी भी इनपुट पर panic नहीं होता। कोड लाइसेंस: MIT OR Apache-2.0 OR BSD-3-Clause OR GPL-2.0-only OR GPL-3.0-only OR OGL-UK-3.0 OR CC-BY-SA-4.0 (MSRV 1.98)।'
+					`प्रकाशित चारों क्रेट (opcs, opcs-core, opcs-cli, opcs-fake) में शून्य बाहरी निर्भरताएँ हैं (dev-dependencies सहित), असुरक्षित कोड निषिद्ध है (#![forbid(unsafe_code)]), जाँचा गया अंकगणित उपयोग होता है और किसी भी इनपुट पर panic नहीं होता। कोड लाइसेंस: MIT OR Apache-2.0 OR BSD-3-Clause OR GPL-2.0-only OR GPL-3.0-only OR OGL-UK-3.0 OR CC-BY-SA-4.0 (MSRV ${WORKSPACE_MSRV})।`
 			}
 		]
 	},
@@ -139,7 +139,7 @@ const COPY: Record<string, LocalizedCopy> = {
 			{
 				question: 'Beth yw’r gwarantau dibyniaeth, diogelwch a thrwyddedu?',
 				answer:
-					'Nid oes gan y pedwar crât cyhoeddedig (opcs, opcs-core, opcs-cli ac opcs-fake) unrhyw ddibyniaethau allanol (gan gynnwys dev-dependencies), maent yn gwahardd cod anniogel (#![forbid(unsafe_code)]), yn defnyddio rhifyddeg wedi’i gwirio, ac nid ydynt byth yn creu panic ar unrhyw fewnbwn. Trwydded cod: MIT OR Apache-2.0 OR BSD-3-Clause OR GPL-2.0-only OR GPL-3.0-only OR OGL-UK-3.0 OR CC-BY-SA-4.0 (MSRV 1.98).'
+					`Nid oes gan y pedwar crât cyhoeddedig (opcs, opcs-core, opcs-cli ac opcs-fake) unrhyw ddibyniaethau allanol (gan gynnwys dev-dependencies), maent yn gwahardd cod anniogel (#![forbid(unsafe_code)]), yn defnyddio rhifyddeg wedi’i gwirio, ac nid ydynt byth yn creu panic ar unrhyw fewnbwn. Trwydded cod: MIT OR Apache-2.0 OR BSD-3-Clause OR GPL-2.0-only OR GPL-3.0-only OR OGL-UK-3.0 OR CC-BY-SA-4.0 (MSRV ${WORKSPACE_MSRV}).`
 			}
 		]
 	},
@@ -170,7 +170,7 @@ const COPY: Record<string, LocalizedCopy> = {
 			{
 				question: 'ما ضمانات الاعتماديات والأمان والترخيص؟',
 				answer:
-					'لا تحتوي الحزم الأربع المنشورة (opcs وopcs-core وopcs-cli وopcs-fake) على أي اعتماديات خارجية (بما في ذلك اعتماديات التطوير)، وتمنع الشيفرة غير الآمنة (#![forbid(unsafe_code)])، وتستخدم حسابًا متحققًا منه دون panic على أي إدخال. ترخيص الشيفرة: MIT OR Apache-2.0 OR BSD-3-Clause OR GPL-2.0-only OR GPL-3.0-only OR OGL-UK-3.0 OR CC-BY-SA-4.0 (MSRV 1.98).'
+					`لا تحتوي الحزم الأربع المنشورة (opcs وopcs-core وopcs-cli وopcs-fake) على أي اعتماديات خارجية (بما في ذلك اعتماديات التطوير)، وتمنع الشيفرة غير الآمنة (#![forbid(unsafe_code)])، وتستخدم حسابًا متحققًا منه دون panic على أي إدخال. ترخيص الشيفرة: MIT OR Apache-2.0 OR BSD-3-Clause OR GPL-2.0-only OR GPL-3.0-only OR OGL-UK-3.0 OR CC-BY-SA-4.0 (MSRV ${WORKSPACE_MSRV}).`
 			}
 		]
 	}
@@ -228,7 +228,7 @@ export function homeJsonLd(locale?: string): Record<string, unknown> {
 			},
 			{
 				'@type': 'FAQPage',
-				'@id': `${SITE_ORIGIN}${pagePath}#faq`,
+				'@id': `${canonicalUrl(pagePath)}#faq`,
 				inLanguage: bcp47(locale ?? DEFAULT_LOCALE),
 				mainEntity: copy.faq.map((item) => ({
 					'@type': 'Question',
@@ -266,9 +266,7 @@ export function chaptersJsonLd(options: {
 }): Record<string, unknown> {
 	const list = options.rows?.length ? options.rows : chapters;
 	const t = ui(options.locale);
-	const encodedPath = encodeURI(decodeURI(options.path));
-	const encodedHome = encodeURI(decodeURI(options.homeHref));
-	const pageUrl = `${SITE_ORIGIN}${encodedPath}`;
+	const pageUrl = canonicalUrl(options.path);
 	return {
 		'@context': 'https://schema.org',
 		'@graph': [
@@ -288,7 +286,7 @@ export function chaptersJsonLd(options: {
 						'@type': 'ListItem',
 						position: 1,
 						name: t.home,
-						item: `${SITE_ORIGIN}${encodedHome}`
+						item: canonicalUrl(options.homeHref)
 					},
 					{
 						'@type': 'ListItem',
