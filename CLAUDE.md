@@ -29,6 +29,9 @@ Index of Standards, and a release-file loader. Plus the website.
 - Winget manifests for a release: `bin/make-winget` (spec/08 rule 8)
 - Homebrew formula and bottles for a release: `bin/make-homebrew` (spec/08
   rule 10)
+- Containers (rootless Podman, `FROM scratch`): `make container-check`,
+  `make container-build`, `make container-test`, `make container-independence`
+  (`bin/container`, `container/README.md`)
 - Website tests: `cd opcs-rust.github.io && pnpm run test`
 - Publish the website: `make publish` (git subtree split of
   `opcs-rust.github.io/` fast-forwarded into the sibling export repo
@@ -58,6 +61,10 @@ Every crate is a top-level directory.
 - `opcs-fake/` — synthetic coded episodes (spec/07), behind `opcs fake`.
 - `skills/` — agent skills (user, maintainer); `llms.txt`/`llms.json` —
   agent-readable project map. Keep them in step with spec and CLI.
+- `Containerfile`, `.containerignore`, `container/` — rootless Podman OCI
+  image recipe, supply-chain pins, static ELF verifier, exception register,
+  shared Debian `mmdebstrap` recipe, and `container/README.md`
+  (`spec/containerization-with-podman`).
 - `spec/` — distillation of the NCCS OPCS-4 (2026). Normative here.
 - `opcs-rust.github.io/` — SvelteKit 3 + Svelte 5 + Lily Design System site,
   static via adapter-static, deployed to GitHub Pages. Translated into 11

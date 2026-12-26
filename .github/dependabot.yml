@@ -26,3 +26,11 @@ updates:
     groups:
       website:
         patterns: ["*"]
+
+  - package-ecosystem: dockerfile
+    directory: /
+    schedule:
+      interval: monthly
+    groups:
+      container:
+        patterns: ["*"]

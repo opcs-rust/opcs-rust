@@ -96,6 +96,12 @@ classify_path() {
     .github/*)
       ci=true
       ;;
+    container/*.md)
+      docs=true
+      ;;
+    Containerfile | .containerignore | container/*)
+      scripts=true
+      ;;
     bin/* | .githooks/* | Makefile)
       scripts=true
       ;;

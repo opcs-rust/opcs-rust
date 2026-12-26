@@ -10,6 +10,7 @@ Agent entry point for `opcs-rust`. See [CLAUDE.md](CLAUDE.md) for the full contr
 - `make test-benchmarks` (`bin/test-benchmarks`): runs all Criterion benchmarks in `benches/` in `--test` mode.
 - `make test-coverage` (`bin/test-coverage`): runs `cargo-llvm-cov` with a 99% line coverage floor.
 - `make ci-minimum-supported-rust-version` (`bin/make-ci-minimum-supported-rust-version`): checks and tests on Rust N-2 and N-1.
+- `make container-check` / `make container-build` / `make container-test` / `make container-independence` (`bin/check-container`, `bin/container`): rootless Podman OCI build, hardened runtime tests, scanning, signing, and offline independence suite (see [container/README.md](container/README.md)).
 - `make install-hooks` (`bin/install-hooks`): enables `.githooks/pre-push` with 3-mirror stamp deduplication (`CI_PRE_PUSH_MODE=smoke|changed|fast|full|off`).
 
 Details and deferred CI matrix: [spec/tests/optimizations/index.md](spec/tests/optimizations/index.md).

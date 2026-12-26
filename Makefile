@@ -10,7 +10,7 @@
 PAGES_PREFIX := opcs-rust.github.io
 PAGES_SIBLING := ../opcs-rust.github.io
 
-.PHONY: publish github-pages ci-minimum-supported-rust-version test-coverage test-benchmarks smoke test-changed ci-fast test-ci-local install-hooks
+.PHONY: publish github-pages ci-minimum-supported-rust-version test-coverage test-benchmarks smoke test-changed ci-fast test-ci-local install-hooks container-check container-build container-test container-scan container-independence
 
 publish:
 	@git diff --quiet --ignore-submodules HEAD -- $(PAGES_PREFIX) \
@@ -57,3 +57,19 @@ test-ci-local:
 # Point this clone at the versioned .githooks/ directory.
 install-hooks:
 	bin/install-hooks
+
+# Rootless Podman container targets (spec/containerization-with-podman/index.md).
+container-check:
+	bin/check-container
+
+container-build:
+	bin/container build
+
+container-test:
+	bin/container test
+
+container-scan:
+	bin/container scan
+
+container-independence:
+	bin/container independence

@@ -233,6 +233,10 @@ if [ "$docs" = true ] || [ "$scripts" = true ] || [ "$ci" = true ] || [ "$change
   gate docs-check "$root" 'sh bin/check-docs'
 fi
 
+if [ "$scripts" = true ] || [ "$ci" = true ] || [ "$changed" = no ]; then
+  gate container-check "$root" 'sh bin/check-container'
+fi
+
 if { [ "$changed" = no ] || [ "$scripts" = true ] || [ "$ci" = true ]; } && [ "${CI_LOCAL_IN_SELF_TEST:-}" != "1" ]; then
   gate test-ci-local "$root" 'CI_LOCAL_IN_SELF_TEST=1 sh bin/test-ci-local'
 fi

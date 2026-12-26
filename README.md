@@ -31,6 +31,15 @@ Archives for macOS, Linux and Windows are also on the
 The winget package is [awaiting Microsoft's review](https://github.com/microsoft/winget-pkgs/pull/515228).
 Until it is accepted, use the Windows archive.
 
+With rootless Podman, build and run the minimal `FROM scratch` OCI image
+(see [container/README.md](container/README.md)):
+
+```sh
+make container-build
+make container-test
+bin/container run parse H22.9 O29.1
+```
+
 The Rust library: `cargo add opcs`.
 
 ## The `opcs` crate
