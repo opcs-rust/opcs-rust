@@ -42,11 +42,14 @@ submit them to `microsoft/winget-pkgs` as one pull request per version.
 ## Windows (winget)
 
 - [ ] Get `opcs-rust.opcs` 0.4.0 accepted:
-  [microsoft/winget-pkgs#515228](https://github.com/microsoft/winget-pkgs/pull/515228).
-  The contributor licence agreement is signed and Microsoft's automated checks
-  pass; a winget moderator's approval is next.
-- [ ] Then submit 0.5.1, skipping the versions between: its manifests are the `winget`
-  artifact of the v0.5.1 release run, or write them again with `bin/make-winget`.
+  [microsoft/winget-pkgs#515228](https://github.com/microsoft/winget-pkgs/pull/515228)
+  (initial `New-Package` PR; still open on 2026-12-26). The contributor
+  licence agreement is signed and Microsoft's automated checks pass
+  (`Validation-Completed`, `Azure-Pipeline-Passed`, `Needs-Attention`); a
+  winget moderator's approval is next.
+- [ ] Once `#515228` is merged, submit 0.5.1, skipping the versions between:
+  its verified manifests are the `winget` artifact of the v0.5.1 release run,
+  or write them again with `bin/make-winget`.
 - [ ] Once it is accepted, check `winget install opcs` on Windows, remove the
   "awaiting Microsoft's review" notes (`git grep 515228`, in every locale),
   and run `make publish`.
@@ -56,7 +59,8 @@ submit them to `microsoft/winget-pkgs` as one pull request per version.
 - [ ] Publish `../apt` as the public repository `opcs-rust/apt`: create a
   signing key, run `./repository.sh <key-id>`, push, serve `docs/` with
   GitHub Pages, then confirm `sudo apt install opcs`. The local
-  package is 0.5.0, built and tested.
+  package in `../apt` is 0.5.0 (built and tested); bump it to 0.5.1 before
+  publishing.
 
 ## Ongoing maintenance
 
@@ -65,6 +69,10 @@ submit them to `microsoft/winget-pkgs` as one pull request per version.
 
 ## Done
 
+- [x] Released 0.5.1 to crates.io, GitHub and the Homebrew tap, verified the
+  winget 0.5.1 manifests and multi-arch OCI container bundles in CI, and
+  published the website with updated container, CI and npm dependencies
+  (2026-12-26).
 - [x] Added rootless Podman `FROM scratch` OCI containerization (reproducible
   multi-arch builds, SBOMs, provenance, Trivy/Grype scanning, OpenSSL Ed25519
   signing and offline independence checks) and a repository-wide `shellcheck`
