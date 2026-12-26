@@ -281,8 +281,8 @@ cmd_build() {
     manifest="localhost/opcs:${ver}-multiarch"
     podman manifest rm "$manifest" >/dev/null 2>&1 || true
     podman manifest create "$manifest" >/dev/null
-    podman manifest add "$manifest" "$img_amd64" >/dev/null
-    podman manifest add "$manifest" "$img_arm64" >/dev/null
+    podman manifest add "$manifest" "containers-storage:$img_amd64" >/dev/null
+    podman manifest add "$manifest" "containers-storage:$img_arm64" >/dev/null
     echo "built multi-arch images: $img_amd64, $img_arm64, manifest $manifest"
   else
     img="$(build_one "$plat" "$offline" "$no_cache" "$custom_tag" | tail -n 1)"
