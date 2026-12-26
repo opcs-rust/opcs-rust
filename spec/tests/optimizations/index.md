@@ -50,6 +50,7 @@ When `CARGO_NEXTEST=0` is set or `cargo-nextest` is unavailable, `bin/ci-local` 
 | --- | --- | --- | --- | --- | --- |
 | `docs-check` (`bin/check-docs`, Markdown hygiene) | yes | when `docs`/`scripts`/`ci` | yes | yes | `scripts` |
 | `container-check` (`bin/check-container`, container policy) | yes | when `scripts`/`ci` | yes | yes | `scripts` |
+| `shell-check` (`bin/check-shell`, `shellcheck` lint) | yes | when `scripts`/`ci` | yes | yes | `scripts` |
 | `test-ci-local` (script + hook self-tests) | yes | when `scripts`/`ci` | yes | yes | `scripts` |
 | `rust-fmt` (`cargo fmt --all -- --check`) | yes | when `rust=true` | yes | yes | `test` |
 | `rust-clippy` (`cargo clippy ... --all-targets -- -D warnings`) | yes | when `rust=true` | yes | yes | `test` |

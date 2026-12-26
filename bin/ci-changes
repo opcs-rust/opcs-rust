@@ -106,7 +106,7 @@ classify_path() {
       scripts=true
       ;;
     opcs/LICENSE* | opcs-core/LICENSE* | opcs-cli/LICENSE* | opcs-fake/LICENSE* | \
-      opcs/*.md | opcs/*/*.md | opcs-core/*.md | opcs-core/*/*.md | opcs-cli/*.md | opcs-cli/*/*.md | opcs-fake/*.md | *.md | spec/* | skills/* | llms.txt | llms.json | LICENSE* | LICENSES/* | .gitignore)
+      opcs/*/*.md | opcs-core/*/*.md | opcs-cli/*/*.md | opcs/*.md | opcs-core/*.md | opcs-cli/*.md | opcs-fake/*.md | *.md | spec/* | skills/* | llms.txt | llms.json | LICENSES/* | LICENSE* | .gitignore)
       docs=true
       ;;
     opcs/* | opcs-core/* | opcs-fake/*)

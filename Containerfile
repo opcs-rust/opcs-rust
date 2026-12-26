@@ -96,7 +96,7 @@ RUN set -eu; \
     host_musl_triple="$(cat /tmp/host-musl-triple)"; \
     musl_triple="$(cat /tmp/target-musl-triple)"; \
     elf_machine="$(cat /tmp/target-elf-machine)"; \
-    static_flags="-C linker=rust-lld -C link-self-contained=yes -C target-feature=+crt-static"; \
+    static_flags="-C linker=rust-lld -C link-self-contained=yes -C target-feature=+crt-static --remap-path-prefix=/build=/opcs-rust"; \
     /usr/local/bin/rustc --edition 2024 -O \
         --target "$host_musl_triple" \
         -C linker=rust-lld -C link-self-contained=yes -C target-feature=+crt-static \
@@ -120,7 +120,8 @@ RUN set -eu; \
     chmod 0444 /out/etc/passwd /out/etc/group; \
     cp /build/LICENSE.md /build/LICENSE-MIT /build/LICENSE-APACHE /out/usr/share/licenses/opcs/; \
     cp -R /build/LICENSES /out/usr/share/licenses/opcs/LICENSES; \
-    chmod 0555 /out/data /out/work /out/run /out/run/secrets /out/tmp
+    chmod 0555 /out/data /out/work /out/run /out/run/secrets /out/tmp; \
+    find /out -exec env TZ=UTC touch -h -t 202001010000 {} +
 
 # Minimal runtime: opcs is a self-contained static ELF binary that performs no
 # network/TLS I/O and no local time-zone conversion (SECURITY.md), so CA

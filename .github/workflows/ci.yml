@@ -54,6 +54,7 @@ jobs:
           persist-credentials: false
       - run: bin/check-docs
       - run: bin/check-container
+      - run: CI_REQUIRE_SHELLCHECK=1 bin/check-shell
       - run: bin/test-ci-local
 
   tools:

@@ -21,6 +21,10 @@ completes them). **`spec/` is normative**: change the spec first, then code that
   (spec/locale). A content change in one locale goes into every locale.
 - `bin/`, `Makefile`, `rust-toolchain.toml` (pinned current stable), workspace
   `rust-version` = stable minus two (move the CI `msrv` job in the same change).
+- `Containerfile`, `.containerignore`, `container/` — rootless Podman OCI image
+  recipe, supply-chain pins, static ELF verifier, exception register, shared
+  Debian `mmdebstrap` recipe, and `container/README.md`
+  (`spec/containerization-with-podman`).
 
 ## Commands
 
@@ -32,6 +36,10 @@ cargo test --all-features
 cargo clippy --all-features --all-targets -- -D warnings   # must stay clean
 cargo fmt
 make ci-minimum-supported-rust-version      # check + test on N-2 and N-1
+make container-check                        # static container policy check
+make container-build                        # rootless Podman FROM scratch OCI build
+make container-test                         # hardened runtime container test suite
+make container-independence                 # 4-step offline/no-Docker/no-Google suite
 make test-benchmarks                        # Criterion benchmarks (--test mode)
 make test-coverage                          # cargo-llvm-cov, 99% line floor
 cd opcs-rust.github.io && pnpm install && pnpm run check && pnpm run build
