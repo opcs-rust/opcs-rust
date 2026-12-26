@@ -69,6 +69,11 @@ podman run --rm \
   self-hosted zot registry) bind to `127.0.0.1` only.
 - **Extra permissions:** none required by `opcs`. Passing a release file needs
   only a read-only file mount or a read-only secret mount.
+- **Reproducibility:** builds remap `/build` to `/opcs-rust`, normalize `/out`
+  file timestamps to `2020-01-01T00:00:00Z` (matching `bin/make-homebrew`), and
+  pass `--timestamp 1577836800` to `podman build`. `bin/container independence`
+  asserts that online and cold `--no-cache --network=none` builds produce the
+  same image ID.
 
 ## Supply-chain dependency inventory
 

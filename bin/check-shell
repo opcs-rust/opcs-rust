@@ -1,0 +1,16 @@
+#!/bin/sh
+# Run shellcheck over versioned shell scripts when installed.
+# Set CI_REQUIRE_SHELLCHECK=1 (used in CI) to fail when shellcheck is absent.
+set -eu
+cd "$(dirname "$0")/.."
+
+if ! command -v shellcheck >/dev/null 2>&1; then
+  if [ "${CI_REQUIRE_SHELLCHECK:-}" = "1" ]; then
+    echo "error: shellcheck is required (CI_REQUIRE_SHELLCHECK=1)" >&2
+    exit 1
+  fi
+  echo "shell-check: shellcheck not installed; skipped" >&2
+  exit 0
+fi
+
+exec shellcheck bin/* container/*.sh .githooks/*

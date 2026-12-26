@@ -23,6 +23,7 @@
 set -u
 
 # Avoid git hook env leaking into nested temp-repo tests.
+# shellcheck disable=SC2046 # git prints one variable name per line
 unset $(git rev-parse --local-env-vars) 2>/dev/null || true
 
 root="$(cd "$(dirname "$0")/.." && pwd)"
@@ -235,6 +236,7 @@ fi
 
 if [ "$scripts" = true ] || [ "$ci" = true ] || [ "$changed" = no ]; then
   gate container-check "$root" 'sh bin/check-container'
+  gate shell-check "$root" 'sh bin/check-shell'
 fi
 
 if { [ "$changed" = no ] || [ "$scripts" = true ] || [ "$ci" = true ]; } && [ "${CI_LOCAL_IN_SELF_TEST:-}" != "1" ]; then

@@ -215,7 +215,7 @@ build_one() {
     img="$custom_tag"
   fi
 
-  set -- podman build --format oci --authfile "$work/empty-auth.json" --platform "linux/$arch" -f "$root/Containerfile" -t "$img"
+  set -- podman build --format oci --timestamp 1577836800 --authfile "$work/empty-auth.json" --platform "linux/$arch" -f "$root/Containerfile" -t "$img"
   if [ "$no_cache" = yes ]; then
     set -- "$@" --no-cache
   fi
@@ -1551,6 +1551,7 @@ EOF
   step1_img="localhost/opcs:ind-step1-${arch}"
   # shellcheck disable=SC2086
   CONTAINERS_REGISTRIES_CONF="$blocked_reg" podman build --format oci \
+    --timestamp 1577836800 \
     --authfile "$work/empty-auth.json" \
     --platform "linux/$arch" \
     $add_hosts \
@@ -1584,6 +1585,7 @@ EOF
 
   step2_img="localhost/opcs:ind-step2-${arch}"
   CONTAINERS_REGISTRIES_CONF="$offline_reg" podman build --format oci \
+    --timestamp 1577836800 \
     --authfile "$work/empty-auth.json" \
     --no-cache \
     --pull=never \
@@ -1597,6 +1599,14 @@ EOF
     "$root"
   test_one_image "$step2_img" "linux/$arch"
   record_step "step2-offline-rebuild" "PASS" "cold --no-cache --pull=never --network=none rebuild and hardened tests passed"
+
+  step1_id="$(podman image inspect "$step1_img" --format '{{.Id}}')"
+  step2_id="$(podman image inspect "$step2_img" --format '{{.Id}}')"
+  if [ "$step1_id" != "$step2_id" ]; then
+    echo "error: non-reproducible build: step1 image ID $step1_id != step2 image ID $step2_id" >&2
+    exit 1
+  fi
+  record_step "step2-reproducible-digest" "PASS" "online and cold --no-cache --network=none builds produced identical image ID $step2_id"
 
   # Step 3: Archive, SBOM, provenance, independent Ed25519 sign, tamper check,
   # transfer to separate dir with public key only, registry-free load & smoke test.

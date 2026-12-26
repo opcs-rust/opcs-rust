@@ -3,6 +3,7 @@
 # bin/make-homebrew, and .githooks/pre-push.
 set -eu
 
+# shellcheck disable=SC2046 # git prints one variable name per line
 unset $(git rev-parse --local-env-vars) 2>/dev/null || true
 # Personal settings, such as commit signing, must not reach the test repos.
 export GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_SYSTEM=/dev/null
@@ -46,6 +47,7 @@ assert_not_contains() {
 }
 
 # 1. Test bin/ci-changes classification via --stdin and --format=env|human.
+rust="" crates="" cross="" docs="" site="" scripts="" ci="" benches="" fuzz=""
 classify_stdin() {
   printf '%s\n' "$@" | "$root/bin/ci-changes" --stdin --format=env
 }
@@ -124,6 +126,7 @@ assert_contains "$human_out" "crates: -p opcs-cli -p opcs" "human format crates"
 smoke_list="$("$root/bin/ci-local" --smoke --list)"
 assert_contains "$smoke_list" "docs-check" "smoke list docs-check"
 assert_contains "$smoke_list" "container-check" "smoke list container-check"
+assert_contains "$smoke_list" "shell-check" "smoke list shell-check"
 assert_contains "$smoke_list" "rust-fmt" "smoke list rust-fmt"
 assert_contains "$smoke_list" "rust-clippy" "smoke list rust-clippy"
 assert_contains "$smoke_list" "rust-test-smoke" "smoke list rust-test-smoke"
@@ -155,6 +158,7 @@ cp "$root/bin/ci-local" "$docs_repo/bin/ci-local"
 cp "$root/bin/check-docs" "$docs_repo/bin/check-docs"
 printf '#!/bin/sh\nexit 0\n' >"$docs_repo/bin/check-packages"
 printf '#!/bin/sh\nexit 0\n' >"$docs_repo/bin/check-container"
+printf '#!/bin/sh\nexit 0\n' >"$docs_repo/bin/check-shell"
 chmod +x "$docs_repo/bin/"*
 cat >"$fake_bin/cargo" <<'EOF'
 #!/bin/sh
@@ -190,7 +194,8 @@ done
 wrapper_repo="$tmpdir/versions"
 cp "$root/bin/ci-local" "$root/bin/check-docs" "$root/bin/test-coverage" "$wrapper_repo/bin/"
 printf '#!/bin/sh\nexit 0\n' >"$wrapper_repo/bin/check-container"
-chmod +x "$wrapper_repo/bin/check-container"
+printf '#!/bin/sh\nexit 0\n' >"$wrapper_repo/bin/check-shell"
+chmod +x "$wrapper_repo/bin/check-container" "$wrapper_repo/bin/check-shell"
 cat >"$wrapper_repo/bin/cargo" <<'EOF'
 #!/bin/sh
 set -eu
@@ -202,6 +207,7 @@ cat >"$wrapper_repo/bin/rustup" <<'EOF'
 EOF
 chmod +x "$wrapper_repo/bin/cargo" "$wrapper_repo/bin/rustup"
 (
+  # shellcheck disable=SC2030,SC2031 # intentional subshell PATH isolation
   export PATH="$wrapper_repo/bin:$PATH" CI_LOCAL_IN_SELF_TEST=1 CI_KEEP_CACHE=0 CARGO_NEXTEST=0
   export RUSTC_WRAPPER=kache RUSTC_WORKSPACE_WRAPPER=kache
   "$wrapper_repo/bin/ci-local" --smoke >/dev/null 2>&1
@@ -225,11 +231,13 @@ assert_not_contains "$docs_list" "rust-clippy" "docs-only list skips rust-clippy
 assert_not_contains "$docs_list" "rust-test-smoke" "docs-only list skips rust-test-smoke"
 assert_not_contains "$docs_list" "cross-test" "docs that no test reads skip cross-test"
 
+# shellcheck disable=SC2031 # intentional subshell PATH isolation
 if ! (cd "$docs_repo" && PATH="$fake_bin:$PATH" ./bin/ci-local --changed >/dev/null 2>&1); then
   fail "docs-only --changed failed or invoked cargo"
 fi
 
 printf '# Two days\n' >"$docs_repo/AGENTS.md"
+# shellcheck disable=SC2031 # intentional subshell PATH isolation
 if (cd "$docs_repo" && PATH="$fake_bin:$PATH" ./bin/ci-local --changed >/dev/null 2>&1); then
   fail "docs-check accepted a bare \"days\""
 fi
