@@ -1,0 +1,3 @@
+# Exception register for unfixed HIGH/CRITICAL findings (spec/containerization-with-podman).
+# Fixable HIGH/CRITICAL vulnerabilities and known exploited vulnerabilities (KEV) are never eligible.
+# Columns (tab-separated): id	severity	package	owner	reason	mitigation	expires

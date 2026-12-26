@@ -1,0 +1,304 @@
+#!/bin/sh
+# Static supply-chain and security policy checks for container files
+# (spec/containerization-with-podman/index.md). Needs no Podman daemon or network.
+#
+# Usage: bin/check-container [--root <dir>]
+set -eu
+
+root="$(cd "$(dirname "$0")/.." && pwd)"
+while [ $# -gt 0 ]; do
+  case "$1" in
+    --root)
+      [ $# -ge 2 ] || { echo "error: --root requires a directory" >&2; exit 64; }
+      shift
+      root="$1"
+      ;;
+    -h | --help)
+      echo "usage: bin/check-container [--root <dir>]"
+      exit 0
+      ;;
+    *)
+      echo "usage: bin/check-container [--root <dir>]" >&2
+      exit 64
+      ;;
+  esac
+  shift
+done
+
+bad=0
+err() {
+  echo "error: $*" >&2
+  bad=1
+}
+
+# 1. Required files exist.
+for rel in \
+  Containerfile \
+  .containerignore \
+  container/pins.env \
+  container/exceptions.tsv \
+  container/check_elf_static.rs \
+  container/base-debian-mmdebstrap.sh \
+  container/README.md \
+  bin/container
+do
+  if [ ! -f "$root/$rel" ]; then
+    err "missing required file: $rel"
+  fi
+done
+[ "$bad" -eq 0 ] || exit 1
+
+# Parse KEY=VALUE safely without executing shell code.
+pin_get() {
+  key="$1"
+  awk -F= -v k="$key" '
+    $0 !~ /^[[:space:]]*(#|$)/ && $1 == k {
+      print substr($0, length(k) + 2)
+      found = 1
+      exit
+    }
+    END { if (!found) exit 1 }
+  ' "$root/container/pins.env"
+}
+
+is_hex64() {
+  printf '%s\n' "$1" | grep -Eq '^[0-9a-f]{64}$'
+}
+
+has_forbidden_provider() {
+  # Reject Docker Hub and Google registries/services.
+  printf '%s\n' "$1" | grep -Eiq '(^|[^a-zA-Z0-9-])(docker\.io|gcr\.io|pkg\.dev|dl\.google\.com|googleapis\.com|googleusercontent\.com|fulcio\.sigstore\.dev|rekor\.sigstore\.dev)([^a-zA-Z0-9-]|$)'
+}
+
+# 2. Validate container/pins.env.
+for key in \
+  BUILDER_IMAGE_NAME \
+  BUILDER_IMAGE_VERSION \
+  BUILDER_IMAGE_DIGEST \
+  RUST_VERSION \
+  RUST_DIST_URL \
+  RUSTC_X86_64_GNU_SHA256 \
+  CARGO_X86_64_GNU_SHA256 \
+  RUST_STD_X86_64_GNU_SHA256 \
+  RUST_STD_X86_64_MUSL_SHA256 \
+  RUSTC_AARCH64_GNU_SHA256 \
+  CARGO_AARCH64_GNU_SHA256 \
+  RUST_STD_AARCH64_GNU_SHA256 \
+  RUST_STD_AARCH64_MUSL_SHA256 \
+  TRIVY_VERSION \
+  TRIVY_LINUX_X86_64_SHA256 \
+  TRIVY_LINUX_ARM64_SHA256 \
+  TRIVY_DB_REPOSITORY \
+  TRIVY_JAVA_DB_REPOSITORY \
+  TRIVY_CHECKS_BUNDLE_REPOSITORY
+do
+  if ! pin_get "$key" >/dev/null 2>&1; then
+    err "container/pins.env missing key: $key"
+  fi
+done
+[ "$bad" -eq 0 ] || exit 1
+
+builder_name="$(pin_get BUILDER_IMAGE_NAME)"
+builder_ver="$(pin_get BUILDER_IMAGE_VERSION)"
+builder_digest="$(pin_get BUILDER_IMAGE_DIGEST)"
+rust_ver="$(pin_get RUST_VERSION)"
+rust_dist_url="$(pin_get RUST_DIST_URL)"
+trivy_db="$(pin_get TRIVY_DB_REPOSITORY)"
+trivy_java_db="$(pin_get TRIVY_JAVA_DB_REPOSITORY)"
+trivy_checks="$(pin_get TRIVY_CHECKS_BUNDLE_REPOSITORY)"
+
+if ! printf '%s\n' "$builder_digest" | grep -Eq '^sha256:[0-9a-f]{64}$'; then
+  err "BUILDER_IMAGE_DIGEST must match sha256:<64 lowercase hex>, got '$builder_digest'"
+fi
+
+for key in \
+  RUSTC_X86_64_GNU_SHA256 \
+  CARGO_X86_64_GNU_SHA256 \
+  RUST_STD_X86_64_GNU_SHA256 \
+  RUST_STD_X86_64_MUSL_SHA256 \
+  RUSTC_AARCH64_GNU_SHA256 \
+  CARGO_AARCH64_GNU_SHA256 \
+  RUST_STD_AARCH64_GNU_SHA256 \
+  RUST_STD_AARCH64_MUSL_SHA256 \
+  TRIVY_LINUX_X86_64_SHA256 \
+  TRIVY_LINUX_ARM64_SHA256
+do
+  val="$(pin_get "$key")"
+  if ! is_hex64 "$val"; then
+    err "$key must be 64 lowercase hex digits, got '$val'"
+  fi
+done
+
+for val in "$builder_name" "$rust_dist_url" "$trivy_db" "$trivy_java_db" "$trivy_checks"; do
+  if has_forbidden_provider "$val"; then
+    err "container/pins.env references forbidden Docker or Google service: $val"
+  fi
+done
+
+if [ -f "$root/rust-toolchain.toml" ]; then
+  toolchain_ver="$(sed -nE 's/^channel[[:space:]]*=[[:space:]]*"([^"]+)".*/\1/p' "$root/rust-toolchain.toml" | head -n 1)"
+  if [ "$toolchain_ver" != "$rust_ver" ]; then
+    err "RUST_VERSION ($rust_ver) does not match rust-toolchain.toml channel ($toolchain_ver)"
+  fi
+fi
+
+# 3. Validate Containerfile.
+cf="$root/Containerfile"
+
+# Check non-comment lines for forbidden Docker/Google services.
+awk '!/^[[:space:]]*#/ { print }' "$cf" | while IFS= read -r line; do
+  if has_forbidden_provider "$line"; then
+    echo "FORBIDDEN:$line"
+  fi
+done >"${TMPDIR:-/tmp}/check-container-forb.$$"
+if [ -s "${TMPDIR:-/tmp}/check-container-forb.$$" ]; then
+  while IFS= read -r hit; do
+    err "Containerfile references forbidden Docker or Google service: ${hit#FORBIDDEN:}"
+  done <"${TMPDIR:-/tmp}/check-container-forb.$$"
+fi
+rm -f "${TMPDIR:-/tmp}/check-container-forb.$$"
+
+# Check FROM lines, final stage, USER, ENTRYPOINT, EXPOSE, and secret ARG/ENV names.
+expected_builder_ref="${builder_name}@${builder_digest}"
+cf_report="$(awk -v expected_ref="$expected_builder_ref" -v builder_ver="$builder_ver" '
+  function lower(s) { return tolower(s) }
+  {
+    raw = $0
+    if (raw ~ /^[[:space:]]*#/) {
+      if (index(raw, expected_ref) > 0 || index(raw, builder_ver) > 0) saw_ver_comment = 1
+      next
+    }
+    if (raw ~ /^[[:space:]]*$/) next
+    # Normalize leading directive
+    line = raw
+    sub(/^[[:space:]]+/, "", line)
+    split(line, tok, /[[:space:]]+/)
+    dir = toupper(tok[1])
+    if (dir == "FROM") {
+      stage_idx++
+      # Reset per-stage flags for the final stage check
+      final_user = ""
+      final_entrypoint = ""
+      final_has_expose = 0
+      # Strip optional --platform=...
+      i = 2
+      while (tok[i] ~ /^--/) i++
+      img = tok[i]
+      alias = ""
+      if (toupper(tok[i+1]) == "AS" && tok[i+2] != "") {
+        alias = lower(tok[i+2])
+      }
+      final_from = img
+      if (lower(img) == "scratch") {
+        # allowed
+      } else if (lower(img) in stages) {
+        # internal stage alias allowed
+      } else {
+        # Must be fully qualified with registry containing a dot and pinned by sha256 digest
+        if (img !~ /^[^\/]*\.[^\/]*\/.+@sha256:[0-9a-f]{64}$/) {
+          print "ERR:unpinned or unqualified FROM image: " img
+        } else if (img != expected_ref) {
+          print "ERR:FROM image does not match container/pins.env (" expected_ref "): " img
+        }
+      }
+      if (alias != "") stages[alias] = 1
+    } else if (dir == "USER") {
+      final_user = tok[2]
+    } else if (dir == "ENTRYPOINT") {
+      rest = line
+      sub(/^[^[:space:]]+[[:space:]]+/, "", rest)
+      final_entrypoint = rest
+    } else if (dir == "EXPOSE") {
+      final_has_expose = 1
+      print "ERR:Containerfile must not EXPOSE ports by default: " line
+    } else if (dir == "ARG" || dir == "ENV") {
+      name = tok[2]
+      sub(/=.*/, "", name)
+      if (toupper(name) ~ /(SECRET|TOKEN|PASSWORD|PRIVATE_KEY|CREDENTIAL|API_KEY)/) {
+        print "ERR:secret-like " dir " name in Containerfile: " name
+      }
+    }
+  }
+  END {
+    if (stage_idx == 0) {
+      print "ERR:Containerfile has no FROM directive"
+    }
+    if (lower(final_from) != "scratch") {
+      print "ERR:final runtime stage must be FROM scratch, got: " final_from
+    }
+    if (!saw_ver_comment) {
+      print "ERR:Containerfile does not record human-readable builder version " builder_ver " alongside digest"
+    }
+    if (final_user !~ /^[1-9][0-9]*:[1-9][0-9]*$/) {
+      print "ERR:final runtime stage must set explicit numeric non-root USER <uid>:<gid>, got: " final_user
+    }
+    if (final_entrypoint !~ /^\[.*\]$/) {
+      print "ERR:final runtime stage must use JSON executable-form ENTRYPOINT [...], got: " final_entrypoint
+    }
+  }
+' "$cf")"
+
+if [ -n "$cf_report" ]; then
+  printf '%s\n' "$cf_report" | while IFS= read -r line; do
+    err "${line#ERR:}"
+  done
+  bad=1
+fi
+
+# 4. Validate .containerignore.
+for pat in '.git' 'target' 'data' 'OPCS4*.txt' '*.key' '*.pem' '.env'; do
+  if ! grep -qxF "$pat" "$root/.containerignore"; then
+    err ".containerignore missing required pattern: $pat"
+  fi
+done
+
+# 5. Validate bin/container avoids privileged mode, host sockets, and docker CLI.
+bc="$root/bin/container"
+if grep -En -- '--privileged' "$bc" >/dev/null 2>&1; then
+  err "bin/container must not use --privileged"
+fi
+if grep -En '(docker\.sock|podman\.sock)' "$bc" >/dev/null 2>&1; then
+  err "bin/container must not mount host engine sockets"
+fi
+# Strip comments and quoted strings containing blocked domain literals, then check for docker CLI invocation.
+if awk '
+  /^[[:space:]]*#/ { next }
+  /(^|[[:space:];|&(`])docker([[:space:]]|$)/ { print; found = 1 }
+  END { if (!found) exit 1 }
+' "$bc" >/dev/null 2>&1; then
+  err "bin/container must not invoke the docker CLI"
+fi
+
+# 6. Validate container/exceptions.tsv schema and expiry dates.
+today="${CONTAINER_TODAY:-$(date -u +%Y-%m-%d)}"
+exc_report="$(awk -F'\t' -v today="$today" '
+  /^[[:space:]]*(#|$)/ { next }
+  {
+    if (NF != 7) {
+      print "ERR:container/exceptions.tsv line " NR ": expected 7 tab-separated fields, got " NF
+      next
+    }
+    for (i = 1; i <= 7; i++) {
+      if ($i == "" || $i ~ /^[[:space:]]+$/) {
+        print "ERR:container/exceptions.tsv line " NR ": field " i " is empty"
+      }
+    }
+    if ($2 != "HIGH" && $2 != "CRITICAL") {
+      print "ERR:container/exceptions.tsv line " NR ": severity must be HIGH or CRITICAL, got " $2
+    }
+    if ($7 !~ /^[0-9]{4}-[0-9]{2}-[0-9]{2}$/) {
+      print "ERR:container/exceptions.tsv line " NR ": expires must be YYYY-MM-DD, got " $7
+    } else if ($7 < today) {
+      print "ERR:container/exceptions.tsv line " NR ": exception " $1 " expired on " $7 " (today " today ")"
+    }
+  }
+' "$root/container/exceptions.tsv")"
+
+if [ -n "$exc_report" ]; then
+  printf '%s\n' "$exc_report" | while IFS= read -r line; do
+    err "${line#ERR:}"
+  done
+  bad=1
+fi
+
+exit "$bad"

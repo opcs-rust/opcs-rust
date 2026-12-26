@@ -14,6 +14,7 @@ https://opcs-rust.github.io/llms.json.
 - [CLAUDE.md](CLAUDE.md): agent and contributor rules, commands, layout
 - [AGENTS.md](AGENTS.md): quick-start guide and local CI workflow
 - [CONTRIBUTING.md](CONTRIBUTING.md): how to report problems and propose changes
+- [container/README.md](container/README.md): rootless Podman OCI image, supply-chain pins, scanning, signing, and independence checks
 - [tasks.md](tasks.md): pending work
 - [opcs-rust.github.io](https://opcs-rust.github.io/): project homepage (11 locales)
 
@@ -36,6 +37,7 @@ https://opcs-rust.github.io/llms.json.
 - [spec/06-cli.md](spec/06-cli.md): the opcs command-line tool
 - [spec/07-fake.md](spec/07-fake.md): synthetic episodes
 - [spec/08-crates.md](spec/08-crates.md): the crates and the facade features
+- [spec/containerization-with-podman/index.md](spec/containerization-with-podman/index.md): rootless Podman, OCI images, supply-chain independence, and verification
 - [spec/tests/optimizations/index.md](spec/tests/optimizations/index.md): local CI, nextest profiles, change classification, and pre-push deduplication
 
 ## Crates

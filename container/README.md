@@ -1,0 +1,146 @@
+# Containerization with Rootless Podman
+
+Build, verify, scan, sign, and run `opcs` as a minimal Open Container
+Initiative (OCI) image using rootless Podman, per
+[spec/containerization-with-podman](../spec/containerization-with-podman/index.md).
+
+No Docker account, Docker Hub image, Google account, Google Container
+Registry/Artifact Registry image, or Google-hosted signing service is required.
+
+## Quick start
+
+```sh
+bin/check-container                    # fast static policy check (no daemon)
+make container-build                   # rootless Podman OCI build (FROM scratch)
+make container-test                    # hardened runtime test suite
+bin/container run parse H22.9 O29.1    # run with read-only rootfs and no network
+bin/container independence             # 4-step offline & no-Docker/no-Google check
+```
+
+To query your own OPCS-4 release file without copying it into an image, mount
+it read-only or pass it as a Podman secret:
+
+```sh
+# Read-only bind mount
+podman run --rm \
+  --user 65532:65532 \
+  --read-only \
+  --cap-drop=ALL \
+  --security-opt=no-new-privileges \
+  --network=none \
+  --pids-limit=32 \
+  --memory=64m --memory-swap=64m --cpus=1 \
+  --tmpfs /tmp:rw,noexec,nosuid,nodev,size=16m \
+  -v /path/to/OPCS4.txt:/data/OPCS4.txt:ro \
+  localhost/opcs:0.5.0 title --release /data/OPCS4.txt H22.9
+
+# Podman secret mount
+podman secret create opcs_release /path/to/OPCS4.txt
+podman run --rm \
+  --user 65532:65532 \
+  --read-only \
+  --cap-drop=ALL \
+  --security-opt=no-new-privileges \
+  --network=none \
+  --pids-limit=32 \
+  --memory=64m --memory-swap=64m --cpus=1 \
+  --secret opcs_release,type=mount,uid=65532,gid=65532,mode=0400 \
+  localhost/opcs:0.5.0 title --release /run/secrets/opcs_release H22.9
+```
+
+## Runtime architecture and privilege limits
+
+- **Runtime base:** `FROM scratch`. The `opcs` binary is statically linked
+  against musl (`-C linker=rust-lld -C link-self-contained=yes -C target-feature=+crt-static`)
+  and verified by [check_elf_static.rs](check_elf_static.rs) to contain no
+  `PT_INTERP` dynamic loader and no `DT_NEEDED`, `DT_RPATH`, or `DT_RUNPATH`
+  entries. Static-PIE (`ET_DYN`) self-relocation is permitted.
+- **Omitted files:** `opcs` performs no network/TLS I/O and no local time-zone
+  conversion ([SECURITY.md](../SECURITY.md)), so CA certificates, `tzdata`,
+  shells, compilers, and package managers are omitted from the runtime stage.
+- **Included files:** `/usr/bin/opcs` (`0555`), `/etc/passwd` and `/etc/group`
+  for UID/GID `65532:65532`, license texts under `/usr/share/licenses/opcs/`,
+  and empty mountpoints `/data`, `/tmp`, `/work`, and `/run/secrets`.
+- **Entrypoint:** executable-form `["/usr/bin/opcs"]` with default `CMD ["--help"]`.
+- **User:** explicit non-root `USER 65532:65532` (separate from rootless Podman).
+- **Defaults:** `--read-only`, `--cap-drop=ALL`, `--security-opt=no-new-privileges`,
+  `--network=none`, no exposed ports, `--pids-limit=32`, `--memory=64m`,
+  `--memory-swap=64m`, `--cpus=1`. Local development services (such as a
+  self-hosted zot registry) bind to `127.0.0.1` only.
+- **Extra permissions:** none required by `opcs`. Passing a release file needs
+  only a read-only file mount or a read-only secret mount.
+
+## Supply-chain dependency inventory
+
+All image and archive digests live in [pins.env](pins.env) with human-readable
+versions alongside each SHA-256 digest.
+
+| Component | Current source | Verification / Notes | Replacement |
+|---|---|---|---|
+| Builder base image | `registry.fedoraproject.org/fedora:45` (Fedora Project) | Fully qualified, SHA-256 digest pinned in `pins.env` and `Containerfile` | Mirror in self-hosted zot or build via [base-debian-mmdebstrap.sh](base-debian-mmdebstrap.sh) |
+| Runtime base image | `scratch` (OCI empty rootfs) | Verified zero dynamic linkage via `check_elf_static.rs` | None required |
+| Rust compiler, Cargo, stdlib (GNU & musl) | `https://static.rust-lang.org/dist` (Rust Foundation) | Per-archive SHA-256 pinned in `pins.env`; matches `rust-toolchain.toml` | Offline cache dir passed via `--build-context rustcache=...` |
+| Published Cargo crates | Zero external dependencies | Workspace contains only `opcs`, `opcs-core`, `opcs-fake`, `opcs-cli` | N/A |
+| Package mirrors (builder OS) | None used at build time | No `dnf`/`apt` calls in `Containerfile`; RPM inventory saved to `/build/builder-rpms.tsv` | Self-hosted mirror if a future workload installs packages |
+| Vulnerability scanner | Trivy release archive on GitHub (`aquasecurity/trivy`) | SHA-256 pinned in `pins.env` (`bin/container install-trivy`) | Grype (`bin/container scan` falls back automatically) |
+| Vulnerability databases | `ghcr.io/aquasecurity/trivy-db:2`, `ghcr.io/aquasecurity/trivy-java-db:1`, `ghcr.io/aquasecurity/trivy-checks:2` | **Flagged upstream default:** Trivy defaults to `mirror.gcr.io/aquasec/trivy-db:2` and `mirror.gcr.io/aquasec/trivy-checks:2`; `bin/container` explicitly overrides both to `ghcr.io` | Air-gapped local DB cache (`--offline`) or Grype / RustSec advisory DB |
+| Signing & identity | Local OpenSSL Ed25519 keys (`bin/container keygen` / `sign` / `verify`) | **Flagged alternative:** Sigstore Fulcio/Rekor rely on Google-hosted infrastructure and are not used | Any independently controlled Ed25519 key, HSM, or GPG key |
+| OCI registry | Replaceable; portable `.oci.tar` archives are primary | Contributors build and test with zero registry credentials | Self-hosted [zot](https://zotregistry.dev/) on `127.0.0.1:5000` |
+| CI provider | Repository scripts (`bin/container`, `bin/check-container`) | Same commands run locally, in GitHub Actions, GitLab CI, or Codefloe | Any Linux runner with rootless Podman |
+
+## Shared minimal Debian base recipe
+
+When a future service requires CA certificates or `tzdata`,
+[base-debian-mmdebstrap.sh](base-debian-mmdebstrap.sh) builds a minimal rootfs
+from signed Debian packages (`base-files,ca-certificates,tzdata`) with an
+explicit package list and verified Debian mirror, capturing exact `dpkg`
+versions to `packages.tsv` and importing with Buildah (`--format oci`).
+
+```sh
+container/base-debian-mmdebstrap.sh --dry-run
+```
+
+## Security updates, scanning, and exceptions
+
+- **Owner:** repository maintainer (`opcs-rust`).
+- **Update automation:** Dependabot checks `Containerfile` monthly
+  (`.github/dependabot.yml`); `.github/workflows/container-maintenance.yml`
+  rebuilds, runs hardened tests, rescans with fresh vulnerability data, and
+  runs `bin/container propose-updates --check` every week.
+- **Coverage check:** `bin/container scan` asserts the CycloneDX SBOM contains
+  at least 5 components (including `opcs-core` and `opcs-cli`) and that Trivy
+  scanned at least 4 packages before accepting a zero-finding report.
+- **Blocking policy:** fixable `HIGH`/`CRITICAL` findings and any known
+  exploited vulnerability (KEV) always block a release and are never eligible
+  for an exception. Unfixed `HIGH`/`CRITICAL` findings require a complete,
+  non-expired row in [exceptions.tsv](exceptions.tsv) recording `id`,
+  `severity`, `package`, `owner`, `reason`, `mitigation`, and `expires`
+  (`YYYY-MM-DD`).
+
+## Portable OCI archive transfer and verification
+
+```sh
+# Build host
+bin/container keygen target/signer
+bin/container archive --platform linux/amd64 --out target/release-bundle
+bin/container sbom --out target/release-bundle
+bin/container provenance --out target/release-bundle
+bin/container scan --out target/release-bundle
+bin/container sign --key target/signer/signing.key --bundle target/release-bundle
+
+# Transfer target/release-bundle/ and target/signer/signing.pub (never signing.key)
+# to the receiving host, then verify, load without a registry, and smoke test:
+bin/container verify --public-key signing.pub --bundle release-bundle
+podman load -i release-bundle/opcs-oci.tar
+bin/container test --image localhost/opcs:0.5.0-amd64
+```
+
+Publishing to a replaceable OCI registry is restricted to maintainers and
+release jobs:
+
+```sh
+CONTAINER_PUBLISH_CONFIRM=1 bin/container publish \
+  --public-key signing.pub \
+  --registry 127.0.0.1:5000/opcs-rust/opcs:0.5.0 \
+  --bundle release-bundle
+```

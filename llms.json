@@ -51,6 +51,11 @@
           "description": "how to report problems and propose changes"
         },
         {
+          "title": "container/README.md",
+          "url": "container/README.md",
+          "description": "rootless Podman OCI image, supply-chain pins, scanning, signing, and independence checks"
+        },
+        {
           "title": "tasks.md",
           "url": "tasks.md",
           "description": "pending work"
@@ -109,6 +114,11 @@
           "title": "spec/08-crates.md",
           "url": "spec/08-crates.md",
           "description": "the crates and the facade features"
+        },
+        {
+          "title": "spec/containerization-with-podman/index.md",
+          "url": "spec/containerization-with-podman/index.md",
+          "description": "rootless Podman, OCI images, supply-chain independence, and verification"
         },
         {
           "title": "spec/tests/optimizations/index.md",

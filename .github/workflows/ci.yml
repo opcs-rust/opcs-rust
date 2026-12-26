@@ -53,6 +53,7 @@ jobs:
         with:
           persist-credentials: false
       - run: bin/check-docs
+      - run: bin/check-container
       - run: bin/test-ci-local
 
   tools:
@@ -106,12 +107,48 @@ jobs:
       - run: pnpm run test
       - run: pnpm run build
 
+  container:
+    name: Podman container (${{ matrix.platform }})
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { os: ubuntu-latest, platform: linux/amd64 }
+          - { os: ubuntu-24.04-arm, platform: linux/arm64 }
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Ensure rootless Podman
+        run: |
+          set -euo pipefail
+          if ! command -v podman >/dev/null 2>&1 || ! command -v newuidmap >/dev/null 2>&1; then
+            sudo apt-get update
+            sudo apt-get install -y --no-install-recommends podman uidmap slirp4netns fuse-overlayfs
+          fi
+          if ! grep -q "^$(id -un):" /etc/subuid 2>/dev/null; then
+            sudo usermod --add-subuids 100000-165535 --add-subgids 100000-165535 "$(id -un)"
+            podman system migrate
+          fi
+          if ! podman info >/dev/null 2>&1 || [ "$(podman info --format '{{.Host.Security.Rootless}}')" != "true" ]; then
+            sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
+          fi
+          test "$(podman info --format '{{.Host.Security.Rootless}}')" = "true"
+      - name: Install pinned Trivy
+        run: |
+          set -euo pipefail
+          bin/container install-trivy "$HOME/.local/bin"
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+      - name: Build, test, scan, and verify independence
+        run: bin/container ci
+
   # The one check that branch protection requires, so that renaming a job or
   # bumping the MSRV needs no settings change. Add every new job to `needs`.
   passed:
     name: CI passed
     if: always()
-    needs: [test, windows, scripts, tools, msrv, site]
+    needs: [test, windows, scripts, tools, msrv, site, container]
     runs-on: ubuntu-latest
     steps:
       - run: exit 1

@@ -1,0 +1,52 @@
+# Weekly container rebuild, hardened test, vulnerability rescan, and digest
+# update check (spec/containerization-with-podman/index.md).
+name: Container maintenance
+
+on:
+  schedule:
+    - cron: "17 6 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  maintain:
+    name: Rebuild, rescan, and check digests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Ensure rootless Podman
+        run: |
+          set -euo pipefail
+          if ! command -v podman >/dev/null 2>&1 || ! command -v newuidmap >/dev/null 2>&1; then
+            sudo apt-get update
+            sudo apt-get install -y --no-install-recommends podman uidmap slirp4netns fuse-overlayfs
+          fi
+          if ! grep -q "^$(id -un):" /etc/subuid 2>/dev/null; then
+            sudo usermod --add-subuids 100000-165535 --add-subgids 100000-165535 "$(id -un)"
+            podman system migrate
+          fi
+          if ! podman info >/dev/null 2>&1 || [ "$(podman info --format '{{.Host.Security.Rootless}}')" != "true" ]; then
+            sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
+          fi
+          test "$(podman info --format '{{.Host.Security.Rootless}}')" = "true"
+      - name: Install pinned Trivy
+        run: |
+          set -euo pipefail
+          bin/container install-trivy "$HOME/.local/bin"
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+      - name: Rebuild, test, and rescan
+        run: |
+          set -euo pipefail
+          bin/container check
+          bin/container build --no-cache
+          bin/container test
+          bin/container archive
+          bin/container sbom
+          bin/container provenance
+          bin/container scan
+      - name: Check for digest and toolchain updates
+        run: bin/container propose-updates --check

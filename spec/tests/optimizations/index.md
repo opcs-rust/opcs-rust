@@ -37,9 +37,9 @@ When `CARGO_NEXTEST=0` is set or `cargo-nextest` is unavailable, `bin/ci-local` 
 - `rust`: `true` for `opcs/*` (non-Markdown), `opcs-core/*` (non-Markdown), `opcs-fake/*` (non-Markdown), `opcs-cli/*` (non-Markdown), `Cargo.toml`, `Cargo.lock`, `rust-toolchain.toml`, `clippy.toml`, `.config/*`, or unknown paths. `false` for docs-only, site-only, scripts-only, CI-only, benches-only, and fuzz-only changes.
 - `crates`: `"-p opcs-core -p opcs-fake -p opcs-cli -p opcs"` when `opcs/`, `opcs-core/`, `opcs-fake/`, or root workspace files change; `"-p opcs-cli -p opcs"` when only `opcs-cli/` changes; `""` when `rust=false`.
 - `cross`: `true` for files that the doctests or `opcs-core/tests` read: crate `*.md`, `README.md`, `CLAUDE.md`, `tasks.md`, `spec/*`, `skills/*`, `opcs-cli/*`, and the website's `src/` and `locales/`.
-- `docs`: `true` for `*.md`, `spec/*`, `skills/*`, `llms.txt`, `llms.json`, `LICENSE*` (root and crates), `LICENSES/*`, `.gitignore`.
+- `docs`: `true` for `*.md`, `spec/*`, `skills/*`, `container/*.md`, `llms.txt`, `llms.json`, `LICENSE*` (root and crates), `LICENSES/*`, `.gitignore`.
 - `site`: `true` for `opcs-rust.github.io/*`.
-- `scripts`: `true` for `bin/*`, `.githooks/*`, `Makefile`.
+- `scripts`: `true` for `bin/*`, `.githooks/*`, `Makefile`, `Containerfile`, `.containerignore`, `container/*` (non-Markdown).
 - `ci`: `true` for `.github/*`.
 - `benches`: `true` for `benches/*`.
 - `fuzz`: `true` for `fuzz/*`.
@@ -49,6 +49,7 @@ When `CARGO_NEXTEST=0` is set or `cargo-nextest` is unavailable, `bin/ci-local` 
 | Gate / Job | `--smoke` (default) | `--changed` | `--fast` | `--full` | GitHub Actions CI |
 | --- | --- | --- | --- | --- | --- |
 | `docs-check` (`bin/check-docs`, Markdown hygiene) | yes | when `docs`/`scripts`/`ci` | yes | yes | `scripts` |
+| `container-check` (`bin/check-container`, container policy) | yes | when `scripts`/`ci` | yes | yes | `scripts` |
 | `test-ci-local` (script + hook self-tests) | yes | when `scripts`/`ci` | yes | yes | `scripts` |
 | `rust-fmt` (`cargo fmt --all -- --check`) | yes | when `rust=true` | yes | yes | `test` |
 | `rust-clippy` (`cargo clippy ... --all-targets -- -D warnings`) | yes | when `rust=true` | yes | yes | `test` |
