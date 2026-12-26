@@ -4,8 +4,8 @@
 #
 # Usage: bin/make-homebrew VERSION DIR OUT
 #
-#   gh release download v0.5.0 --pattern '*.tar.gz' --dir target/dist
-#   bin/make-homebrew 0.5.0 target/dist target/homebrew
+#   gh release download v0.5.1 --pattern '*.tar.gz' --dir target/dist
+#   bin/make-homebrew 0.5.1 target/dist target/homebrew
 #
 # DIR holds the release's macOS and Linux archives. OUT is a new directory: it
 # gets opcs.rb and bottles/. A second run on the same system makes the same files.

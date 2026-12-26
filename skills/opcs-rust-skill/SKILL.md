@@ -5,7 +5,7 @@ description: Help someone use opcs-rust, a zero-dependency Rust workspace for OP
 
 # opcs-rust-skill - using the opcs crate and CLI
 
-Version 0.5.0, MSRV 1.99, no external dependencies, no `unsafe`, no panics on any input.
+Version 0.5.1, MSRV 1.99, no external dependencies, no `unsafe`, no panics on any input.
 It ships **no OPCS-4 content** (Tabular List, Alphabetical Index): get the release from
 NHS England TRUD under its own terms and load it at run time. Facts it does carry (chapter
 titles and ranges, retired/paused codes, the 171-entry Index of Standards) are transcribed

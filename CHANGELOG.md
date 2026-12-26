@@ -3,6 +3,17 @@
 Notable changes to the `opcs` crates, newest first. All four crates share one
 version. While it is `0.x`, a minor release may break compatibility.
 
+## 0.5.1 (2026-12-26)
+
+### Added
+
+- Rootless Podman `FROM scratch` OCI container recipe (`Containerfile`,
+  `bin/container`, `bin/check-container` and `container/`), with reproducible
+  `linux/amd64` and `linux/arm64` builds, CycloneDX SBOMs, SLSA provenance,
+  Trivy and Grype vulnerability scanning, OpenSSL Ed25519 signing, portable
+  `.oci.tar` release bundles and an offline independence suite.
+- `bin/check-shell` to check every POSIX shell script with `shellcheck` in CI.
+
 ## 0.5.0 (2026-12-25)
 
 - The minimum Rust version is now 1.99, up from 1.98.

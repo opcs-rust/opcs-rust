@@ -2,7 +2,7 @@
 
 The `opcs` command-line tool for OPCS-4 (spec/06-cli.md).
 
-Version 0.5.0 targets OPCS-4.11. Version 0.1.0 targets OPCS-4.10.
+Version 0.5.1 targets OPCS-4.11. Version 0.1.0 targets OPCS-4.10.
 
 ## Install
 
