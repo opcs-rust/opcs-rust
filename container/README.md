@@ -32,7 +32,7 @@ podman run --rm \
   --memory=64m --memory-swap=64m --cpus=1 \
   --tmpfs /tmp:rw,noexec,nosuid,nodev,size=16m \
   -v /path/to/OPCS4.txt:/data/OPCS4.txt:ro \
-  localhost/opcs:0.5.0 title --release /data/OPCS4.txt H22.9
+  localhost/opcs:0.5.1 title --release /data/OPCS4.txt H22.9
 
 # Podman secret mount
 podman secret create opcs_release /path/to/OPCS4.txt
@@ -45,7 +45,7 @@ podman run --rm \
   --pids-limit=32 \
   --memory=64m --memory-swap=64m --cpus=1 \
   --secret opcs_release,type=mount,uid=65532,gid=65532,mode=0400 \
-  localhost/opcs:0.5.0 title --release /run/secrets/opcs_release H22.9
+  localhost/opcs:0.5.1 title --release /run/secrets/opcs_release H22.9
 ```
 
 ## Runtime architecture and privilege limits
@@ -137,7 +137,7 @@ bin/container sign --key target/signer/signing.key --bundle target/release-bundl
 # to the receiving host, then verify, load without a registry, and smoke test:
 bin/container verify --public-key signing.pub --bundle release-bundle
 podman load -i release-bundle/opcs-oci.tar
-bin/container test --image localhost/opcs:0.5.0-amd64
+bin/container test --image localhost/opcs:0.5.1-amd64
 ```
 
 Publishing to a replaceable OCI registry is restricted to maintainers and
@@ -146,6 +146,6 @@ release jobs:
 ```sh
 CONTAINER_PUBLISH_CONFIRM=1 bin/container publish \
   --public-key signing.pub \
-  --registry 127.0.0.1:5000/opcs-rust/opcs:0.5.0 \
+  --registry 127.0.0.1:5000/opcs-rust/opcs:0.5.1 \
   --bundle release-bundle
 ```

@@ -45,8 +45,8 @@ submit them to `microsoft/winget-pkgs` as one pull request per version.
   [microsoft/winget-pkgs#515228](https://github.com/microsoft/winget-pkgs/pull/515228).
   The contributor licence agreement is signed and Microsoft's automated checks
   pass; a winget moderator's approval is next.
-- [ ] Then submit 0.5.0, skipping the versions between: its manifests are the `winget`
-  artifact of the v0.5.0 release run, or write them again with `bin/make-winget`.
+- [ ] Then submit 0.5.1, skipping the versions between: its manifests are the `winget`
+  artifact of the v0.5.1 release run, or write them again with `bin/make-winget`.
 - [ ] Once it is accepted, check `winget install opcs` on Windows, remove the
   "awaiting Microsoft's review" notes (`git grep 515228`, in every locale),
   and run `make publish`.
@@ -65,6 +65,10 @@ submit them to `microsoft/winget-pkgs` as one pull request per version.
 
 ## Done
 
+- [x] Added rootless Podman `FROM scratch` OCI containerization (reproducible
+  multi-arch builds, SBOMs, provenance, Trivy/Grype scanning, OpenSSL Ed25519
+  signing and offline independence checks) and a repository-wide `shellcheck`
+  gate (2026-12-26).
 - [x] Released 0.5.0 to crates.io, GitHub and the Homebrew tap, published the
   website, and tested the local Debian packages on Debian and Ubuntu for
   amd64 and arm64 (2026-12-25).
