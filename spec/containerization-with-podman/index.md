@@ -104,7 +104,9 @@ the source package, distribution, revision and architecture. Use the Alpine
 advisory database for this component so backported fixes are accounted for.
 Require scanner observations for every name and
 version. Parse exception dates as calendar dates. Check both ends of the
-early-close pipeline. Verify the Debian inventory and run the hardened
+early-close pipeline. Require the container process to exit zero. Accept
+a client SIGPIPE or Podman's explicit broken-stdout attach diagnostic
+only after the reader has received its first line. Verify the Debian inventory and run the hardened
 smoke test before reporting success.
 
 Require a separately configured verification key for signed releases.

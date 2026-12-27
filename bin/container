@@ -525,15 +525,18 @@ test_one_image() {
   pipe_name="opcs-${pipe_dir##*/}"
   lifecycle="--name=$pipe_name"
   client_status=0
-  hrun fake --count 2000 --seed 42 >"$pipe_dir/output" || client_status=$?
+  LC_ALL=C hrun fake --count 2000 --seed 42 >"$pipe_dir/output" 2>"$pipe_dir/client" || client_status=$?
   wait "$reader"
   producer_status="$(podman wait "$pipe_name")"
   podman rm "$pipe_name" >/dev/null
   pipe_line="$(cat "$pipe_dir/first")"
+  client_error="$(cat "$pipe_dir/client")"
   rm -rf "$pipe_dir"
-  case "$client_status" in
-    0|141) ;;
-    *) echo "error: pipe client failed ($client_status)" >&2; exit 1 ;;
+  # Linux Podman can report an attach error instead of receiving SIGPIPE.
+  # A generic 126 can also mean execution failed, so match only this message.
+  case "$client_status:$client_error" in
+    0:*|141:*|"126:Error: attaching to container "*": write /dev/stdout: broken pipe") ;;
+    *) echo "error: pipe client failed ($client_status): $client_error" >&2; exit 1 ;;
   esac
   if [ "$producer_status" != 0 ] || [ -z "$pipe_line" ]; then
     echo "error: early pipe close failed (producer status $producer_status)" >&2

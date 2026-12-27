@@ -637,7 +637,7 @@ EOF
 printf '#!/bin/sh\necho fixture\n' >"$debian/bin/buildah"
 chmod +x "$debian/bin/"*
 run_debian() {
-  CASE="$1" TRACE="$debian/trace" PATH="$debian/bin:$PATH" \
+  CASE="$1" TRACE="$debian/trace" PATH="$debian/bin:/usr/bin:/bin" \
     "$root/container/base-debian-mmdebstrap.sh" --keyring "$debian/keyring" --out "$debian"
 }
 for failure in empty failed smoke; do

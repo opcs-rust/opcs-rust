@@ -74,15 +74,20 @@ on fresh hosted runners. See [container verification](container/README.md).
 - [x] Reject impossible exception expiry dates.
 - [x] Check untracked site files and the export branch before publishing.
 
-## Release blocker found during verification on 27 December
+## 0.6.0 handoff
 
-- [ ] Resolve the HIGH musl findings before publishing. Grype 0.124.0
-  identified [CVE-2025-26519](https://nvd.nist.gov/vuln/detail/CVE-2025-26519)
-  and [CVE-2026-40200](https://www.openwall.com/lists/musl/2026/04/10/3)
-  against musl 1.2.5 in Rust 1.101.0's arm64 Linux target. The arm64 binary
-  had no defined `iconv` or `qsort` symbols. This check alone cannot establish
-  applicability for either architecture. Verify the patched static library
-  and rerun both scans. Keep the blocking policy and exception rules intact.
+- [x] Replace Rust's bundled musl 1.2.5 in both Linux builds. Alpine
+  1.2.6-r3 includes fixes for CVE-2025-26519 and CVE-2026-40200.
+  Both offline OCI scans checked all five components with zero findings
+  and no exceptions. The earlier affected revisions still fail the gate.
+- [ ] Configure the independently controlled Ed25519 signing key in
+  `CONTAINER_SIGNING_KEY` and the trusted public key in
+  `CONTAINER_SIGNING_PUBLIC_KEY` as described in [container/README.md](container/README.md).
+  Both repository and inherited Actions settings were absent on 27 December.
+- [ ] Complete the signed GitHub release for `v0.6.0` after key setup.
+  Verify both fresh-runner restores and the signed bundles on the release.
+  Publish and verify Homebrew bottles and the tap formula, then confirm
+  the weekly rescan retrieves both published digests.
 
 ## Release procedure
 
@@ -104,13 +109,12 @@ submit them to `microsoft/winget-pkgs` as one pull request per version.
 
 - [ ] Get `opcs-rust.opcs` 0.4.0 accepted:
   [microsoft/winget-pkgs#515228](https://github.com/microsoft/winget-pkgs/pull/515228)
-  (initial `New-Package` PR; still open on 2026-12-26). The contributor
+  (initial `New-Package` PR; still open on 2026-12-27). The contributor
   licence agreement is signed and Microsoft's automated checks pass
   (`Validation-Completed`, `Azure-Pipeline-Passed`, `Needs-Attention`); a
   winget moderator's approval is next.
-- [ ] Once `#515228` is merged, submit 0.5.1, skipping the versions between:
-  its verified manifests are the `winget` artifact of the v0.5.1 release run,
-  or write them again with `bin/make-winget`.
+- [ ] Once `#515228` is merged and the signed 0.6.0 release is live, submit
+  its verified `winget` artifact, skipping intermediate versions.
 - [ ] Once it is accepted, check `winget install opcs` on Windows, remove the
   "awaiting Microsoft's review" notes (`git grep 515228`, in every locale),
   and run `make publish`.
@@ -120,7 +124,7 @@ submit them to `microsoft/winget-pkgs` as one pull request per version.
 - [ ] Publish `../apt` as the public repository `opcs-rust/apt`: create a
   signing key, run `./repository.sh <key-id>`, push, serve `docs/` with
   GitHub Pages, then confirm `sudo apt install opcs`. The local
-  package in `../apt` is 0.5.0 (built and tested); bump it to 0.5.1 before
+  package in `../apt` is 0.5.0 (built and tested); bump it to 0.6.0 before
   publishing.
 
 ## Ongoing maintenance
