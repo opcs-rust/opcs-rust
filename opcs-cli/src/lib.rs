@@ -54,7 +54,7 @@ fn chapter_text(chapter: Option<Chapter>) -> String {
 }
 
 /// spec/06 rule 1.
-fn cmd_parse(out: &mut String, args: &[String]) -> Outcome {
+fn cmd_parse(out: &mut dyn Write, args: &[String]) -> Outcome {
     for code in parse_codes(args)? {
         let mut line = format!(
             "{code}\t{}\t{}",
@@ -66,24 +66,23 @@ fn cmd_parse(out: &mut String, args: &[String]) -> Outcome {
         } else if code.is_unspecified() {
             line.push_str("\tunspecified");
         }
-        out.push_str(&line);
-        out.push('\n');
+        line.push('\n');
+        emit(out, &line)?;
     }
     Ok(true)
 }
 
 /// spec/06 rule 2.
-fn cmd_check(out: &mut String, args: &[String]) -> Outcome {
+fn cmd_check(out: &mut dyn Write, args: &[String]) -> Outcome {
     let findings = check_sequence(&parse_codes(args)?);
     for f in &findings {
-        out.push_str(&f.to_string());
-        out.push('\n');
+        emit(out, &format!("{f}\n"))?;
     }
     Ok(!findings.iter().any(|f| f.severity() == Severity::Error))
 }
 
 /// spec/06 rule 3.
-fn cmd_chapters(out: &mut String, args: &[String]) -> Outcome {
+fn cmd_chapters(out: &mut dyn Write, args: &[String]) -> Outcome {
     if !args.is_empty() {
         return Err(Fatal("chapters takes no arguments".into()));
     }
@@ -94,18 +93,18 @@ fn cmd_chapters(out: &mut String, args: &[String]) -> Outcome {
             .map(ToString::to_string)
             .collect::<Vec<_>>()
             .join(", ");
-        out.push_str(&format!("{}\t{}\t{ranges}\n", c.letter(), c.title()));
+        emit(out, &format!("{}\t{}\t{ranges}\n", c.letter(), c.title()))?;
     }
     Ok(true)
 }
 
 /// spec/06 rule 4.
-fn cmd_standard(out: &mut String, args: &[String]) -> Outcome {
+fn cmd_standard(out: &mut dyn Write, args: &[String]) -> Outcome {
     let [id] = args else {
         return Err(Fatal("standard takes exactly one id".into()));
     };
     let s = standard(id).ok_or_else(|| Fatal(format!("{id}: no such standard")))?;
-    out.push_str(&format!("{}\t{}\tpage {}\n", s.id, s.title, s.page));
+    emit(out, &format!("{}\t{}\tpage {}\n", s.id, s.title, s.page))?;
     Ok(true)
 }
 
@@ -132,15 +131,15 @@ fn load_release(args: &[String]) -> Result<(Classification, Vec<String>), Fatal>
 }
 
 /// spec/06 rule 5.
-fn cmd_title(out: &mut String, args: &[String]) -> Outcome {
+fn cmd_title(out: &mut dyn Write, args: &[String]) -> Outcome {
     let (release, rest) = load_release(args)?;
     let mut all_found = true;
     for code in parse_codes(&rest)? {
         match release.title(code) {
-            Some(t) => out.push_str(&format!("{code}\t{t}\n")),
+            Some(t) => emit(out, &format!("{code}\t{t}\n"))?,
             None => {
                 all_found = false;
-                out.push_str(&format!("{code}\t(not in release)\n"));
+                emit(out, &format!("{code}\t(not in release)\n"))?;
             }
         }
     }
@@ -148,13 +147,13 @@ fn cmd_title(out: &mut String, args: &[String]) -> Outcome {
 }
 
 /// spec/06 rule 5.
-fn cmd_search(out: &mut String, args: &[String]) -> Outcome {
+fn cmd_search(out: &mut dyn Write, args: &[String]) -> Outcome {
     let (release, rest) = load_release(args)?;
     if rest.iter().all(|word| word.trim().is_empty()) {
         return Err(Fatal("expected search words".into()));
     }
     for (code, t) in release.search(&rest.join(" ")) {
-        out.push_str(&format!("{code}\t{t}\n"));
+        emit(out, &format!("{code}\t{t}\n"))?;
     }
     Ok(true)
 }
@@ -166,7 +165,7 @@ fn random_seed() -> u64 {
 }
 
 /// spec/06 rule 7.
-fn cmd_fake(out: &mut String, args: &[String]) -> Outcome {
+fn cmd_fake(out: &mut dyn Write, args: &[String]) -> Outcome {
     let mut count: Option<u16> = None;
     let mut seed: Option<u64> = None;
     let mut rest = args.iter();
@@ -197,24 +196,23 @@ fn cmd_fake(out: &mut String, args: &[String]) -> Outcome {
     let mut faker = Faker::with_seed(seed.unwrap_or_else(random_seed));
     for _ in 0..count.unwrap_or(1) {
         let codes: Vec<String> = faker.episode().iter().map(ToString::to_string).collect();
-        out.push_str(&codes.join(" "));
-        out.push('\n');
+        emit(out, &format!("{}\n", codes.join(" ")))?;
     }
     Ok(true)
 }
 
-fn dispatch(args: &[String], out: &mut String) -> Outcome {
+fn dispatch(args: &[String], out: &mut dyn Write) -> Outcome {
     let Some((cmd, rest)) = args.split_first() else {
-        out.push_str(USAGE);
+        emit(out, USAGE)?;
         return Ok(true);
     };
-    let command: fn(&mut String, &[String]) -> Outcome = match cmd.as_str() {
+    let command: fn(&mut dyn Write, &[String]) -> Outcome = match cmd.as_str() {
         "-h" | "--help" | "help" => {
-            out.push_str(USAGE);
+            emit(out, USAGE)?;
             return Ok(true);
         }
         "-V" | "--version" => {
-            out.push_str(VERSION);
+            emit(out, VERSION)?;
             return Ok(true);
         }
         "parse" => cmd_parse,
@@ -227,7 +225,7 @@ fn dispatch(args: &[String], out: &mut String) -> Outcome {
         other => return Err(Fatal(format!("unknown command {other:?}\n{USAGE}"))),
     };
     if rest.iter().any(|arg| arg == "--help" || arg == "-h") {
-        out.push_str(USAGE);
+        emit(out, USAGE)?;
         return Ok(true);
     }
     command(out, rest)
@@ -235,7 +233,7 @@ fn dispatch(args: &[String], out: &mut String) -> Outcome {
 
 /// Write the output. A reader that closed the pipe, such as `head`, has what
 /// it wants; any other failure lost output the caller needs (spec/06 rule 6).
-fn emit(to: &mut impl Write, text: &str) -> Result<(), Fatal> {
+fn emit(to: &mut dyn Write, text: &str) -> Result<(), Fatal> {
     match to.write_all(text.as_bytes()).and_then(|()| to.flush()) {
         Err(e) if e.kind() != ErrorKind::BrokenPipe => {
             Err(Fatal(format!("cannot write output: {e}")))
@@ -254,9 +252,7 @@ pub fn run() -> ExitCode {
                 .map_err(|_| Fatal("arguments must be UTF-8".into()))
         })
         .collect::<Result<Vec<_>, _>>();
-    let mut out = String::new();
-    let result = args.and_then(|args| dispatch(&args, &mut out));
-    match emit(&mut std::io::stdout(), &out).and(result) {
+    match args.and_then(|args| dispatch(&args, &mut std::io::stdout().lock())) {
         Ok(true) => ExitCode::SUCCESS,
         Ok(false) => ExitCode::from(1),
         Err(Fatal(msg)) => {

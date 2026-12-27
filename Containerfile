@@ -67,6 +67,7 @@ RUN set -eu; \
                 "${RUST_DIST_BASE_URL}/${archive}"; \
         fi; \
         printf '%s  %s\n' "$expected_sha" "/tmp/rust-dist/$archive" | sha256sum -c -; \
+        printf '%s %s\n' "$archive" "$expected_sha" >> /tmp/rust-inputs; \
         tar -xf "/tmp/rust-dist/$archive" -C /tmp/rust-dist; \
         "/tmp/rust-dist/${archive%.tar.xz}/install.sh" --prefix=/usr/local --disable-ldconfig; \
     }; \
@@ -113,6 +114,15 @@ RUN set -eu; \
     fi; \
     mkdir -p /out/usr/bin /out/etc /out/usr/share/licenses/opcs \
         /out/data /out/tmp /out/work /out/run/secrets; \
+    inventory=/out/usr/share/opcs; mkdir -p "$inventory"; \
+    cp /tmp/rust-inputs "$inventory/toolchain"; \
+    /usr/local/bin/cargo tree --offline -p opcs-cli --target "$musl_triple" \
+        --edges normal --prefix none --format '{p}' > /tmp/tree; \
+    awk '{print $1, $2}' /tmp/tree | LC_ALL=C sort -u > "$inventory/crates"; \
+    libc="/usr/local/lib/rustlib/$musl_triple/lib/self-contained/libc.a"; \
+    LC_ALL=C grep -azEx '[0-9]+[.][0-9]+[.][0-9]+' "$libc" > /tmp/musl-version; \
+    tr '\000' '\n' < /tmp/musl-version | sort -u > "$inventory/musl"; \
+    test "$(wc -l < "$inventory/musl")" -eq 1; \
     cp "$bin" /out/usr/bin/opcs; \
     chmod 0555 /out/usr/bin/opcs; \
     printf 'opcs:x:65532:65532:opcs:/nonexistent:/sbin/nologin\n' > /out/etc/passwd; \

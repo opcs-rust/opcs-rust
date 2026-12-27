@@ -1,0 +1,160 @@
+#!/bin/sh
+# Offline regression tests for release, build and independence failures.
+set -eu
+root="$(cd "$(dirname "$0")/.." && pwd)"
+tmp="$(mktemp -d "${TMPDIR:-/tmp}/container-gates.XXXXXX")"
+trap 'rm -rf "$tmp"' EXIT HUP INT TERM
+failed=0
+fail() {
+  echo "FAIL: $*" >&2
+  failed=1
+}
+
+# The release job must use Actions' default success condition for both matrices.
+release="$(awk '/^  [a-z]+:$/ { keep = ($1 == "release:") } keep' "$root/.github/workflows/release.yml")"
+if ! echo "$release" | grep -Fxq '    needs: [build, container, restore]' ||
+   echo "$release" | grep -q '^    if:'; then
+  fail "release must require successful native and container jobs"
+fi
+if ! echo "$release" | grep -Fq 'pattern: native-*' ||
+   ! grep -Fq "name: native-\${{ matrix.target }}" "$root/.github/workflows/release.yml"; then
+  fail "release must collect native archives separately from OCI bundles"
+fi
+
+# Run the real driver in an isolated workspace. Replace only the prerequisites
+# for the independence scan, keeping its conditional, status and report intact.
+mkdir -p "$tmp/bin" "$tmp/container" "$tmp/home"
+cp "$root/Cargo.toml" "$tmp/"
+cp "$root/container/policy.py" "$root/container/pins.env" "$root/container/exceptions.tsv" "$tmp/container/"
+printf 'exit 0\n' >"$tmp/bin/check-container"
+cat >"$tmp/prerequisites" <<'STUB'
+begin_build() { :; }
+finish_build() { :; }
+test_one_image() { :; }
+cmd_cache() { :; }
+cmd_keygen() { mkdir -p "$1"; touch "$1/signing.pub"; }
+cmd_archive() {
+  mkdir -p "$bundle_dir"
+  tar -cf "$bundle_dir/opcs-oci.tar" -C "$root" Cargo.toml
+}
+cmd_sbom() {
+  echo '{"components": [{"name": "opcs-cli", "version": "1", "purl": "pkg:cargo/opcs-cli@1"}, {"name": "opcs-core", "version": "1", "purl": "pkg:cargo/opcs-core@1"}, {"name": "opcs-fake", "version": "1", "purl": "pkg:cargo/opcs-fake@1"}, {"name": "rust-stdlib", "version": "1", "cpe":"cpe:2.3:a:fixture:rust-stdlib:1:*:*:*:*:*:*:*", "purl": "pkg:generic/rust-stdlib@1"}, {"name": "musl-libc", "version": "1", "cpe":"cpe:2.3:a:fixture:musl-libc:1:*:*:*:*:*:*:*", "purl": "pkg:generic/musl-libc@1"}]}' >"$bundle_dir/sbom.cdx.json"
+}
+cmd_provenance() { :; }
+cmd_sign() { :; }
+cmd_verify() {
+  bundle="$4"
+  case "$4" in */tampered) exit 1 ;; esac
+  case "$2" in */untrusted) exit 1 ;; esac
+}
+STUB
+sed '/^sub=/r '"$tmp/prerequisites" "$root/bin/container" >"$tmp/bin/container"
+grep -Fq 'cmd_cache() { :; }' "$tmp/bin/container" || exit 1
+cat >"$tmp/bin/podman" <<'STUB'
+#!/bin/sh
+echo "$*" >>"$TRACE"
+case "$1" in
+  info) echo true ;;
+  build) case "$*" in *"linux/$FAIL_ARCH "*) exit 42 ;; esac ;;
+  image) echo same-image-id ;;
+  images)
+    case "$*" in
+      *--no-trunc*) echo loaded-image ;;
+      *) echo "${EXISTING_IMAGE:-}" ;;
+    esac ;;
+  load) echo 'Loaded image: localhost/fixture' ;;
+esac
+STUB
+cat >"$tmp/bin/trivy" <<'STUB'
+#!/bin/sh
+set -eu
+echo "$*" >>"$TRACE"
+kind="$1"
+while [ "$1" != --output ]; do shift; done
+case "$RESULT:$kind" in
+  error:sbom) echo 'scanner failed' >&2; exit 43 ;;
+  coverage:sbom) echo '{"Results":[]}' ;;
+  image-error:image) echo 'image scanner failed' >&2; exit 44 ;;
+  blocked:sbom) echo '{"Results":[{"Packages":[{"Name": "opcs-cli", "Version": "1"}, {"Name": "opcs-core", "Version": "1"}, {"Name": "opcs-fake", "Version": "1"}],"Vulnerabilities":[{"VulnerabilityID":"TEST","Severity":"HIGH","FixedVersion":"2"}]}]}' ;;
+  *:sbom) echo '{"Results":[{"Packages":[{"Name": "opcs-cli", "Version": "1"}, {"Name": "opcs-core", "Version": "1"}, {"Name": "opcs-fake", "Version": "1"}]}]}' ;;
+  *:image) echo '{"Results":[]}' ;;
+esac >"$2"
+STUB
+cat >"$tmp/bin/grype" <<'STUB'
+#!/bin/sh
+[ "$1" = db ] && exit 0
+echo '{"descriptor":{"name":"grype","db":{"status":"valid"}},"source":{"type":"sbom"},"matches":[]}' >"${3#*=}"
+echo '{"components": [{"name": "opcs-cli", "version": "1"}, {"name": "opcs-core", "version": "1"}, {"name": "opcs-fake", "version": "1"}, {"name": "rust-stdlib", "version": "1", "cpe":"cpe:2.3:a:fixture:rust-stdlib:1:*:*:*:*:*:*:*"}, {"name": "musl-libc", "version": "1", "cpe":"cpe:2.3:a:fixture:musl-libc:1:*:*:*:*:*:*:*"}]}' >"${5#*=}"
+STUB
+chmod +x "$tmp/bin/grype" "$tmp/bin/container" "$tmp/bin/podman" "$tmp/bin/trivy"
+export PATH="$tmp/bin:$PATH" HOME="$tmp/home" TRACE="$tmp/trace"
+unset TRIVY_CACHE_DIR XDG_CACHE_HOME CONTAINER_SCAN_REPORT
+driver="$tmp/bin/container"
+for scenario in populated untrusted clean; do
+  : >"$TRACE"
+  EXISTING_IMAGE=""
+  if [ "$scenario" = populated ]; then EXISTING_IMAGE=old; fi
+  status=0
+  EXISTING_IMAGE="$EXISTING_IMAGE" "$driver" restore --public-key "$tmp/$scenario" --bundle "$tmp/bundle" >"$tmp/log" 2>&1 || status=$?
+  if [ "$scenario" = clean ]; then
+    if [ "$status" -ne 0 ] || ! grep -q '^load ' "$TRACE"; then
+      fail "cold restore did not load"
+    fi
+  elif [ "$status" -eq 0 ] || grep -q '^load ' "$TRACE"; then
+    fail "restore accepted $scenario"
+  fi
+done
+
+export FAIL_ARCH=amd64
+expect_build_failure() {
+  expected="$1"
+  shift
+  : >"$TRACE"
+  status=0
+  "$driver" build "$@" >"$tmp/log" 2>&1 || status=$?
+  if [ "$status" -ne "$expected" ] || grep -q '^built' "$tmp/log" || grep -Eq '^(tag|manifest) ' "$TRACE"; then
+    fail "build $* continued after failure (exit $status)"
+  fi
+}
+expect_build_failure 42 --platform amd64 --tag localhost/test
+expect_build_failure 42 --platform amd64
+expect_build_failure 42 --platform all
+FAIL_ARCH=arm64
+expect_build_failure 42 --platform arm64
+expect_build_failure 42 --platform all
+FAIL_ARCH=none
+expect_build_failure 1 --offline --tag localhost/test
+expect_build_failure 1 --offline --platform all
+"$driver" build --platform all >"$tmp/log"
+grep -q '^built multi-arch images:' "$tmp/log" || fail "clean multi-platform build"
+
+cache="$tmp/target/container/trivy-cache/db"
+mkdir -p "$cache"
+echo cached >"$cache/trivy.db"
+echo '{}' >"$cache/metadata.json"
+report="$tmp/target/container/independence-report.tsv"
+export RESULT
+for RESULT in blocked error coverage image-error; do
+  : >"$TRACE"
+  status=0
+  "$driver" independence >"$tmp/log" 2>&1 || status=$?
+  if [ "$status" -eq 0 ] || ! grep -q '^vulnerability-scan[[:space:]]FAIL' "$report"; then
+    fail "independence accepted $RESULT scan"
+  fi
+  if [ "$(grep -c '^sbom ' "$TRACE")" != 1 ] ||
+     { [ "$RESULT" != image-error ] && grep -q '^image --cache-dir' "$TRACE"; }; then
+    fail "continued or retried after $RESULT scan"
+  fi
+  grep -Eq 'BLOCKED: FIXABLE HIGH|scanner failed|coverage check failed' "$tmp/log" || fail "lost $RESULT diagnostic"
+done
+RESULT=clean
+: >"$TRACE"
+"$driver" independence >"$tmp/log" 2>&1
+grep -q '^vulnerability-scan[[:space:]]PASS' "$report" || fail "clean offline scan"
+grep -q '^image .*--offline-scan' "$TRACE" || fail "cached image scan went online"
+rm "$cache/trivy.db"
+: >"$TRACE"
+"$driver" independence >"$tmp/log" 2>&1
+grep -q '^vulnerability-scan[[:space:]]PASS' "$report" || fail "clean online scan"
+if grep -q -- '--offline-scan' "$TRACE"; then fail "offline scan without database"; fi
+exit "$failed"

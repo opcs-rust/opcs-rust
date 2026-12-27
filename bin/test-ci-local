@@ -356,7 +356,22 @@ tagged="$(hook_dry "$(git -C "$hook_repo" rev-parse v1)")"
 assert_not_contains "$tagged" "warning" "a tag of HEAD does not warn"
 printf 'stray\n' >"$hook_repo/untracked"
 assert_contains "$(hook_dry "$new_sha")" "uncommitted changes" "a dirty tree warns"
+printf 'refs/heads/x %s refs/heads/x %s\n' "$new_sha" "$zero_sha" | (cd "$hook_repo" && CI_PRE_PUSH_RUNNER="$mock_runner" ./.githooks/pre-push origin url >/dev/null 2>&1)
+printf 'changed\n' >"$hook_repo/untracked"
+assert_contains "$(hook_dry "$new_sha")" "dry-run would run" "changed untracked input invalidates stamp"
 rm "$hook_repo/untracked"
+
+# Publication must fail before subtree split or network access.
+site="$tmpdir/pages/source"
+export_repo="$tmpdir/pages/opcs-rust.github.io"
+mkdir -p "$site/bin" "$site/opcs-rust.github.io"
+cp "$root/bin/make-github-pages" "$site/bin/"
+git init -q -b main "$site"
+git init -q -b other "$export_repo"
+touch "$site/opcs-rust.github.io/new"
+assert_contains "$("$site/bin/make-github-pages" 2>&1 || true)" "uncommitted changes" "reject untracked site input"
+rm "$site/opcs-rust.github.io/new"
+assert_contains "$("$site/bin/make-github-pages" 2>&1 || true)" "clean and on main" "reject wrong export branch"
 
 # A new branch with no origin/main has no base to narrow against.
 no_base_out="$(printf '%s\n' "$push_stdin" | (cd "$hook_repo" && CI_PRE_PUSH_MODE=changed CI_PRE_PUSH_DRY_RUN=1 ./.githooks/pre-push origin "git@github.com:opcs-rust/opcs-rust.git" 2>/dev/null))"
@@ -445,6 +460,7 @@ assert_eq "$rust" "false" "container README rust"
 assert_eq "$docs" "true" "container README docs"
 
 "$root/bin/check-container" || fail "check-container failed on repo"
+"$root/bin/test-container-gates"
 
 # Negative cases for bin/check-container using isolated copies.
 make_cc_copy() {
@@ -452,7 +468,7 @@ make_cc_copy() {
   rm -rf "$dst"
   mkdir -p "$dst/container" "$dst/bin"
   cp "$root/Containerfile" "$root/.containerignore" "$root/rust-toolchain.toml" "$dst/"
-  cp "$root/container/pins.env" "$root/container/exceptions.tsv" "$root/container/check_elf_static.rs" \
+  cp "$root/container/policy.py" "$root/container/pins.env" "$root/container/exceptions.tsv" "$root/container/check_elf_static.rs" \
     "$root/container/base-debian-mmdebstrap.sh" "$root/container/README.md" "$dst/container/"
   cp "$root/bin/container" "$dst/bin/"
 }
@@ -514,21 +530,21 @@ printf 'CVE-2026-0002\tHIGH\tmusl\n' >>"$cc_tmp/container/exceptions.tsv"
 expect_cc_fail "malformed exception row" "$cc_tmp"
 
 # ELF64 static-linkage verifier unit tests (compiled standalone via rustc).
-if command -v rustc >/dev/null 2>&1; then
-  rustc --edition 2024 --test "$root/container/check_elf_static.rs" -o "$tmpdir/test-elf-static"
-  "$tmpdir/test-elf-static" >/dev/null
-fi
+for prerequisite in rustc openssl python3; do
+  command -v "$prerequisite" >/dev/null 2>&1 || fail "required for ELF, signing and scanner tests: $prerequisite"
+done
+rustc --edition 2024 --test "$root/container/check_elf_static.rs" -o "$tmpdir/test-elf-static"
+"$tmpdir/test-elf-static" >/dev/null
 
 # Independent Ed25519 sign/verify and tamper detection on a synthetic OCI archive.
-if command -v openssl >/dev/null 2>&1 && command -v python3 >/dev/null 2>&1; then
-  sig_dir="$tmpdir/sig-test"
-  key_dir="$sig_dir/keys"
-  other_dir="$sig_dir/other-keys"
-  bun_dir="$sig_dir/bundle"
-  mkdir -p "$bun_dir"
-  "$root/bin/container" keygen "$key_dir" >/dev/null
-  "$root/bin/container" keygen "$other_dir" >/dev/null
-  python3 - "$bun_dir" <<'PY'
+sig_dir="$tmpdir/sig-test"
+key_dir="$sig_dir/keys"
+other_dir="$sig_dir/other-keys"
+bun_dir="$sig_dir/bundle"
+mkdir -p "$bun_dir"
+"$root/bin/container" keygen "$key_dir" >/dev/null
+"$root/bin/container" keygen "$other_dir" >/dev/null
+python3 - "$bun_dir" <<'PY'
 import hashlib, json, os, tarfile, io, sys
 bdir = sys.argv[1]
 digest = "sha256:" + ("a" * 64)
@@ -554,18 +570,18 @@ prov = {"subject": [{"name": "opcs", "digest": {"sha256": "a" * 64}}]}
 with open(os.path.join(bdir, "provenance.intoto.json"), "w", encoding="utf-8") as f:
     json.dump(prov, f)
 PY
-  "$root/bin/container" sign --key "$key_dir/signing.key" --bundle "$bun_dir" >/dev/null
-  "$root/bin/container" verify --public-key "$key_dir/signing.pub" --bundle "$bun_dir" >/dev/null
-  if "$root/bin/container" verify --public-key "$other_dir/signing.pub" --bundle "$bun_dir" >/dev/null 2>&1; then
-    fail "verify accepted untrusted public key"
-  fi
-  cp -R "$bun_dir" "$sig_dir/tampered-archive"
-  printf 'x' >>"$sig_dir/tampered-archive/opcs-oci.tar"
-  if "$root/bin/container" verify --public-key "$key_dir/signing.pub" --bundle "$sig_dir/tampered-archive" >/dev/null 2>&1; then
-    fail "verify accepted tampered OCI archive"
-  fi
-  cp -R "$bun_dir" "$sig_dir/bad-digest"
-  python3 - "$sig_dir/bad-digest/opcs-oci.tar" <<'PY'
+"$root/bin/container" sign --key "$key_dir/signing.key" --bundle "$bun_dir" >/dev/null
+"$root/bin/container" verify --public-key "$key_dir/signing.pub" --bundle "$bun_dir" >/dev/null
+if "$root/bin/container" verify --public-key "$other_dir/signing.pub" --bundle "$bun_dir" >/dev/null 2>&1; then
+  fail "verify accepted untrusted public key"
+fi
+cp -R "$bun_dir" "$sig_dir/tampered-archive"
+printf 'x' >>"$sig_dir/tampered-archive/opcs-oci.tar"
+if "$root/bin/container" verify --public-key "$key_dir/signing.pub" --bundle "$sig_dir/tampered-archive" >/dev/null 2>&1; then
+  fail "verify accepted tampered OCI archive"
+fi
+cp -R "$bun_dir" "$sig_dir/bad-digest"
+python3 - "$sig_dir/bad-digest/opcs-oci.tar" <<'PY'
 import io, json, sys, tarfile
 idx = json.dumps({"schemaVersion": 2, "manifests": [{"digest": "sha256:" + ("b" * 64)}]}).encode("utf-8")
 with tarfile.open(sys.argv[1], "w") as tf:
@@ -573,76 +589,62 @@ with tarfile.open(sys.argv[1], "w") as tf:
     ti.size = len(idx)
     tf.addfile(ti, io.BytesIO(idx))
 PY
-  "$root/bin/container" sign --key "$key_dir/signing.key" --bundle "$sig_dir/bad-digest" >/dev/null
-  if "$root/bin/container" verify --public-key "$key_dir/signing.pub" --bundle "$sig_dir/bad-digest" >/dev/null 2>&1; then
-    fail "verify accepted mismatched OCI index digest"
-  fi
-
-  # Scan policy evaluator tests via CONTAINER_SCAN_REPORT.
-  scan_dir="$tmpdir/scan-test"
-  mkdir -p "$scan_dir"
-  cp "$bun_dir/sbom.cdx.json" "$scan_dir/sbom.cdx.json"
-  printf '{"bomFormat":"CycloneDX","components":[]}\n' >"$scan_dir/empty-sbom.cdx.json"
-  printf '{"_opcs_synthetic_test_report":true,"Results":[{"Vulnerabilities":[]}]}\n' >"$scan_dir/clean.json"
-  printf '{"_opcs_synthetic_test_report":true,"Results":[{"Vulnerabilities":[{"VulnerabilityID":"CVE-2026-1001","Severity":"HIGH","PkgName":"musl","FixedVersion":"1.2.6"}]}]}\n' >"$scan_dir/fixable-high.json"
-  printf '{"_opcs_synthetic_test_report":true,"Results":[{"Vulnerabilities":[{"VulnerabilityID":"CVE-2026-1002","Severity":"MEDIUM","PkgName":"musl","FixedVersion":"","KnownExploited":true}]}]}\n' >"$scan_dir/kev.json"
-  printf '{"_opcs_synthetic_test_report":true,"Results":[{"Vulnerabilities":[{"VulnerabilityID":"CVE-2026-1003","Severity":"HIGH","PkgName":"musl","FixedVersion":""}]}]}\n' >"$scan_dir/unfixed-high.json"
-  printf 'CVE-2026-1001\tHIGH\tmusl\towner\treason\tmitigation\t2099-12-31\n' >"$scan_dir/exc-fixable.tsv"
-  printf 'CVE-2026-1003\tHIGH\tmusl\towner\treason\tmitigation\t2099-12-31\n' >"$scan_dir/exc-active.tsv"
-  printf 'CVE-2026-1003\tHIGH\tmusl\towner\treason\tmitigation\t2020-01-01\n' >"$scan_dir/exc-expired.tsv"
-
-  CONTAINER_SCAN_REPORT="$scan_dir/clean.json" "$root/bin/container" scan --out "$scan_dir" >/dev/null
-  # Empty SBOM must fail coverage check.
-  mkdir -p "$scan_dir/empty"
-  cp "$scan_dir/empty-sbom.cdx.json" "$scan_dir/empty/sbom.cdx.json"
-  if CONTAINER_SCAN_REPORT="$scan_dir/clean.json" "$root/bin/container" scan --out "$scan_dir/empty" >/dev/null 2>&1; then
-    fail "scan accepted 0-component SBOM"
-  fi
-  if CONTAINER_SCAN_REPORT="$scan_dir/fixable-high.json" "$root/bin/container" scan --out "$scan_dir" --exceptions "$scan_dir/exc-fixable.tsv" >/dev/null 2>&1; then
-    fail "scan allowed excepted fixable HIGH vulnerability"
-  fi
-  if CONTAINER_SCAN_REPORT="$scan_dir/kev.json" "$root/bin/container" scan --out "$scan_dir" >/dev/null 2>&1; then
-    fail "scan allowed KEV vulnerability"
-  fi
-  if CONTAINER_SCAN_REPORT="$scan_dir/unfixed-high.json" "$root/bin/container" scan --out "$scan_dir" >/dev/null 2>&1; then
-    fail "scan allowed unfixed HIGH vulnerability without exception"
-  fi
-  CONTAINER_SCAN_REPORT="$scan_dir/unfixed-high.json" "$root/bin/container" scan --out "$scan_dir" --exceptions "$scan_dir/exc-active.tsv" >/dev/null
-  if CONTAINER_SCAN_REPORT="$scan_dir/unfixed-high.json" "$root/bin/container" scan --out "$scan_dir" --exceptions "$scan_dir/exc-expired.tsv" >/dev/null 2>&1; then
-    fail "scan allowed expired exception"
-  fi
-
-  # Grype normalization and coverage validation tests.
-  cat >"$scan_dir/grype-sbom.cdx.json" <<'EOF'
-{
-  "bomFormat": "CycloneDX",
-  "specVersion": "1.5",
-  "components": [
-    {"name": "opcs-core", "version": "0.5.1", "purl": "pkg:cargo/opcs-core@0.5.1"},
-    {"name": "opcs-fake", "version": "0.5.1", "purl": "pkg:cargo/opcs-fake@0.5.1"},
-    {"name": "opcs-cli", "version": "0.5.1", "purl": "pkg:cargo/opcs-cli@0.5.1"},
-    {"name": "opcs", "version": "0.5.1", "purl": "pkg:cargo/opcs@0.5.1"},
-    {"name": "rust-stdlib", "version": "1.101.0", "purl": "pkg:generic/rust-stdlib@1.101.0"}
-  ]
-}
-EOF
-  printf '{"descriptor":{"name":"grype","db":{"status":"valid"}},"source":{"type":"sbom-file"},"matches":[]}\n' >"$scan_dir/grype-valid.json"
-  printf '{"descriptor":{"name":"grype"},"source":{"type":"sbom-file"},"matches":[]}\n' >"$scan_dir/grype-no-db.json"
-  printf '{"descriptor":{"name":"grype","db":{"status":"valid"}},"source":{"type":"directory"},"matches":[]}\n' >"$scan_dir/grype-bad-source.json"
-  "$root/bin/container" _normalize-grype "$scan_dir/grype-sbom.cdx.json" "$scan_dir/grype-valid.json" "$scan_dir/grype-norm.json"
-  mkdir -p "$scan_dir/grype-ok"
-  cp "$scan_dir/grype-sbom.cdx.json" "$scan_dir/grype-ok/sbom.cdx.json"
-  CONTAINER_SCAN_REPORT="$scan_dir/grype-norm.json" "$root/bin/container" scan --out "$scan_dir/grype-ok" >/dev/null
-  if "$root/bin/container" _normalize-grype "$scan_dir/grype-sbom.cdx.json" "$scan_dir/grype-no-db.json" "$scan_dir/grype-norm-bad.json" >/dev/null 2>&1; then
-    fail "_normalize-grype accepted report missing descriptor.db"
-  fi
-  if "$root/bin/container" _normalize-grype "$scan_dir/grype-sbom.cdx.json" "$scan_dir/grype-bad-source.json" "$scan_dir/grype-norm-bad.json" >/dev/null 2>&1; then
-    fail "_normalize-grype accepted invalid source.type"
-  fi
+"$root/bin/container" sign --key "$key_dir/signing.key" --bundle "$sig_dir/bad-digest" >/dev/null
+if "$root/bin/container" verify --public-key "$key_dir/signing.pub" --bundle "$sig_dir/bad-digest" >/dev/null 2>&1; then
+  fail "verify accepted mismatched OCI index digest"
 fi
+
+python3 "$root/container/test_policy.py"
+
+make_cc_copy "$cc_tmp"
+printf 'TEST\tHIGH\tmusl\towner\treason\tmitigation\t2099-02-30\n' >>"$cc_tmp/container/exceptions.tsv"
+expect_cc_fail "impossible date" "$cc_tmp"
 
 # Debian mmdebstrap shared-base recipe dry run.
 mm_out="$("$root/container/base-debian-mmdebstrap.sh" --dry-run)"
-assert_contains "$mm_out" "mmdebstrap --variant=extract" "mmdebstrap dry-run command"
+assert_contains "$mm_out" "mmdebstrap --variant=minbase" "mmdebstrap dry-run command"
+
+# Run the execution path in isolation. Exercise the real query hook and
+# require smoke failures to propagate after successful image inspection.
+debian="$tmpdir/debian"
+mkdir -p "$debian/bin"
+touch "$debian/keyring"
+cat >"$debian/bin/mmdebstrap" <<'EOF'
+#!/bin/sh
+for arg in "$@"; do
+  case "$arg" in
+    --customize-hook=*) exec sh -ec "${arg#*=}" hook /fake-root ;;
+  esac
+done
+exit 1
+EOF
+cat >"$debian/bin/dpkg-query" <<'EOF'
+#!/bin/sh
+case "$CASE" in
+  empty) exit 0 ;;
+  failed) exit 42 ;;
+esac
+printf 'tzdata\t1\tall\nbase-files\t2\tamd64\nca-certificates\t1\tall\n'
+EOF
+cat >"$debian/bin/podman" <<'EOF'
+#!/bin/sh
+case "$1" in
+  image) echo '65532:65532' ;;
+  run) echo "$*" >"$TRACE"; [ "$CASE" != smoke ] ;;
+  *) exit 1 ;;
+esac
+EOF
+printf '#!/bin/sh\necho fixture\n' >"$debian/bin/buildah"
+chmod +x "$debian/bin/"*
+run_debian() {
+  CASE="$1" TRACE="$debian/trace" PATH="$debian/bin:$PATH" \
+    "$root/container/base-debian-mmdebstrap.sh" --keyring "$debian/keyring" --out "$debian"
+}
+for failure in empty failed smoke; do
+  if run_debian "$failure" >/dev/null 2>&1; then fail "Debian recipe accepted $failure"; fi
+done
+run_debian clean >/dev/null
+assert_contains "$(cat "$debian/trace")" "--network=none localhost/opcs-debian-base:trixie /bin/true" "Debian smoke runs"
+assert_contains "$(head -1 "$debian/packages.tsv")" "base-files" "sorted inventory"
 
 echo "test-ci-local: all checks passed"

@@ -18,6 +18,9 @@ available locally and in continuous integration (CI).
   services, and identity providers in the dependency inventory.
 - Keep build and release commands in the repository so another CI provider
   can run them. Document how to replace each external service.
+- Stop on an offline cache failure or a failed build for any requested
+  platform. Only tag images, assemble manifests or report success after
+  every requested build succeeds.
 - For public projects, let contributors build and test without registry
   credentials. Restrict publishing to authorized maintainers or release jobs.
 - If an upstream dependency requires Docker or Google, flag it and document
@@ -84,4 +87,21 @@ available locally and in continuous integration (CI).
    Verify the release against a separately trusted public key, load the
    image, and run the smoke tests without pulling from a registry.
 4. Record which checks passed, which were skipped, and any remaining
-   provider dependencies.
+   provider dependencies. Use offline scanning when both Trivy and Grype
+   databases are cached. Otherwise select online scanning before starting. Any scanner,
+   coverage or policy failure fails the independence check. Keep the
+   diagnostic and do not retry a failed scan as a different mode.
+
+## Verification requirements
+
+Record the build interval, source revision, actual tool archives and image
+configuration digest at build time. Bind metadata to those inputs and the
+verified archive. Inventory the target Cargo tree, Rust standard library and
+bundled musl version. Require scanner observations for every name and
+version. Parse exception dates as calendar dates. Check both ends of the
+early-close pipeline. Verify the Debian inventory and run the hardened
+smoke test before reporting success.
+
+Require a separately configured verification key for signed releases.
+Retain both signed architecture bundles with each release. Test restoration
+on a fresh receiver and rescan the latest published bundles weekly.

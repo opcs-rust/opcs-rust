@@ -82,6 +82,12 @@ if [ -n "$(git status --porcelain 2>/dev/null)" ]; then
   echo "pre-push: warning: the gates include uncommitted changes, which are not pushed" >&2
 fi
 
+# The tracked diff excludes contents of untracked inputs.
+untracked="$(git ls-files --others --exclude-standard)"
+if [ -n "$untracked" ]; then
+  CI_PRE_PUSH_NO_CACHE=1
+fi
+
 changed_scope_key=""
 if [ "$mode" = "changed" ] && [ "$multiple_bases" = no ] && [ -n "$changed_base" ]; then
   changed_scope_key="$changed_base"

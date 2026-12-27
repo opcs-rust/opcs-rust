@@ -23,6 +23,67 @@ that completes them.
 - [ ] Try the website with a screen reader. The 2026-12-22 audit ran only
   automated accessibility checks.
 
+## Review of Claude-coauthored changes, 12–26 December 2026
+
+- [x] Pin the CLI output for seeds 0 and 42 in `fake_rule_7`. Replacing
+  every supplied seed with 42 now fails this test (regression in `87e7fb8`).
+- [x] Review `0fc70a0` against NCCS 2026 pp. 43–50. PGCS14 requires Y
+  before Z for the same intervention. Keep a warning and exit 0 when
+  the intervention is ambiguous. Test harvest, biopsy and ordinary
+  ordering separately (spec/03 rule 2).
+- [x] Restore the [December 22 audit](docs/audits/2026-12-22.md) from
+  `ac63e2a^` alongside the follow-up tasks below.
+- [x] Fix retries that could replace published files or miss absent archives,
+  and reject malformed winget digests. Both issues from `a7bdc4b` were
+  fixed in `2286a25` (2026-12-25).
+
+## [December 26 audit](docs/audits/2026-12-26.md)
+
+### P0 (completed 2026-12-27, covered by `bin/test-container-gates`)
+
+- [x] A. Require successful native and container builds on every release
+  platform before publishing the GitHub release.
+- [x] B. Fail independence checks on scanner errors or blocked findings,
+  including a failed SBOM scan followed by a clean image scan.
+- [x] C. Propagate Podman build and offline cache failures for every tag
+  and platform before tagging or assembling a manifest.
+
+### P1
+
+The release workflow needs the `CONTAINER_SIGNING_KEY` secret and the
+independent `CONTAINER_SIGNING_PUBLIC_KEY` variable. Cold restoration runs
+on fresh hosted runners. See [container verification](container/README.md).
+
+- [x] D. Derive the SBOM from the binary's actual dependencies and require
+  scanner evidence for static libraries, including with Grype.
+- [x] E. Capture provenance at build time and reject mismatched archives.
+- [x] F. Test restoration in empty storage with a separately trusted key.
+- [x] G. Require release signing, retain both OCI bundles and periodically
+  rescan the published digests.
+- [x] H. Verify the Debian package inventory and execute the advertised
+  runtime smoke test in the real recipe.
+- [x] I. Report missing ELF, signing, scanner and ShellCheck prerequisites
+  as skips or failures and require them in CI.
+
+### P2
+
+- [x] Bound release loader memory and stream validated CLI output.
+- [x] Invalidate cached pre-push results when untracked inputs change.
+- [x] Check producer exit status in the container pipe-close test.
+- [x] Align parser diagnostic precedence with its API documentation.
+- [x] Reject impossible exception expiry dates.
+- [x] Check untracked site files and the export branch before publishing.
+
+## Release blocker found during verification on 27 December
+
+- [ ] Resolve the HIGH musl findings before publishing. Grype 0.124.0
+  identified [CVE-2025-26519](https://nvd.nist.gov/vuln/detail/CVE-2025-26519)
+  and [CVE-2026-40200](https://www.openwall.com/lists/musl/2026/04/10/3)
+  against musl 1.2.5 in Rust 1.101.0's arm64 Linux target. The arm64 binary
+  had no defined `iconv` or `qsort` symbols. This check alone cannot establish
+  applicability for either architecture. Verify the patched static library
+  and rerun both scans. Keep the blocking policy and exception rules intact.
+
 ## Release procedure
 
 Only publish when asked. Bump the version first, then
