@@ -3,6 +3,17 @@
 Notable changes to the `opcs` crates, newest first. All four crates share one
 version. While it is `0.x`, a minor release may break compatibility.
 
+## 0.6.0 (2026-12-27)
+
+- The loader now rejects input over 16 MiB or physical lines over 1 MiB
+  excluding LF. Callers can match `LoadError::TooLarge` for the line number.
+- The CLI validates input before streaming output. Parsing checks length
+  first and then reports the first invalid character from left to right.
+- Linux builds use the patched Alpine musl 1.2.6-r3 static library. Container
+  builds record their actual dependencies, provenance and scan coverage.
+- Publication requires successful platform checks, signed OCI bundles and
+  restoration with an independently configured verification key.
+
 ## 0.5.1 (2026-12-26)
 
 ### Added
