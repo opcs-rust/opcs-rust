@@ -85,6 +85,7 @@ versions alongside each SHA-256 digest.
 | Builder base image | `registry.fedoraproject.org/fedora:45` (Fedora Project) | Fully qualified, SHA-256 digest pinned in `pins.env` and `Containerfile` | Mirror in self-hosted zot or build via [base-debian-mmdebstrap.sh](base-debian-mmdebstrap.sh) |
 | Runtime base image | `scratch` (OCI empty rootfs) | Verified zero dynamic linkage via `check_elf_static.rs` | None required |
 | Rust compiler, Cargo, stdlib (GNU & musl) | `https://static.rust-lang.org/dist` (Rust Foundation) | Per-archive SHA-256 pinned in `pins.env`; matches `rust-toolchain.toml` | Offline cache dir passed via `--build-context rustcache=...` |
+| Static musl library and startup objects | Alpine v3.24 main, `musl-dev` from `dl-cdn.alpinelinux.org` | Per-architecture SHA-256 and package metadata checked by `container/install-musl.sh` | Cache the pinned APKs or use a verified Alpine mirror |
 | Published Cargo crates | Zero external dependencies | Workspace contains only `opcs`, `opcs-core`, `opcs-fake`, `opcs-cli` | N/A |
 | Package mirrors (builder OS) | None used at build time | No `dnf`/`apt` calls in `Containerfile`; RPM inventory saved to `/build/builder-rpms.tsv` | Self-hosted mirror if a future workload installs packages |
 | Vulnerability scanners | GitHub releases of `aquasecurity/trivy` and `anchore/grype` | Linux archives pinned in `pins.env` for both architectures | Mirror the verified archives internally |
@@ -144,7 +145,13 @@ Start from a Git checkout with Python 3.9+ and OpenSSL with Ed25519 support.
 The build records its inputs, image ID, source state and timing under
 `target/container/builds`. Generate metadata in the same checkout before
 changing build inputs. The image carries the resolved target Cargo tree,
-installed toolchain archive digests and the musl version from libc.a.
+installed toolchain archive digests and the musl package metadata.
+Both Linux release paths replace the Rust toolchain's musl library and
+startup objects in an isolated target sysroot. The SBOM names the Alpine
+source package `musl` and records the `musl-dev` archive that supplied libc.a.
+Grype uses Alpine's version and advisory data for the backported fixes.
+Keep the Alpine branch, package revision and both hashes in `pins.env`
+in sync with the [Alpine security database](https://secdb.alpinelinux.org/v3.24/main.json).
 Local independence reports identify the separate receiver test as pending.
 
 

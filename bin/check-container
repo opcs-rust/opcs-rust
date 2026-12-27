@@ -86,8 +86,10 @@ for key in \
   CARGO_AARCH64_GNU_SHA256 \
   RUST_STD_AARCH64_GNU_SHA256 \
   RUST_STD_AARCH64_MUSL_SHA256 \
+  ALPINE_VERSION ALPINE_MIRROR MUSL_VERSION \
   GRYPE_VERSION \
   TRIVY_VERSION \
+  MUSL_DEV_AARCH64_SHA256 MUSL_DEV_X86_64_SHA256 \
   GRYPE_LINUX_AMD64_SHA256 \
   GRYPE_LINUX_ARM64_SHA256 \
   TRIVY_LINUX_X86_64_SHA256 \
@@ -124,6 +126,7 @@ for key in \
   CARGO_AARCH64_GNU_SHA256 \
   RUST_STD_AARCH64_GNU_SHA256 \
   RUST_STD_AARCH64_MUSL_SHA256 \
+  MUSL_DEV_AARCH64_SHA256 MUSL_DEV_X86_64_SHA256 \
   GRYPE_LINUX_AMD64_SHA256 \
   GRYPE_LINUX_ARM64_SHA256 \
   TRIVY_LINUX_X86_64_SHA256 \
@@ -135,7 +138,7 @@ do
   fi
 done
 
-for val in "$builder_name" "$rust_dist_url" "$trivy_db" "$trivy_java_db" "$trivy_checks"; do
+for val in "$(pin_get ALPINE_MIRROR)" "$builder_name" "$rust_dist_url" "$trivy_db" "$trivy_java_db" "$trivy_checks"; do
   if has_forbidden_provider "$val"; then
     err "container/pins.env references forbidden Docker or Google service: $val"
   fi

@@ -11,7 +11,7 @@ ARG RUST_DIST_BASE_URL=https://static.rust-lang.org/dist
 WORKDIR /build
 
 COPY --from=rustcache / /tmp/rust-cache/
-COPY container/pins.env container/check_elf_static.rs /build/container/
+COPY container/pins.env container/install-musl.sh container/check_elf_static.rs /build/container/
 
 RUN set -eu; \
     . /build/container/pins.env; \
@@ -78,6 +78,7 @@ RUN set -eu; \
     if [ "$musl_triple" != "$host_musl_triple" ]; then \
         install_archive "rust-std-${RUST_VERSION}-${musl_triple}.tar.xz" "$musl_sha"; \
     fi; \
+    sh /build/container/install-musl.sh "$musl_triple" "/usr/local/lib/rustlib/$musl_triple/lib" /tmp/rust-cache; \
     rm -rf /tmp/rust-dist /tmp/rust-cache; \
     printf '%s\n' "$host_musl_triple" > /tmp/host-musl-triple; \
     printf '%s\n' "$musl_triple" > /tmp/target-musl-triple; \
@@ -119,10 +120,7 @@ RUN set -eu; \
     /usr/local/bin/cargo tree --offline -p opcs-cli --target "$musl_triple" \
         --edges normal --prefix none --format '{p}' > /tmp/tree; \
     awk '{print $1, $2}' /tmp/tree | LC_ALL=C sort -u > "$inventory/crates"; \
-    libc="/usr/local/lib/rustlib/$musl_triple/lib/self-contained/libc.a"; \
-    LC_ALL=C grep -azEx '[0-9]+[.][0-9]+[.][0-9]+' "$libc" > /tmp/musl-version; \
-    tr '\000' '\n' < /tmp/musl-version | sort -u > "$inventory/musl"; \
-    test "$(wc -l < "$inventory/musl")" -eq 1; \
+    cp "/usr/local/lib/rustlib/$musl_triple/lib/self-contained/musl.pkginfo" "$inventory/musl"; \
     cp "$bin" /out/usr/bin/opcs; \
     chmod 0555 /out/usr/bin/opcs; \
     printf 'opcs:x:65532:65532:opcs:/nonexistent:/sbin/nologin\n' > /out/etc/passwd; \

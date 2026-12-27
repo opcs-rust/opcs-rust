@@ -97,7 +97,12 @@ available locally and in continuous integration (CI).
 Record the build interval, source revision, actual tool archives and image
 configuration digest at build time. Bind metadata to those inputs and the
 verified archive. Inventory the target Cargo tree, Rust standard library and
-bundled musl version. Require scanner observations for every name and
+linked musl version. For Linux container and native releases, replace the
+Rust sysroot's bundled musl archives and startup objects with the same
+SHA-256 pinned Alpine musl-dev build. Verify the package identity and record
+the source package, distribution, revision and architecture. Use the Alpine
+advisory database for this component so backported fixes are accounted for.
+Require scanner observations for every name and
 version. Parse exception dates as calendar dates. Check both ends of the
 early-close pipeline. Verify the Debian inventory and run the hardened
 smoke test before reporting success.

@@ -25,7 +25,7 @@ def source():
     commit = subprocess.check_output(["git", "rev-parse", "--verify", "HEAD"], cwd=ROOT, text=True).strip()
     # Include local edits and new inputs without attributing them to a clean commit.
     inputs = ["Containerfile", ".containerignore", "Cargo.toml", "rust-toolchain.toml",
-              "clippy.toml", "container/pins.env", "container/check_elf_static.rs",
+              "clippy.toml", "container/pins.env", "container/install-musl.sh", "container/check_elf_static.rs",
               "LICENSE.md", "LICENSE-MIT", "LICENSE-APACHE", "LICENSES",
               "opcs", "opcs-cli", "opcs-core", "opcs-fake"]
     files = subprocess.check_output(["git", "ls-files", "-z", "--cached", "--others",
@@ -122,6 +122,15 @@ def main():
                 sys.exit("unknown metadata action")
 
 
+def musl_package(record, image):
+    fields = dict(line.split(" = ", 1) for line in image["musl"].splitlines() if " = " in line)
+    arch = {"arm64": "aarch64", "amd64": "x86_64"}[image["arch"]]
+    if (fields["origin"] != "musl" or fields["pkgname"] != "musl-dev"
+            or fields["pkgver"] != record["pins"]["MUSL_VERSION"] or fields["arch"] != arch):
+        sys.exit("linked musl package differs from build inputs")
+    return fields
+
+
 def write_sbom(path, record, image):
     out_dir = path.parent
     pins = record["pins"]
@@ -144,15 +153,21 @@ def write_sbom(path, record, image):
                 sys.exit("CLI version differs from build record")
             crate.update(type="application", hashes=[{"alg": "SHA-256", "content": bin_sha256}])
         components.append(crate)
-    for name, version, product in [
-        ("rust-stdlib", pins["RUST_VERSION"], "rust-lang:rust"),
-        ("musl-libc", image["musl"], "musl-libc:musl"),
-    ]:
-        if not re.fullmatch(r"[0-9]+[.][0-9]+[.][0-9]+", version):
-            sys.exit(f"unknown version for {name}")
-        components.append({"type": "library", "name": name, "version": version,
-                           "purl": f"pkg:generic/{name}@{version}?arch={arch}",
-                           "cpe": f"cpe:2.3:a:{product}:{version}:*:*:*:*:*:*:*"})
+    rust = pins["RUST_VERSION"]
+    components.append({"type": "library", "name": "rust-stdlib", "version": rust,
+                       "purl": f"pkg:generic/rust-stdlib@{rust}?arch={arch}",
+                       "cpe": f"cpe:2.3:a:rust-lang:rust:{rust}:*:*:*:*:*:*:*"})
+    info = musl_package(record, image)
+    # Alpine tracks security updates against the source package ("origin").
+    # Preserve the exact binary package and revision used to supply libc.a.
+    version = info["pkgver"]
+    components.append({
+        "type": "library", "name": info["origin"], "version": version,
+        "purl": f"pkg:apk/alpine/musl@{version}?arch={info['arch']}&distro=alpine-{pins['ALPINE_VERSION']}",
+        "cpe": f"cpe:2.3:a:musl-libc:musl:{version.split('-')[0]}:*:*:*:*:*:*:*",
+        "properties": [{"name": "opcs:link_input", "value": f"musl-dev-{version}.apk/usr/lib/libc.a"}],
+        "licenses": [{"license": {"id": "MIT"}}],
+    })
 
     cdx = {
         "bomFormat": "CycloneDX",
@@ -271,6 +286,13 @@ def write_provenance(path, record, image):
         "digest": {"sha256": builder[7:]},
         "annotations": {"version": pins["BUILDER_IMAGE_VERSION"]},
     }]
+    info = musl_package(record, image)
+    arch = info["arch"]
+    base = f"{pins['ALPINE_MIRROR']}/v{pins['ALPINE_VERSION']}/main/{arch}"
+    resolved_deps.append({
+        "uri": f"{base}/musl-dev-{info['pkgver']}.apk",
+        "digest": {"sha256": pins[f"MUSL_DEV_{arch.upper()}_SHA256"]},
+    })
     for line in image["toolchain"].splitlines():
         name, digest = line.split()
         resolved_deps.append({"uri": f"{pins['RUST_DIST_URL']}/{name}", "digest": {"sha256": digest}})

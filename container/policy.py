@@ -47,7 +47,7 @@ sbom_path, report_path, *extra = args
 sbom = load(sbom_path)
 components = sbom["components"]
 expected = {(c["name"], c["version"]) for c in components}
-required = {"opcs-cli", "opcs-core", "opcs-fake", "rust-stdlib", "musl-libc"}
+required = {"opcs-cli", "opcs-core", "opcs-fake", "rust-stdlib", "musl"}
 if not required <= {n for n, v in expected if v}:
     sys.exit("SBOM coverage check failed: missing runtime components")
 
@@ -56,6 +56,11 @@ if mode == "grype":
     descriptor = report["descriptor"]
     if descriptor["name"] != "grype" or not descriptor.get("db"):
         sys.exit("invalid Grype database descriptor")
+    distro = report["distro"]
+    musl = next(c for c in components if c["name"] == "musl")
+    if (distro["name"] != "alpine" or not musl["purl"].endswith("&distro=alpine-" + distro["version"])
+            or not musl["purl"].startswith("pkg:apk/alpine/musl@" + musl["version"] + "?arch=")):
+        sys.exit("Grype distribution differs from the linked musl package")
     source = report["source"]
     if source["type"] == "image":
         # Grype maps the CycloneDX container name and version to these fields.
@@ -71,10 +76,11 @@ if mode == "grype":
     inventory = load(extra[0])["components"]
     observed = {(c["name"], c.get("version")) for c in inventory}
     for c in components:
-        if c["name"] in ("musl-libc", "rust-stdlib"):
+        if c["name"] in ("musl", "rust-stdlib"):
             if not c.get("cpe") or not any(
                 item["name"] == c["name"] and item.get("version") == c["version"]
-                and item.get("cpe") == c["cpe"] for item in inventory
+                and item.get("cpe") == c["cpe"]
+                and (c["name"] != "musl" or item.get("purl") == c["purl"]) for item in inventory
             ):
                 sys.exit(f"scanner coverage check failed: missing CPE for {c['name']}")
     vulns = []

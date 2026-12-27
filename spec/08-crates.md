@@ -15,7 +15,8 @@ How the workspace is divided. Project behaviour, not part of the NCCS.
 6. Each release tag `v<version>` has a GitHub release with the `opcs` binary
    for macOS, Linux and Windows (arm64 and x86-64), built with overflow checks,
    and a `SHA256SUMS` file. The Linux binary is statically linked, and the
-   Windows one includes the C runtime. The tests run on the tag first.
+   Windows one includes the C runtime. Use the container build’s pinned
+   musl package for both Linux binaries. The tests run on the tag first.
    Publish only after the native and container jobs succeed on all platforms,
    including both container scans. Collect the native archives separately
    from the container bundles. Require independent signature verification

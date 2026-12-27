@@ -38,7 +38,7 @@ cmd_archive() {
   tar -cf "$bundle_dir/opcs-oci.tar" -C "$root" Cargo.toml
 }
 cmd_sbom() {
-  echo '{"components": [{"name": "opcs-cli", "version": "1", "purl": "pkg:cargo/opcs-cli@1"}, {"name": "opcs-core", "version": "1", "purl": "pkg:cargo/opcs-core@1"}, {"name": "opcs-fake", "version": "1", "purl": "pkg:cargo/opcs-fake@1"}, {"name": "rust-stdlib", "version": "1", "cpe":"cpe:2.3:a:fixture:rust-stdlib:1:*:*:*:*:*:*:*", "purl": "pkg:generic/rust-stdlib@1"}, {"name": "musl-libc", "version": "1", "cpe":"cpe:2.3:a:fixture:musl-libc:1:*:*:*:*:*:*:*", "purl": "pkg:generic/musl-libc@1"}]}' >"$bundle_dir/sbom.cdx.json"
+  echo '{"components": [{"name": "opcs-cli", "version": "1", "purl": "pkg:cargo/opcs-cli@1"}, {"name": "opcs-core", "version": "1", "purl": "pkg:cargo/opcs-core@1"}, {"name": "opcs-fake", "version": "1", "purl": "pkg:cargo/opcs-fake@1"}, {"name": "rust-stdlib", "version": "1", "cpe":"cpe:2.3:a:fixture:rust-stdlib:1:*:*:*:*:*:*:*", "purl": "pkg:generic/rust-stdlib@1"}, {"name": "musl", "version": "1", "purl": "pkg:apk/alpine/musl@1?arch=aarch64&distro=alpine-3.24", "cpe":"cpe:2.3:a:fixture:musl:1:*:*:*:*:*:*:*"}]}' >"$bundle_dir/sbom.cdx.json"
 }
 cmd_provenance() { :; }
 cmd_sign() { :; }
@@ -83,8 +83,8 @@ STUB
 cat >"$tmp/bin/grype" <<'STUB'
 #!/bin/sh
 [ "$1" = db ] && exit 0
-echo '{"descriptor":{"name":"grype","db":{"status":"valid"}},"source":{"type":"sbom"},"matches":[]}' >"${3#*=}"
-echo '{"components": [{"name": "opcs-cli", "version": "1"}, {"name": "opcs-core", "version": "1"}, {"name": "opcs-fake", "version": "1"}, {"name": "rust-stdlib", "version": "1", "cpe":"cpe:2.3:a:fixture:rust-stdlib:1:*:*:*:*:*:*:*"}, {"name": "musl-libc", "version": "1", "cpe":"cpe:2.3:a:fixture:musl-libc:1:*:*:*:*:*:*:*"}]}' >"${5#*=}"
+echo '{"distro":{"name":"alpine","version":"3.24"},"descriptor":{"name":"grype","db":{"status":"valid"}},"source":{"type":"sbom"},"matches":[]}' >"${3#*=}"
+echo '{"components": [{"name": "opcs-cli", "version": "1"}, {"name": "opcs-core", "version": "1"}, {"name": "opcs-fake", "version": "1"}, {"name": "rust-stdlib", "version": "1", "cpe":"cpe:2.3:a:fixture:rust-stdlib:1:*:*:*:*:*:*:*"}, {"name": "musl", "version": "1", "purl": "pkg:apk/alpine/musl@1?arch=aarch64&distro=alpine-3.24", "cpe":"cpe:2.3:a:fixture:musl:1:*:*:*:*:*:*:*"}]}' >"${5#*=}"
 STUB
 chmod +x "$tmp/bin/grype" "$tmp/bin/container" "$tmp/bin/podman" "$tmp/bin/trivy"
 export PATH="$tmp/bin:$PATH" HOME="$tmp/home" TRACE="$tmp/trace"

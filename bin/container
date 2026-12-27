@@ -81,8 +81,15 @@ require_rootless_podman() {
   fi
 }
 
-rust_archive_list() {
+build_archive_list() {
   target_arch="$1"
+  musl_ver="$(pin_get MUSL_VERSION)"
+  if [ "$target_arch" != amd64 ]; then
+    printf '%s %s\n' "aarch64-musl-dev-$musl_ver.apk" "$(pin_get MUSL_DEV_AARCH64_SHA256)"
+  fi
+  if [ "$target_arch" != arm64 ]; then
+    printf '%s %s\n' "x86_64-musl-dev-$musl_ver.apk" "$(pin_get MUSL_DEV_X86_64_SHA256)"
+  fi
   host_arch="$(host_arch_oci)"
   rust_ver="$(pin_get RUST_VERSION)"
 
@@ -119,7 +126,7 @@ rust_archive_list() {
 cache_has_all() {
   target_arch="$1"
   [ -d "$cache_dir" ] || return 1
-  rust_archive_list "$target_arch" | while read -r archive sha; do
+  build_archive_list "$target_arch" | while read -r archive sha; do
     if [ ! -f "$cache_dir/$archive" ]; then
       echo "MISSING:$archive"
       exit 1
@@ -190,13 +197,17 @@ cmd_cache() {
   podman pull --authfile "$work/empty-auth.json" --platform "linux/$host_a" "$builder_ref" >/dev/null
 
   dist_url="$(pin_get RUST_DIST_URL)"
-  rust_archive_list "$plat" | while read -r archive sha; do
+  build_archive_list "$plat" | while read -r archive sha; do
     dest="$cache_dir/$archive"
     if [ -f "$dest" ] && verify_sha256 "$dest" "$sha" >/dev/null 2>&1; then
       echo "cache hit: $archive"
     else
       echo "downloading: $archive"
-      curl -fsSL --proto '=https' --tlsv1.2 -o "$dest.part" "${dist_url}/${archive}"
+      case "$archive" in
+        *.apk) url="$(pin_get ALPINE_MIRROR)/v$(pin_get ALPINE_VERSION)/main/${archive%%-*}/${archive#*-}" ;;
+        *) url="$dist_url/$archive" ;;
+      esac
+      curl -fsSL --proto '=https' --tlsv1.2 -o "$dest.part" "$url"
       verify_sha256 "$dest.part" "$sha"
       mv "$dest.part" "$dest"
     fi
@@ -758,7 +769,8 @@ cmd_scan() {
   export GRYPE_CHECK_FOR_APP_UPDATE=false
   if [ "$offline" = yes ]; then export GRYPE_DB_AUTO_UPDATE=false; fi
   rm -f "$out/grype-sbom.json" "$out/grype-inventory.json"
-  grype "sbom:$sbom_file" -o "json=$out/grype-sbom.json" -o "cyclonedx-json=$out/grype-inventory.json"
+  grype "sbom:$sbom_file" -o "json=$out/grype-sbom.json" -o "cyclonedx-json=$out/grype-inventory.json" \
+    --distro "alpine:$(pin_get ALPINE_VERSION)"
   python3 "$policy" grype "$exceptions" "$sbom_file" "$out/grype-sbom.json" "$out/grype-inventory.json"
 }
 

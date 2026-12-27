@@ -65,6 +65,14 @@ jobs:
           version="${TAG#v}"
           grep -qx "version = \"$version\"" Cargo.toml
           rustup target add "$TARGET"
+          if [[ "$TARGET" == *-linux-musl ]]; then
+            sysroot="$RUNNER_TEMP/opcs-sysroot"
+            lib="$sysroot/lib/rustlib/$TARGET/lib"
+            mkdir -p "$lib"
+            cp -R "$(rustc --target "$TARGET" --print target-libdir)/." "$lib/"
+            sh container/install-musl.sh "$TARGET" "$lib" "$RUNNER_TEMP"
+            export RUSTFLAGS="--sysroot=$sysroot -C linker=rust-lld -C link-self-contained=yes -C target-feature=+crt-static"
+          fi
           cargo build --release -p opcs-cli --target "$TARGET"
           bin="target/$TARGET/release/opcs"
           if [ "$RUNNER_OS" = Windows ]; then

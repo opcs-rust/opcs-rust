@@ -18,17 +18,19 @@ class Policy(unittest.TestCase):
         self.components = [
             dict(name=name, version="1", purl=f"pkg:{kind}/{name}@1")
             for kind, names in [("cargo", ["opcs-core", "opcs-cli", "opcs-fake"]),
-                                ("generic", ["musl-libc", "rust-stdlib"])]
+                                ("generic", ["rust-stdlib", "musl"])]
             for name in names
         ]
         self.packages = [dict(Name=n, Version="1") for n in
                          ["opcs-core", "opcs-cli", "opcs-fake"]]
         self.observed = [dict(name=n, version="1") for n in
-                         ["opcs-core", "opcs-cli", "opcs-fake", "rust-stdlib", "musl-libc"]]
+                         ["opcs-core", "opcs-cli", "opcs-fake", "rust-stdlib", "musl"]]
         for items in (self.components, self.observed):
             for c in items[-2:]:
                 c["cpe"] = "cpe:2.3:a:fixture:" + c["name"] + ":1:*:*:*:*:*:*:*"
-        self.grype = dict(descriptor=dict(name="grype", db=dict(status="valid")),
+        self.components[-1]["purl"] = "pkg:apk/alpine/musl@1?arch=aarch64&distro=alpine-3.24"
+        self.observed[-1]["purl"] = self.components[-1]["purl"]
+        self.grype = dict(distro=dict(name="alpine", version="3.24"), descriptor=dict(name="grype", db=dict(status="valid")),
                           source=dict(type="sbom-file"), matches=[])
 
     def check(self, ok, mode="cargo", findings=(), expiry=None):
