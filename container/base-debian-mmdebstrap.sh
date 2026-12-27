@@ -97,50 +97,44 @@ esac
 rootfs="$out/rootfs.tar.zst"
 manifest="$out/packages.tsv"
 
+smoke() {
+  "$@" podman run --rm --pull=never --user 65532:65532 --read-only --cap-drop=ALL \
+    --security-opt=no-new-privileges --network=none "$tag" /bin/true
+}
+
 if [ "$dry_run" = yes ]; then
-  cat <<EOF
-mkdir -p '$out'
-mmdebstrap --variant=extract --include='$pkgs' --keyring='$keyring' \
-  --dpkgopt='path-exclude=/usr/share/doc/*' \
-  --dpkgopt='path-exclude=/usr/share/man/*' \
-  --customize-hook='chroot "\$1" dpkg-query -W -f="\${Package}\t\${Version}\t\${Architecture}\n" | LC_ALL=C sort > "$manifest"' \
-  '$suite' '$rootfs' '$mirror'
-# Import with Buildah (preferred for fine-grained OCI control):
-ctr="\$(buildah from scratch)"
-buildah add "\$ctr" '$rootfs' /
-buildah config --user 65532:65532 --workingdir /work \
-  --label "org.opencontainers.image.title=opcs-debian-base" \
-  --label "org.opencontainers.image.version=$suite" \
-  --label "org.opencontainers.image.description=Minimal Debian $suite base built with mmdebstrap" \
-  "\$ctr"
-buildah commit --format oci "\$ctr" '$tag'
-buildah rm "\$ctr"
-# Smoke test non-root read-only configuration:
-podman run --rm --user 65532:65532 --read-only --cap-drop=ALL --security-opt=no-new-privileges --network=none '$tag' /bin/true
-EOF
+  echo "mmdebstrap --variant=minbase --include=$pkgs --keyring=$keyring $suite $rootfs $mirror"
+  echo "Check dpkg-query inventory in $manifest and import $tag with Buildah or Podman"
+  smoke echo
   exit 0
 fi
 
-command -v mmdebstrap >/dev/null 2>&1 || {
-  echo "error: mmdebstrap is required (install via apt/dnf/pacman); use --dry-run to inspect commands" >&2
-  exit 1
-}
-[ -r "$keyring" ] || {
-  echo "error: keyring file not readable: $keyring" >&2
-  exit 1
-}
+for tool in mmdebstrap dpkg-query podman; do
+  command -v "$tool" >/dev/null 2>&1 || { echo "error: $tool required" >&2; exit 1; }
+done
+[ -r "$keyring" ] || { echo "error: unreadable keyring $keyring" >&2; exit 1; }
 
 mkdir -p "$out"
-mmdebstrap \
-  --variant=extract \
-  --include="$pkgs" \
-  --keyring="$keyring" \
+stage="$(mktemp -d /tmp/opcs-packages.XXXXXXXX)"
+trap 'rm -rf "$stage"' EXIT HUP INT TERM
+# Query the installed database with the host tool. Keep the query separate
+# from sorting so mmdebstrap propagates any hook failure.
+mmdebstrap --variant=minbase --include="$pkgs" --keyring="$keyring" \
   --dpkgopt='path-exclude=/usr/share/doc/*' \
   --dpkgopt='path-exclude=/usr/share/man/*' \
-  --customize-hook="chroot \"\$1\" dpkg-query -W -f='\${Package}\t\${Version}\t\${Architecture}\n' | LC_ALL=C sort > '$manifest'" \
-  "$suite" \
-  "$rootfs" \
-  "$mirror"
+  --customize-hook="dpkg-query --admindir=\"\$1/var/lib/dpkg\" -W -f='\${Package}\t\${Version}\t\${Architecture}\n' > '$stage/raw'" \
+  "$suite" "$rootfs" "$mirror"
+awk -F'\t' -v required="$pkgs" '
+  NF != 3 || !$1 || !$2 || !$3 { exit 1 }
+  { found[$1] = 1 }
+  END {
+    n = split(required, names, ",")
+    for (i = 1; i <= n; i++) if (!(names[i] in found)) exit 1
+  }
+' "$stage/raw" || { echo "error: invalid or incomplete package manifest" >&2; exit 1; }
+LC_ALL=C sort "$stage/raw" >"$manifest"
+rm -rf "$stage"
+trap - EXIT HUP INT TERM
 
 if command -v buildah >/dev/null 2>&1; then
   ctr="$(buildah from scratch)"
@@ -173,4 +167,5 @@ podman image inspect "$tag" --format '{{.Config.User}}' | grep -qx '65532:65532'
   echo "error: imported image $tag is not configured for USER 65532:65532" >&2
   exit 1
 }
+smoke
 printf 'Built %s (package manifest: %s)\n' "$tag" "$manifest"

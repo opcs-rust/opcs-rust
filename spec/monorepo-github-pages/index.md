@@ -21,3 +21,7 @@ To publish the GitHub pages subproject, use git subtree to derive a sibling top-
 Always maintain the GitHub pages subproject: `~/git/<organization>/<repo>/<repo>.github.io`
 
 To maintain the sibling top-level read-only export project, always use git subtree; never work directly in: `~/git/<organization>/<repo>.github.io`
+
+## Verification requirements
+
+Before splitting, reject tracked changes and untracked files under the site and require a clean export checkout on main.

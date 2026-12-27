@@ -7,23 +7,9 @@
 # github.com/opcs-rust/opcs-rust.github.io, whose deploy workflow publishes
 # https://opcs-rust.github.io.
 
-PAGES_PREFIX := opcs-rust.github.io
-PAGES_SIBLING := ../opcs-rust.github.io
-
 .PHONY: publish github-pages ci-minimum-supported-rust-version test-coverage test-benchmarks smoke test-changed ci-fast test-ci-local install-hooks container-check container-build container-test container-scan container-independence
 
-publish:
-	@git diff --quiet --ignore-submodules HEAD -- $(PAGES_PREFIX) \
-		|| { echo "error: uncommitted changes in $(PAGES_PREFIX); commit them first"; exit 1; }
-	@test -d $(PAGES_SIBLING)/.git \
-		|| { echo "error: no sibling export repo at $(PAGES_SIBLING); see spec/monorepo-github-pages"; exit 1; }
-	rev="$$(git subtree split -q --prefix=$(PAGES_PREFIX))" && \
-		git -C $(PAGES_SIBLING) fetch -q "$(CURDIR)" "$$rev" && \
-		git -C $(PAGES_SIBLING) merge -q --ff-only FETCH_HEAD && \
-		git -C $(PAGES_SIBLING) push origin main
-
-# Same as publish; kept as the standalone script form.
-github-pages:
+publish github-pages:
 	bin/make-github-pages
 
 # Check and test on Rust N-2 (the MSRV) and N-1; see bin/make-ci-minimum-supported-rust-version.

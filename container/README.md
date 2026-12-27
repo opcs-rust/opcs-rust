@@ -14,7 +14,7 @@ bin/check-container                    # fast static policy check (no daemon)
 make container-build                   # rootless Podman OCI build (FROM scratch)
 make container-test                    # hardened runtime test suite
 bin/container run parse H22.9 O29.1    # run with read-only rootfs and no network
-bin/container independence             # 4-step offline & no-Docker/no-Google check
+bin/container independence             # local build, offline rebuild and verification
 ```
 
 To query your own OPCS-4 release file without copying it into an image, mount
@@ -32,7 +32,7 @@ podman run --rm \
   --memory=64m --memory-swap=64m --cpus=1 \
   --tmpfs /tmp:rw,noexec,nosuid,nodev,size=16m \
   -v /path/to/OPCS4.txt:/data/OPCS4.txt:ro \
-  localhost/opcs:0.5.1 title --release /data/OPCS4.txt H22.9
+  localhost/opcs:0.6.0 title --release /data/OPCS4.txt H22.9
 
 # Podman secret mount
 podman secret create opcs_release /path/to/OPCS4.txt
@@ -45,7 +45,7 @@ podman run --rm \
   --pids-limit=32 \
   --memory=64m --memory-swap=64m --cpus=1 \
   --secret opcs_release,type=mount,uid=65532,gid=65532,mode=0400 \
-  localhost/opcs:0.5.1 title --release /run/secrets/opcs_release H22.9
+  localhost/opcs:0.6.0 title --release /run/secrets/opcs_release H22.9
 ```
 
 ## Runtime architecture and privilege limits
@@ -85,9 +85,11 @@ versions alongside each SHA-256 digest.
 | Builder base image | `registry.fedoraproject.org/fedora:45` (Fedora Project) | Fully qualified, SHA-256 digest pinned in `pins.env` and `Containerfile` | Mirror in self-hosted zot or build via [base-debian-mmdebstrap.sh](base-debian-mmdebstrap.sh) |
 | Runtime base image | `scratch` (OCI empty rootfs) | Verified zero dynamic linkage via `check_elf_static.rs` | None required |
 | Rust compiler, Cargo, stdlib (GNU & musl) | `https://static.rust-lang.org/dist` (Rust Foundation) | Per-archive SHA-256 pinned in `pins.env`; matches `rust-toolchain.toml` | Offline cache dir passed via `--build-context rustcache=...` |
+| Static musl library and startup objects | Alpine v3.24 main, `musl-dev` from `dl-cdn.alpinelinux.org` | Per-architecture SHA-256 and package metadata checked by `container/install-musl.sh` | Cache the pinned APKs or use a verified Alpine mirror |
 | Published Cargo crates | Zero external dependencies | Workspace contains only `opcs`, `opcs-core`, `opcs-fake`, `opcs-cli` | N/A |
 | Package mirrors (builder OS) | None used at build time | No `dnf`/`apt` calls in `Containerfile`; RPM inventory saved to `/build/builder-rpms.tsv` | Self-hosted mirror if a future workload installs packages |
-| Vulnerability scanner | Trivy release archive on GitHub (`aquasecurity/trivy`) | SHA-256 pinned in `pins.env` (`bin/container install-trivy`) | Grype (`bin/container scan` falls back automatically) |
+| Vulnerability scanners | GitHub releases of `aquasecurity/trivy` and `anchore/grype` | Linux archives pinned in `pins.env` for both architectures | Mirror the verified archives internally |
+| Grype database | `grype.anchore.io` | Grype checks database integrity and age | Preload the approved database before offline scanning |
 | Vulnerability databases | `ghcr.io/aquasecurity/trivy-db:2`, `ghcr.io/aquasecurity/trivy-java-db:1`, `ghcr.io/aquasecurity/trivy-checks:2` | **Flagged upstream default:** Trivy defaults to `mirror.gcr.io/aquasec/trivy-db:2` and `mirror.gcr.io/aquasec/trivy-checks:2`; `bin/container` explicitly overrides both to `ghcr.io` | Air-gapped local DB cache (`--offline`) or Grype / RustSec advisory DB |
 | Signing & identity | Local OpenSSL Ed25519 keys (`bin/container keygen` / `sign` / `verify`) | **Flagged alternative:** Sigstore Fulcio/Rekor rely on Google-hosted infrastructure and are not used | Any independently controlled Ed25519 key, HSM, or GPG key |
 | OCI registry | Replaceable; portable `.oci.tar` archives are primary | Contributors build and test with zero registry credentials | Self-hosted [zot](https://zotregistry.dev/) on `127.0.0.1:5000` |
@@ -97,9 +99,10 @@ versions alongside each SHA-256 digest.
 
 When a future service requires CA certificates or `tzdata`,
 [base-debian-mmdebstrap.sh](base-debian-mmdebstrap.sh) builds a minimal rootfs
-from signed Debian packages (`base-files,ca-certificates,tzdata`) with an
+from signed Debian minbase packages plus `base-files,ca-certificates,tzdata` with an
 explicit package list and verified Debian mirror, capturing exact `dpkg`
-versions to `packages.tsv` and importing with Buildah (`--format oci`).
+versions to `packages.tsv`. It checks all three entries before import and runs
+`/bin/true` as UID 65532 with read-only storage and networking disabled.
 
 ```sh
 container/base-debian-mmdebstrap.sh --dry-run
@@ -112,9 +115,12 @@ container/base-debian-mmdebstrap.sh --dry-run
   (`.github/dependabot.yml`); `.github/workflows/container-maintenance.yml`
   rebuilds, runs hardened tests, rescans with fresh vulnerability data, and
   runs `bin/container propose-updates --check` every week.
-- **Coverage check:** `bin/container scan` asserts the CycloneDX SBOM contains
-  at least 5 components (including `opcs-core` and `opcs-cli`) and that Trivy
-  scanned at least 4 packages before accepting a zero-finding report.
+- **Coverage** requires both Trivy and Grype. On Linux use
+  `bin/container install-trivy DIR` and `bin/container install-grype DIR`,
+  then add DIR to PATH. Trivy checks Cargo packages and the scratch image.
+  Grype checks the complete SBOM including Rust and musl CPEs. The policy
+  compares names and versions with each scanner's own inventory. Warm both
+  databases with `bin/container scan` before using `--offline`.
 - **Blocking policy:** fixable `HIGH`/`CRITICAL` findings and any known
   exploited vulnerability (KEV) always block a release and are never eligible
   for an exception. Unfixed `HIGH`/`CRITICAL` findings require a complete,
@@ -122,7 +128,32 @@ container/base-debian-mmdebstrap.sh --dry-run
   `severity`, `package`, `owner`, `reason`, `mitigation`, and `expires`
   (`YYYY-MM-DD`).
 
+## Release configuration
+
+Set the Actions secret `CONTAINER_SIGNING_KEY` to the private Ed25519 PEM.
+Configure the corresponding public PEM independently in the Actions variable
+`CONTAINER_SIGNING_PUBLIC_KEY`. A missing key, a failed scan, or a failed
+restore on either fresh runner stops publication. GitHub releases retain
+`opcs-VERSION-oci-ARCH.tar.gz` and its checksum for amd64 and arm64. Weekly
+maintenance verifies and rescans both signed bundles from the latest release.
+A release predating these bundles will fail that check until a signed release
+is available.
+
 ## Portable OCI archive transfer and verification
+
+Start from a Git checkout with Python 3.9+ and OpenSSL with Ed25519 support.
+The build records its inputs, image ID, source state and timing under
+`target/container/builds`. Generate metadata in the same checkout before
+changing build inputs. The image carries the resolved target Cargo tree,
+installed toolchain archive digests and the musl package metadata.
+Both Linux release paths replace the Rust toolchain's musl library and
+startup objects in an isolated target sysroot. The SBOM names the Alpine
+source package `musl` and records the `musl-dev` archive that supplied libc.a.
+Grype uses Alpine's version and advisory data for the backported fixes.
+Keep the Alpine branch, package revision and both hashes in `pins.env`
+in sync with the [Alpine security database](https://secdb.alpinelinux.org/v3.24/main.json).
+Local independence reports identify the separate receiver test as pending.
+
 
 ```sh
 # Build host
@@ -133,11 +164,9 @@ bin/container provenance --out target/release-bundle
 bin/container scan --out target/release-bundle
 bin/container sign --key target/signer/signing.key --bundle target/release-bundle
 
-# Transfer target/release-bundle/ and target/signer/signing.pub (never signing.key)
-# to the receiving host, then verify, load without a registry, and smoke test:
-bin/container verify --public-key signing.pub --bundle release-bundle
-podman load -i release-bundle/opcs-oci.tar
-bin/container test --image localhost/opcs:0.5.1-amd64
+# Send only the bundle. Provision the public key via a separate trusted channel.
+# On a clean receiver with an empty Podman store and matching checkout
+bin/container restore --public-key /trusted/signing.pub --bundle release-bundle
 ```
 
 Publishing to a replaceable OCI registry is restricted to maintainers and
@@ -146,6 +175,6 @@ release jobs:
 ```sh
 CONTAINER_PUBLISH_CONFIRM=1 bin/container publish \
   --public-key signing.pub \
-  --registry 127.0.0.1:5000/opcs-rust/opcs:0.5.1 \
+  --registry 127.0.0.1:5000/opcs-rust/opcs:0.6.0 \
   --bundle release-bundle
 ```

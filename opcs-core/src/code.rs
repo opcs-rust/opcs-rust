@@ -103,11 +103,13 @@ impl Category {
     ///
     /// # Errors
     ///
-    /// Returns [`ParseError`] naming the first rule the input breaks.
+    /// Returns [`ParseError`] for length first, then the first invalid character.
     pub fn parse(s: &str) -> Result<Self, ParseError> {
-        let chars: Vec<char> = s.chars().collect();
+        let chars: Vec<char> = s.chars().take(4).collect();
         let [l, d1, d2] = chars.as_slice() else {
-            return Err(ParseError::Length { found: chars.len() });
+            return Err(ParseError::Length {
+                found: s.chars().count(),
+            });
         };
         Ok(Self {
             bytes: [
@@ -184,27 +186,26 @@ impl Code {
     ///
     /// # Errors
     ///
-    /// Returns [`ParseError`] naming the first rule the input breaks.
+    /// Returns [`ParseError`] for length first, then the first invalid character.
     pub fn parse(s: &str) -> Result<Self, ParseError> {
-        let chars: Vec<char> = s.chars().collect();
-        let (l, d1, d2, d3) = match chars.as_slice() {
-            [l, d1, d2, sep, d3] => {
-                if *sep != '.' {
-                    return Err(ParseError::Separator { found: *sep });
-                }
-                (*l, *d1, *d2, (*d3, 4))
+        let chars: Vec<char> = s.chars().take(6).collect();
+        let (l, d1, d2, separator, d3, position) = match chars.as_slice() {
+            [l, d1, d2, sep, d3] => (*l, *d1, *d2, Some(*sep), *d3, 4),
+            [l, d1, d2, d3] => (*l, *d1, *d2, None, *d3, 3),
+            _ => {
+                return Err(ParseError::Length {
+                    found: s.chars().count(),
+                });
             }
-            [l, d1, d2, d3] => (*l, *d1, *d2, (*d3, 3)),
-            other => return Err(ParseError::Length { found: other.len() }),
         };
+        let letter = check_letter(l)?;
+        let first = check_digit(d1, 1)?;
+        let second = check_digit(d2, 2)?;
+        if let Some(found) = separator.filter(|&c| c != '.') {
+            return Err(ParseError::Separator { found });
+        }
         Ok(Self {
-            bytes: [
-                check_letter(l)?,
-                check_digit(d1, 1)?,
-                check_digit(d2, 2)?,
-                b'.',
-                check_digit(d3.0, d3.1)?,
-            ],
+            bytes: [letter, first, second, b'.', check_digit(d3, position)?],
         })
     }
 
@@ -347,6 +348,7 @@ mod tests {
                 found: 'x'
             })
         );
+        assert_eq!(Code::parse("Ixx-x"), Err(ParseError::Letter { found: 'I' }));
         assert_eq!(Code::parse("É22.9"), Err(ParseError::Letter { found: 'É' }));
         assert!(Category::parse("H2").is_err());
         assert!(Category::parse("H2é").is_err());

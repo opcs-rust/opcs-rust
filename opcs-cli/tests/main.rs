@@ -51,6 +51,16 @@ fn check_rule_2() {
     let (code, out, _) = opcs(&["check", "Z94.2", "M10.4"]);
     assert_eq!(code, 1);
     assert!(out.contains("[PRule7]"));
+    // PGCS10 biopsy and PGCS14 ordering (spec/03 rule 2).
+    for args in [
+        &["check", "H20.1", "Z28.2", "Y20.9", "Z28.4"][..],
+        &["check", "A01.1", "Y01.1", "Z10.1"],
+    ] {
+        assert_eq!(opcs(args), (0, String::new(), String::new()));
+    }
+    let (code, out, _) = opcs(&["check", "A01.1", "Z10.1", "Y01.1"]);
+    assert_eq!(code, 0);
+    assert!(out.starts_with("warning: ") && out.ends_with("[PGCS14]\n"));
     // A harvest code follows the graft site (PGCS12).
     assert_eq!(
         opcs(&["check", "A63.1", "Z10.1", "Z94.2", "Y54.1", "Z94.2"]),
@@ -133,7 +143,9 @@ fn release_rule_5() {
     assert_eq!(opcs(&["search", "--release", p]).0, 2);
     assert_eq!(opcs(&["search", "--release", p, "  "]).0, 2);
     assert_eq!(opcs(&["title", "--file", p, "C47.8"]).0, 2);
-    assert_eq!(opcs(&["title", "--release", p, "C47.8", "bad"]).0, 2);
+    let (code, out, _) = opcs(&["title", "--release", p, "C47.8", "bad"]);
+    assert_eq!(code, 2);
+    assert!(out.is_empty());
     std::fs::write(&f, "A01\tsample\n A011 \ttitle\n").unwrap();
     let (code, out, err) = opcs(&["search", "--release", p, "title"]);
     assert_eq!(code, 2);
@@ -220,6 +232,11 @@ fn fake_rule_7() {
     let (code, one, err) = opcs(&["fake"]);
     assert_eq!((code, err.as_str()), (0, ""));
     assert_eq!(one.lines().count(), 1);
+    assert_eq!(opcs(&["fake", "--seed", "0"]).1, "B01.2 Y15.4\n");
+    assert_eq!(
+        opcs(&["fake", "--seed", "42"]).1,
+        "K10.1 Y43.7 X13.9 Y71.2 Z09.6 Z94.1\n"
+    );
     // Without a seed, every run differs: 25 episodes never match by chance.
     let unseeded = ["fake", "--count", "25"];
     assert_ne!(opcs(&unseeded).1, opcs(&unseeded).1);

@@ -7,7 +7,7 @@
 
 use std::collections::BTreeMap;
 use std::fmt;
-use std::io::BufRead;
+use std::io::{BufRead, Read};
 
 use crate::code::{Category, Code, ParseError};
 
@@ -17,6 +17,11 @@ use crate::code::{Category, Code, ParseError};
 pub enum LoadError {
     /// Reading the input failed.
     Io(std::io::Error),
+    /// Input exceeds the file or physical line limit (spec/05 rule 1).
+    TooLarge {
+        /// First line exceeding a limit.
+        line: usize,
+    },
     /// A line is not UTF-8 text (spec/05 rule 1).
     NotUtf8 {
         /// One-based line number.
@@ -52,6 +57,10 @@ impl fmt::Display for LoadError {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
             Self::Io(e) => write!(f, "read failed: {e}"),
+            Self::TooLarge { line } => write!(
+                f,
+                "line {line}: release exceeds 1 MiB per line or 16 MiB total"
+            ),
             Self::NotUtf8 { line } => write!(f, "line {line}: not UTF-8 text"),
             Self::MissingTab { line } => write!(f, "line {line}: no tab between code and title"),
             Self::BadCode { line, error } => write!(f, "line {line}: {error}"),
@@ -138,11 +147,29 @@ impl Classification {
     /// # Errors
     ///
     /// Returns [`LoadError`] for the first bad line, with its line number, or
-    /// for a failed read.
+    /// for a failed read. Input is limited to 16 MiB and 1 MiB per line (excluding LF).
     pub fn from_reader<R: BufRead>(reader: R) -> Result<Self, LoadError> {
         let mut out = Self::default();
-        for (line_no, line) in (1_usize..).zip(reader.split(b'\n')) {
-            let bytes = line?;
+        // Read at most one byte past either limit, even without a delimiter.
+        const LINE: usize = 1_048_576;
+        let mut input = reader.take(16_777_217);
+        let mut bytes = Vec::new();
+        for line_no in 1_usize.. {
+            bytes.clear();
+            if input
+                .by_ref()
+                .take(1_048_577)
+                .read_until(b'\n', &mut bytes)?
+                == 0
+            {
+                break;
+            }
+            if bytes.last() == Some(&b'\n') {
+                bytes.pop();
+            }
+            if bytes.len() > LINE || input.limit() == 0 {
+                return Err(LoadError::TooLarge { line: line_no });
+            }
             let raw =
                 std::str::from_utf8(&bytes).map_err(|_| LoadError::NotUtf8 { line: line_no })?;
             let text = match raw.strip_prefix('\u{feff}') {
@@ -260,6 +287,21 @@ mod tests {
 
     // Hand-written rows (spec/05 rule 4): not a release extract.
     const SAMPLE: &str = "\u{feff}C47\tClosure of cornea\r\nC47.8\tOther specified closure of cornea\r\nC479\tUnspecified closure of cornea\r\n\nZ94.2\tRight sided operation\textra\n";
+
+    #[test]
+    fn input_limits_rule_1() {
+        let row = " ".repeat(1_048_576);
+        assert!(Classification::from_reader(format!("{row}\n").as_bytes()).is_ok());
+        let err = Classification::from_reader(format!("{row}x").as_bytes()).unwrap_err();
+        assert!(err.to_string().starts_with("line 1: release exceeds"));
+        let mut file = format!("{}\n", " ".repeat(1_048_575)).repeat(16);
+        assert!(Classification::from_reader(file.as_bytes()).is_ok());
+        file.push(' ');
+        assert!(matches!(
+            Classification::from_reader(file.as_bytes()),
+            Err(LoadError::TooLarge { line: 17 })
+        ));
+    }
 
     #[test]
     fn loads_and_queries() {

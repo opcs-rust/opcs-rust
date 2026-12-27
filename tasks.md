@@ -23,6 +23,72 @@ that completes them.
 - [ ] Try the website with a screen reader. The 2026-12-22 audit ran only
   automated accessibility checks.
 
+## Review of Claude-coauthored changes, 12–26 December 2026
+
+- [x] Pin the CLI output for seeds 0 and 42 in `fake_rule_7`. Replacing
+  every supplied seed with 42 now fails this test (regression in `87e7fb8`).
+- [x] Review `0fc70a0` against NCCS 2026 pp. 43–50. PGCS14 requires Y
+  before Z for the same intervention. Keep a warning and exit 0 when
+  the intervention is ambiguous. Test harvest, biopsy and ordinary
+  ordering separately (spec/03 rule 2).
+- [x] Restore the [December 22 audit](docs/audits/2026-12-22.md) from
+  `ac63e2a^` alongside the follow-up tasks below.
+- [x] Fix retries that could replace published files or miss absent archives,
+  and reject malformed winget digests. Both issues from `a7bdc4b` were
+  fixed in `2286a25` (2026-12-25).
+
+## [December 26 audit](docs/audits/2026-12-26.md)
+
+### P0 (completed 2026-12-27, covered by `bin/test-container-gates`)
+
+- [x] A. Require successful native and container builds on every release
+  platform before publishing the GitHub release.
+- [x] B. Fail independence checks on scanner errors or blocked findings,
+  including a failed SBOM scan followed by a clean image scan.
+- [x] C. Propagate Podman build and offline cache failures for every tag
+  and platform before tagging or assembling a manifest.
+
+### P1
+
+The release workflow needs the `CONTAINER_SIGNING_KEY` secret and the
+independent `CONTAINER_SIGNING_PUBLIC_KEY` variable. Cold restoration runs
+on fresh hosted runners. See [container verification](container/README.md).
+
+- [x] D. Derive the SBOM from the binary's actual dependencies and require
+  scanner evidence for static libraries, including with Grype.
+- [x] E. Capture provenance at build time and reject mismatched archives.
+- [x] F. Test restoration in empty storage with a separately trusted key.
+- [x] G. Require release signing, retain both OCI bundles and periodically
+  rescan the published digests.
+- [x] H. Verify the Debian package inventory and execute the advertised
+  runtime smoke test in the real recipe.
+- [x] I. Report missing ELF, signing, scanner and ShellCheck prerequisites
+  as skips or failures and require them in CI.
+
+### P2
+
+- [x] Bound release loader memory and stream validated CLI output.
+- [x] Invalidate cached pre-push results when untracked inputs change.
+- [x] Check producer exit status in the container pipe-close test.
+- [x] Align parser diagnostic precedence with its API documentation.
+- [x] Reject impossible exception expiry dates.
+- [x] Check untracked site files and the export branch before publishing.
+
+## 0.6.0 handoff
+
+- [x] Replace Rust's bundled musl 1.2.5 in both Linux builds. Alpine
+  1.2.6-r3 includes fixes for CVE-2025-26519 and CVE-2026-40200.
+  Both offline OCI scans checked all five components with zero findings
+  and no exceptions. The earlier affected revisions still fail the gate.
+- [ ] Configure the independently controlled Ed25519 signing key in
+  `CONTAINER_SIGNING_KEY` and the trusted public key in
+  `CONTAINER_SIGNING_PUBLIC_KEY` as described in [container/README.md](container/README.md).
+  Both repository and inherited Actions settings were absent on 27 December.
+- [ ] Complete the signed GitHub release for `v0.6.0` after key setup.
+  Verify both fresh-runner restores and the signed bundles on the release.
+  Publish and verify Homebrew bottles and the tap formula, then confirm
+  the weekly rescan retrieves both published digests.
+
 ## Release procedure
 
 Only publish when asked. Bump the version first, then
@@ -43,13 +109,12 @@ submit them to `microsoft/winget-pkgs` as one pull request per version.
 
 - [ ] Get `opcs-rust.opcs` 0.4.0 accepted:
   [microsoft/winget-pkgs#515228](https://github.com/microsoft/winget-pkgs/pull/515228)
-  (initial `New-Package` PR; still open on 2026-12-26). The contributor
+  (initial `New-Package` PR; still open on 2026-12-27). The contributor
   licence agreement is signed and Microsoft's automated checks pass
   (`Validation-Completed`, `Azure-Pipeline-Passed`, `Needs-Attention`); a
   winget moderator's approval is next.
-- [ ] Once `#515228` is merged, submit 0.5.1, skipping the versions between:
-  its verified manifests are the `winget` artifact of the v0.5.1 release run,
-  or write them again with `bin/make-winget`.
+- [ ] Once `#515228` is merged and the signed 0.6.0 release is live, submit
+  its verified `winget` artifact, skipping intermediate versions.
 - [ ] Once it is accepted, check `winget install opcs` on Windows, remove the
   "awaiting Microsoft's review" notes (`git grep 515228`, in every locale),
   and run `make publish`.
@@ -59,7 +124,7 @@ submit them to `microsoft/winget-pkgs` as one pull request per version.
 - [ ] Publish `../apt` as the public repository `opcs-rust/apt`: create a
   signing key, run `./repository.sh <key-id>`, push, serve `docs/` with
   GitHub Pages, then confirm `sudo apt install opcs`. The local
-  package in `../apt` is 0.5.0 (built and tested); bump it to 0.5.1 before
+  package in `../apt` is 0.5.0 (built and tested); bump it to 0.6.0 before
   publishing.
 
 ## Ongoing maintenance

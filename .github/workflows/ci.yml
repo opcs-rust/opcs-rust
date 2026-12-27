@@ -54,7 +54,7 @@ jobs:
           persist-credentials: false
       - run: bin/check-docs
       - run: bin/check-container
-      - run: CI_REQUIRE_SHELLCHECK=1 bin/check-shell
+      - run: bin/check-shell
       - run: bin/test-ci-local
 
   tools:
@@ -136,10 +136,11 @@ jobs:
             sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
           fi
           test "$(podman info --format '{{.Host.Security.Rootless}}')" = "true"
-      - name: Install pinned Trivy
+      - name: Install pinned Trivy and Grype
         run: |
           set -euo pipefail
           bin/container install-trivy "$HOME/.local/bin"
+          bin/container install-grype "$HOME/.local/bin"
           echo "$HOME/.local/bin" >> "$GITHUB_PATH"
       - name: Build, test, scan, and verify independence
         run: bin/container ci

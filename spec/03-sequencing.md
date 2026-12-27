@@ -14,6 +14,9 @@ positions from 1; `Finding::index` is zero-based.
    after the first site, with its own site and laterality, so it starts a new
    Y-then-Z run in the group. Other codes are a warning, not an error, because
    the sequence does not say which procedure a Chapter Y code belongs to.
+   [NCCS 2026, pp. 43–50](https://classbrowser.nhs.uk/ref_books/OPCS-4.11_NCCS-2026.pdf)
+   requires Y before Z for the same intervention. The warning expresses
+   uncertainty about that association. Exit 0 alone cannot certify compliance.
 3. **Retired codes** (PRule 6, pp. 24–25) — error. E63.2, E63.3, E63.4,
    G80.2, G80.3, H05.2, H06.1, H06.3, H06.5, H07.3, H07.5, H08.2, H08.3,
    H08.6, H09.6, H10.1, H10.6, H11.6, H30.3, H30.4, H30.5, H44.3, L74.1,

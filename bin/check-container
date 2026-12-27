@@ -6,6 +6,7 @@
 set -eu
 
 root="$(cd "$(dirname "$0")/.." && pwd)"
+policy="$root/container/policy.py"
 while [ $# -gt 0 ]; do
   case "$1" in
     --root)
@@ -85,7 +86,12 @@ for key in \
   CARGO_AARCH64_GNU_SHA256 \
   RUST_STD_AARCH64_GNU_SHA256 \
   RUST_STD_AARCH64_MUSL_SHA256 \
+  ALPINE_VERSION ALPINE_MIRROR MUSL_VERSION \
+  GRYPE_VERSION \
   TRIVY_VERSION \
+  MUSL_DEV_AARCH64_SHA256 MUSL_DEV_X86_64_SHA256 \
+  GRYPE_LINUX_AMD64_SHA256 \
+  GRYPE_LINUX_ARM64_SHA256 \
   TRIVY_LINUX_X86_64_SHA256 \
   TRIVY_LINUX_ARM64_SHA256 \
   TRIVY_DB_REPOSITORY \
@@ -120,6 +126,9 @@ for key in \
   CARGO_AARCH64_GNU_SHA256 \
   RUST_STD_AARCH64_GNU_SHA256 \
   RUST_STD_AARCH64_MUSL_SHA256 \
+  MUSL_DEV_AARCH64_SHA256 MUSL_DEV_X86_64_SHA256 \
+  GRYPE_LINUX_AMD64_SHA256 \
+  GRYPE_LINUX_ARM64_SHA256 \
   TRIVY_LINUX_X86_64_SHA256 \
   TRIVY_LINUX_ARM64_SHA256
 do
@@ -129,7 +138,7 @@ do
   fi
 done
 
-for val in "$builder_name" "$rust_dist_url" "$trivy_db" "$trivy_java_db" "$trivy_checks"; do
+for val in "$(pin_get ALPINE_MIRROR)" "$builder_name" "$rust_dist_url" "$trivy_db" "$trivy_java_db" "$trivy_checks"; do
   if has_forbidden_provider "$val"; then
     err "container/pins.env references forbidden Docker or Google service: $val"
   fi
@@ -270,35 +279,5 @@ if awk '
 fi
 
 # 6. Validate container/exceptions.tsv schema and expiry dates.
-today="${CONTAINER_TODAY:-$(date -u +%Y-%m-%d)}"
-exc_report="$(awk -F'\t' -v today="$today" '
-  /^[[:space:]]*(#|$)/ { next }
-  {
-    if (NF != 7) {
-      print "ERR:container/exceptions.tsv line " NR ": expected 7 tab-separated fields, got " NF
-      next
-    }
-    for (i = 1; i <= 7; i++) {
-      if ($i == "" || $i ~ /^[[:space:]]+$/) {
-        print "ERR:container/exceptions.tsv line " NR ": field " i " is empty"
-      }
-    }
-    if ($2 != "HIGH" && $2 != "CRITICAL") {
-      print "ERR:container/exceptions.tsv line " NR ": severity must be HIGH or CRITICAL, got " $2
-    }
-    if ($7 !~ /^[0-9]{4}-[0-9]{2}-[0-9]{2}$/) {
-      print "ERR:container/exceptions.tsv line " NR ": expires must be YYYY-MM-DD, got " $7
-    } else if ($7 < today) {
-      print "ERR:container/exceptions.tsv line " NR ": exception " $1 " expired on " $7 " (today " today ")"
-    }
-  }
-' "$root/container/exceptions.tsv")"
-
-if [ -n "$exc_report" ]; then
-  printf '%s\n' "$exc_report" | while IFS= read -r line; do
-    err "${line#ERR:}"
-  done
-  bad=1
-fi
-
+python3 "$policy" dates "$root/container/exceptions.tsv" || bad=1
 exit "$bad"

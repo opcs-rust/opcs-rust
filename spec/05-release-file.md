@@ -5,8 +5,11 @@ codes-and-titles text file. **Verify against the actual release you use**:
 the format below is what the loader accepts, chosen to be lenient on the
 known variations.
 
-1. One record per line: `CODE<TAB>TITLE`. Further tab-separated columns are
-   ignored. A missing tab or empty title is an error naming the line.
+1. Limit input to 16 MiB including delimiters and each physical line to
+   1 MiB excluding LF. Reject the first over-limit line, including blank lines
+   and unused columns, before decoding it. Each record occupies one line
+   in the form `CODE<TAB>TITLE`. Ignore further tab-separated columns.
+   A missing tab or empty title is an error naming the line.
    Blank lines, a UTF-8 BOM at the start of the file, and trailing `\r` are
    tolerated. The text is UTF-8; a line that is not is an error naming the
    line.

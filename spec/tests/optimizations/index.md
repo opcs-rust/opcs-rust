@@ -116,3 +116,7 @@ Measured with `/usr/bin/time -p` on Apple Silicon (`aarch64-apple-darwin`, Rust 
 | `CARGO_NEXTEST=0 bin/ci-local --smoke` | 1.66 | 0.74 | 0.72 | Same gates using `cargo test --lib` fallback |
 | `bin/ci-local --changed` (Rust + scripts) | 1.83 | 0.92 | 0.88 | Narrowed smoke gates for changed areas |
 | `bin/ci-local --fast` | 5.00 | 4.00 | 1.77 | Adds full `nextest --profile ci`, doctests, rustdoc, benches/fuzz, and `site-check` |
+
+## Verification requirements
+
+Disable pre-push stamp reuse whenever untracked, non-ignored inputs exist. Missing ShellCheck, Rust, Python 3 or OpenSSL fails the corresponding local and CI gate.
