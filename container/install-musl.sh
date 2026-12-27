@@ -4,7 +4,7 @@ set -eu
 target="${1:?musl target triple}"
 lib="${2:?private target library directory}/self-contained"
 cache="${3:?cache directory}"
-# shellcheck source=container/pins.env
+# shellcheck source=/dev/null
 . "$(dirname "$0")/pins.env"
 case "$target" in
   aarch64-unknown-linux-musl) arch=aarch64; sha="$MUSL_DEV_AARCH64_SHA256" ;;
