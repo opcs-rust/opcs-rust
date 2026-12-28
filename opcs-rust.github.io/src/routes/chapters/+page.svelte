@@ -1,12 +1,4 @@
 <script lang="ts">
-	import {
-		DataTable,
-		DataTableHead,
-		DataTableBody,
-		DataTableRow,
-		DataTableTH,
-		DataTableTD
-	} from '@lilydesignsystem/svelte-headless';
 	import { page } from '$app/state';
 	import { chapters } from '#lib/chapters.js';
 	import { chaptersJsonLd, jsonLdScript } from '#lib/schema.js';
@@ -31,24 +23,24 @@
 			<p>Ranges come from the National Clinical Coding Standards OPCS-4 (2026) and the OPCS-4.11 Tabular List (F, J, and N).</p>
 			<!-- svelte-ignore a11y_no_noninteractive_tabindex -->
 			<div class="table-scroll" role="region" aria-label="Chapter ranges and overflow categories" tabindex="0">
-				<DataTable label="OPCS-4 chapters">
-					<DataTableHead>
-						<DataTableRow>
-							<DataTableTH scope="col">Chapter</DataTableTH>
-							<DataTableTH scope="col">Title</DataTableTH>
-							<DataTableTH scope="col">Categories</DataTableTH>
-						</DataTableRow>
-					</DataTableHead>
-					<DataTableBody>
+				<table class="data-table" aria-label="OPCS-4 chapters">
+					<thead>
+						<tr>
+							<th scope="col">Chapter</th>
+							<th scope="col">Title</th>
+							<th scope="col">Categories</th>
+						</tr>
+					</thead>
+					<tbody>
 						{#each chapters as ch (ch.letter)}
-							<DataTableRow>
-								<DataTableTD><code>{ch.letter}</code></DataTableTD>
-								<DataTableTD>{ch.title}</DataTableTD>
-								<DataTableTD>{ch.ranges}</DataTableTD>
-							</DataTableRow>
+							<tr>
+								<th scope="row"><code>{ch.letter}</code></th>
+								<td>{ch.title}</td>
+								<td>{ch.ranges}</td>
+							</tr>
 						{/each}
-					</DataTableBody>
-				</DataTable>
+					</tbody>
+				</table>
 			</div>
 		</div>
 	</section>

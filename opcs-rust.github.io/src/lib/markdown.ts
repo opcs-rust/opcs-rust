@@ -75,7 +75,11 @@ export function renderMarkdown(md: string): string {
 			const label = escapeHtml(plainText(cells(head).join(', ')));
 			const th = cells(head).map((c) => `<th scope="col">${renderInline(c)}</th>`).join('');
 			const tb = body
-				.map((r) => `<tr>${cells(r).map((c) => `<td>${renderInline(c)}</td>`).join('')}</tr>`)
+				.map((r) => {
+					const [key, ...values] = cells(r);
+					const data = values.map((c) => `<td>${renderInline(c)}</td>`).join('');
+					return `<tr><th scope="row">${renderInline(key)}</th>${data}</tr>`;
+				})
 				.join('');
 			out.push(`<div class="table-scroll" role="region" aria-label="${label}" tabindex="0"><table><thead><tr>${th}</tr></thead><tbody>${tb}</tbody></table></div>`);
 		} else {

@@ -46,7 +46,7 @@ test('block markdown renders every form the content uses', () => {
 	);
 	assert.equal(
 		renderMarkdown('| `A` | B |\n|---|---|\n| 1 | 2 |'),
-		'<div class="table-scroll" role="region" aria-label="A, B" tabindex="0"><table><thead><tr><th scope="col"><code>A</code></th><th scope="col">B</th></tr></thead><tbody><tr><td>1</td><td>2</td></tr></tbody></table></div>'
+		'<div class="table-scroll" role="region" aria-label="A, B" tabindex="0"><table><thead><tr><th scope="col"><code>A</code></th><th scope="col">B</th></tr></thead><tbody><tr><th scope="row">1</th><td>2</td></tr></tbody></table></div>'
 	);
 	// Unfinished or stray blocks must end, not loop.
 	assert.equal(renderMarkdown('# stray'), '<h2>stray</h2>');
@@ -87,7 +87,7 @@ test('every translation keeps the commands, codes, links and structure', () => {
 			),
 			inline: all(/<code>(.*?)<\/code>/g).sort(),
 			links: all(/href="(https?:[^"]*)"/g).sort(),
-			structure: all(/<(h[23]|table|tr|td|li|pre)\b/g)
+			structure: all(/<(h[23]|table|tr|th|td|li|pre)\b/g)
 		};
 	};
 	const pages = (locale) => [content.home(locale), ...content.topics(locale)];

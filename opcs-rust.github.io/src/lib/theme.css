@@ -661,7 +661,7 @@ pre.code-block {
 	margin: var(--space-6) 0;
 }
 
-/* ---------- DataTable ---------- */
+/* ---------- Reference tables ---------- */
 
 .data-table {
 	width: 100%;
@@ -676,15 +676,15 @@ pre.code-block {
 	font-size: 0.85rem;
 }
 
-.data-table-th,
-.data-table-td {
+.data-table th,
+.data-table td {
 	text-align: left;
 	padding: var(--space-3) var(--space-4);
 	border-bottom: 1px solid var(--color-border);
 	vertical-align: top;
 }
 
-.data-table-head .data-table-th {
+.data-table thead th {
 	color: var(--color-text-muted);
 	font-size: 0.8rem;
 	text-transform: uppercase;
@@ -692,13 +692,17 @@ pre.code-block {
 	border-bottom: 2px solid var(--color-border);
 }
 
-.data-table-body .data-table-row:hover {
+.data-table tbody tr:hover {
 	background: var(--color-surface);
 }
 
-.data-table-td code,
-.data-table-td .tag {
+.data-table code,
+.data-table .tag {
 	font-family: var(--font-mono);
+}
+
+.crate-table {
+	overflow-wrap: anywhere;
 }
 
 .table-scroll {

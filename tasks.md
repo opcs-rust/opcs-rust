@@ -20,8 +20,6 @@ that completes them.
 - [ ] Consider telling NHS England that the NCCS leaves J79 out of the Chapter J
   heading and H07.3 out of the retired codes; the OPCS-4.11 Tabular List has
   both.
-- [ ] Try the website with a screen reader. The 2026-12-22 audit ran only
-  automated accessibility checks.
 
 ## Review of Claude-coauthored changes, 12–26 December 2026
 
@@ -93,7 +91,10 @@ on fresh hosted runners. See [container verification](container/README.md).
   verify all eight archives and their checksums on the release.
   Verify both fresh-runner restores and the signed bundles on the release.
   Publish and verify Homebrew bottles and the tap formula, then confirm
-  the weekly rescan retrieves both published digests.
+  the weekly rescan retrieves both published digests. The
+  [28 December maintenance run](https://github.com/opcs-rust/opcs-rust/actions/runs/52338775381)
+  rebuilt successfully. Both rescans failed because the latest GitHub
+  release, `v0.5.1`, has no OCI bundles.
 
 ## Release procedure
 
@@ -140,15 +141,16 @@ submit them to `microsoft/winget-pkgs` as one pull request per version.
   downloads for both architectures (2026-12-28). Check the keyring digest
   before installation in every example. When the exported keyring changes,
   update the digest in spec/08 rule 11 and the examples together.
-- [ ] Merge [opcs-rust/opcs-rust#24](https://github.com/opcs-rust/opcs-rust/pull/24)
-  (`apt-package`, `CI passed` green) into `main`, then run `make publish` so
-  `https://opcs-rust.github.io` serves the Debian and Ubuntu `apt` install
-  instructions across all 11 locales.
+- [x] Merged [#24](https://github.com/opcs-rust/opcs-rust/pull/24) at
+  `3c6bd6e` and [published the website](https://github.com/opcs-rust/opcs-rust.github.io/actions/runs/52375790728)
+  at `00b0cd5` on 2026-12-28. Verified the live keyring and agent map,
+  then checked the install command, sitemaps and chapter navigation on
+  the root page and all 11 localized home pages in Chromium.
 - [x] Check GitLab and Codefloe after the blocked-account report. Both
   advertised `main` at `0a89ff6` and accepted a no-op push dry run on
   2026-12-28. Neither advertised `apt-package`.
-- [ ] After #24 merges, fast-forward both mirrors to GitHub's merged
-  `main` and compare all three tips. The dry run did not test a ref update.
+- [x] Fast-forwarded both mirrors after #24 merged. Verified GitHub,
+  GitLab and Codefloe all served `main` at `3c6bd6e` on 2026-12-28.
 
 ## Ongoing maintenance
 
@@ -158,6 +160,10 @@ submit them to `microsoft/winget-pkgs` as one pull request per version.
   as Rust releases.
 
 ## Done
+
+- [x] [Tested with Orca and Chromium](docs/audits/2026-12-28.md) and added
+  row headers to chapter, sequencing and crate tables. The rendered site
+  tests also compare the visible chapters with JSON-LD in all 11 locales.
 
 - [x] Published `opcs-rust/apt` (0.6.0, `amd64` and `arm64`, linked with
   Alpine's patched musl, signed with OpenPGP key

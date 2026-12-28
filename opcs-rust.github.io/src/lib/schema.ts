@@ -248,7 +248,7 @@ const unescapeHtml = (s: string): string =>
 
 /** The chapter table of a rendered chapters topic, so JSON-LD matches the visible text. */
 export function chapterRows(html: string): Chapter[] {
-	const row = /<tr><td><code>([A-Z])<\/code><\/td><td>(.*?)<\/td><td>(.*?)<\/td><\/tr>/g;
+	const row = /<tr><th scope="row"><code>([A-Z])<\/code><\/th><td>(.*?)<\/td><td>(.*?)<\/td><\/tr>/g;
 	return [...html.matchAll(row)].map(([, letter, title, ranges]) => ({
 		letter,
 		title: unescapeHtml(title),

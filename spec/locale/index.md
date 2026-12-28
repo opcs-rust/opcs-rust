@@ -47,6 +47,13 @@ How the website (`opcs-rust.github.io/`) is translated, per
   indexed.
 - The locale picker navigates only when the locale changes, never on load.
 - Code blocks and tables that scroll sideways take keyboard focus.
+- Use native tables for the chapter, sequencing and crate lists. Mark column
+  headings with `scope="col"` and the first cell of each body row with
+  `scope="row"` so screen readers can identify the chapter, standard or
+  crate when moving down a column. Wrap the crate table to fit its
+  container. Keep its links in the tab order without a focusable wrapper
+  that can interrupt cell navigation. The chapter list in JSON-LD must match the
+  visible rows in the page's language.
 
 ## Kept untranslated
 
