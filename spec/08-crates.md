@@ -21,8 +21,11 @@ How the workspace is divided. Project behaviour, not part of the NCCS.
    including both container scans. Collect the native archives separately
    from the container bundles. Require independent signature verification
    and cold restoration on fresh runners for both architectures. Include both
-   signed bundles in the release assets and checksum file. Running the workflow again adds missing
-   archives but never replaces a published one.
+   signed bundles in the release assets and checksum file. Before publishing,
+   require all six native archives and both OCI bundles for the requested
+   version to be present and nonempty. Publish only those eight archives
+   and their checksums. A rerun adds missing archives but never replaces a
+   published one.
    Serialize runs per tag. Compare the live archives with recorded checksums
    and stop on a mismatch, including a rebuilt file that would replace a
    missing archive with different bytes. Repair a missing or incomplete

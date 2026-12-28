@@ -42,45 +42,66 @@ esac
 MOCK
 chmod +x bin/gh
 publish() { "$root/bin/publish-archives" v1.2.3 dist; }
-printf 'linux' >dist/a.tar.gz
-printf 'windows' >dist/b.zip
+linux=opcs-1.2.3-aarch64-unknown-linux-musl.tar.gz
+windows=opcs-1.2.3-x86_64-pc-windows-msvc.zip
+for arch in aarch64 x86_64; do
+  printf 'linux' >"dist/opcs-1.2.3-$arch-unknown-linux-musl.tar.gz"
+  printf 'mac' >"dist/opcs-1.2.3-$arch-apple-darwin.tar.gz"
+  printf 'windows' >"dist/opcs-1.2.3-$arch-pc-windows-msvc.zip"
+done
+for arch in amd64 arm64; do
+  printf 'container' >"dist/opcs-1.2.3-oci-$arch.tar.gz"
+done
+
+# An unrelated archive cannot stand in for a missing or empty target.
+printf 'old' >dist/opcs-1.2.2-oci-arm64.tar.gz
+for file in dist/opcs-1.2.3-*; do
+  mv "$file" saved
+  if publish 2>/dev/null; then exit 1; fi
+  : >"$file"
+  if publish 2>/dev/null; then exit 1; fi
+  mv saved "$file"
+done
+[ ! -e remote ]
 publish
+[ ! -e remote/opcs-1.2.2-oci-arm64.tar.gz ]
+[ "$(wc -l <dist/SHA256SUMS)" -eq 8 ]
 cp dist/SHA256SUMS original
 (cd remote && shasum -a 256 -c SHA256SUMS >/dev/null)
 
 # New builds can differ. Repair a partial manifest from published bytes.
-printf 'rebuilt' >dist/a.tar.gz
+printf 'rebuilt' >"dist/$linux"
 head -1 original >remote/SHA256SUMS
 publish
 [ "$(cat "$log")" = "--clobber -- SHA256SUMS" ]
 cmp original remote/SHA256SUMS
-[ "$(cat remote/a.tar.gz)" = linux ]
+[ "$(cat "remote/$linux")" = linux ]
 
 # After a partial upload, publish new files first, then replace only the list.
 : >"$log"
-rm remote/b.zip
+rm "remote/$windows"
 head -1 original >remote/SHA256SUMS
 publish
-[ "$(cat "$log")" = "-- b.zip
+[ "$(cat "$log")" = "-- $windows
 --clobber -- SHA256SUMS" ]
 cmp original remote/SHA256SUMS
 
 # A recorded but absent file can only be restored with the same bytes.
 : >"$log"
-rm remote/b.zip
-printf 'different' >dist/b.zip
+rm "remote/$windows"
+printf 'different' >"dist/$windows"
 if publish 2>/dev/null; then exit 1; fi
 [ ! -s "$log" ]
-printf 'windows' >dist/b.zip
+printf 'windows' >"dist/$windows"
 publish
-[ "$(cat "$log")" = "-- b.zip" ]
+[ "$(cat "$log")" = "-- $windows" ]
 
 # Detect a mismatch on a live file before adding anything else.
 : >"$log"
-printf 'changed' >remote/b.zip
+printf 'changed' >"remote/$windows"
 if publish 2>/dev/null; then exit 1; fi
 [ ! -s "$log" ]
-cp dist/b.zip remote/b.zip
+cp "dist/$windows" "remote/$windows"
 rm remote/SHA256SUMS
 publish
 [ "$(cat "$log")" = "-- SHA256SUMS" ]

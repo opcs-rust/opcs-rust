@@ -167,6 +167,18 @@ exit 99
 EOF
 chmod +x "$fake_bin/cargo"
 
+# Keep the published MSRV and hosted test matrix in step with the pin (spec/08 rule 9).
+minor="$(sed -nE 's/^channel *= *"1\.([0-9]+)\.[0-9]+".*/\1/p' "$root/rust-toolchain.toml")"
+[ -n "$minor" ] || fail "expected a pinned stable Rust toolchain"
+oldest="1.$((minor - 2))"
+previous="1.$((minor - 1))"
+assert_eq "$(sed -nE 's/^rust-version *= *"([^"]+)".*/\1/p' "$root/Cargo.toml")" "$oldest" "workspace MSRV"
+matrix="$(awk '
+  /^  [^ ]/ { msrv = ($1 == "msrv:") }
+  msrv && $1 == "rust:" { sub(/^[ ]*rust: */, ""); print }
+' "$root/.github/workflows/ci.yml")"
+assert_eq "$matrix" "[\"$oldest\", \"$previous\"]" "CI msrv matrix"
+
 # A standalone cargo first on PATH must never run the version matrix.
 mkdir -p "$tmpdir/versions/bin"
 cp "$root/bin/make-ci-minimum-supported-rust-version" "$tmpdir/versions/bin/"

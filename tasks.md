@@ -83,8 +83,14 @@ on fresh hosted runners. See [container verification](container/README.md).
 - [ ] Configure the independently controlled Ed25519 signing key in
   `CONTAINER_SIGNING_KEY` and the trusted public key in
   `CONTAINER_SIGNING_PUBLIC_KEY` as described in [container/README.md](container/README.md).
-  Both repository and inherited Actions settings were absent on 27 December.
+  Both repository and inherited Actions settings were absent on 28 December.
+- [x] Require all six native archives and both OCI bundles before publishing.
+  Test each missing or empty archive and exclude stale versions.
 - [ ] Complete the signed GitHub release for `v0.6.0` after key setup.
+  [Run 52038592773](https://github.com/opcs-rust/opcs-rust/actions/runs/52038592773)
+  failed both signing jobs and cancelled the Apple Silicon build. The tag
+  already exists at `8f65985`. It predates the eight-archive check, so
+  verify all eight archives and their checksums on the release.
   Verify both fresh-runner restores and the signed bundles on the release.
   Publish and verify Homebrew bottles and the tap formula, then confirm
   the weekly rescan retrieves both published digests.
@@ -113,7 +119,7 @@ submit them to `microsoft/winget-pkgs` as one pull request per version.
 
 - [ ] Get `opcs-rust.opcs` 0.4.0 accepted:
   [microsoft/winget-pkgs#515228](https://github.com/microsoft/winget-pkgs/pull/515228)
-  (initial `New-Package` PR; still open on 2026-12-27). The contributor
+  (initial `New-Package` PR; still open on 2026-12-28). The contributor
   licence agreement is signed and Microsoft's automated checks pass
   (`Validation-Completed`, `Azure-Pipeline-Passed`, `Needs-Attention`); a
   winget moderator's approval is next.
@@ -146,6 +152,8 @@ submit them to `microsoft/winget-pkgs` as one pull request per version.
 
 ## Ongoing maintenance
 
+- [x] Check the workspace MSRV and CI test matrix against the pinned Rust
+  toolchain in `bin/test-ci-local`.
 - [ ] MSRV: keep `rust-version` and the CI `msrv` job at stable minus two
   as Rust releases.
 
