@@ -130,6 +130,13 @@ submit them to `microsoft/winget-pkgs` as one pull request per version.
   pushed `docs/`, enabled GitHub Pages at `https://opcs-rust.github.io/apt`,
   and verified `apt install opcs` on Debian and Ubuntu for `amd64` and `arm64`
   (2026-12-28).
+- [ ] Merge [opcs-rust/opcs-rust#24](https://github.com/opcs-rust/opcs-rust/pull/24)
+  (`apt-package`, `CI passed` green) into `main`, then run `make publish` so
+  `https://opcs-rust.github.io` serves the Debian and Ubuntu `apt` install
+  instructions across all 11 locales.
+- [ ] Check the secondary `origin` push mirror (`gitlab.com` / `codefloe.com`)
+  that returned `ERROR: Your account has been blocked` during `git push`, and
+  sync `main` once unblocked.
 
 ## Ongoing maintenance
 
