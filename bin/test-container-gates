@@ -11,12 +11,13 @@ fail() {
 }
 
 # The release job must use Actions' default success condition for both matrices.
-release="$(awk '/^  [a-z]+:$/ { keep = ($1 == "release:") } keep' "$root/.github/workflows/release.yml")"
-if ! echo "$release" | grep -Fxq '    needs: [build, container, restore]' ||
-   echo "$release" | grep -q '^    if:'; then
+release="$tmp/release-job.yml"
+awk '/^  [a-z]+:$/ { keep = ($1 == "release:") } keep' "$root/.github/workflows/release.yml" >"$release"
+if ! grep -Fxq '    needs: [build, container, restore]' "$release" ||
+   grep -q '^    if:' "$release"; then
   fail "release must require successful native and container jobs"
 fi
-if ! echo "$release" | grep -Fq 'pattern: native-*' ||
+if ! grep -Fq 'pattern: native-*' "$release" ||
    ! grep -Fq "name: native-\${{ matrix.target }}" "$root/.github/workflows/release.yml"; then
   fail "release must collect native archives separately from OCI bundles"
 fi
