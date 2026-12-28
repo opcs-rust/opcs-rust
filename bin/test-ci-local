@@ -427,6 +427,7 @@ assert_contains "$installer" "v1.2.3/opcs-1.2.3-aarch64-pc-windows-msvc.zip
 mkdir -p "$tmpdir/dist" "$tmpdir/stage"
 for target in aarch64-apple-darwin x86_64-apple-darwin aarch64-unknown-linux-musl; do
   printf 'binary for %s' "$target" >"$tmpdir/stage/opcs"
+  chmod +x "$tmpdir/stage/opcs"
   tar -C "$tmpdir/stage" -czf "$tmpdir/dist/opcs-1.2.3-$target.tar.gz" .
 done
 if "$root/bin/make-homebrew" 1.2.3 "$tmpdir/dist" "$tmpdir/homebrew" >/dev/null 2>&1; then
@@ -434,7 +435,31 @@ if "$root/bin/make-homebrew" 1.2.3 "$tmpdir/dist" "$tmpdir/homebrew" >/dev/null 
 fi
 [ ! -e "$tmpdir/homebrew" ] || fail "make-homebrew writes a formula without every archive"
 printf 'binary for x86_64-unknown-linux-musl' >"$tmpdir/stage/opcs"
-tar -C "$tmpdir/stage" -czf "$tmpdir/dist/opcs-1.2.3-x86_64-unknown-linux-musl.tar.gz" .
+last="$tmpdir/dist/opcs-1.2.3-x86_64-unknown-linux-musl.tar.gz"
+manifest="$tmpdir/dist/SHA256SUMS"
+reject_homebrew() {
+  if "$root/bin/make-homebrew" 1.2.3 "$tmpdir/dist" "$tmpdir/homebrew" >"$tmpdir/brew-log" 2>&1; then
+    fail "make-homebrew accepted $1"
+  fi
+  [ ! -e "$tmpdir/homebrew" ] || fail "make-homebrew wrote output with $1"
+}
+chmod -x "$tmpdir/stage/opcs"
+tar -C "$tmpdir/stage" -czf "$last" .
+reject_homebrew "no checksum file"
+(cd "$tmpdir/dist" && shasum -a 256 opcs-*.tar.gz) >"$manifest"
+reject_homebrew "a non-executable binary"
+assert_contains "$(cat "$tmpdir/brew-log")" "executable opcs" "make-homebrew executable check"
+chmod +x "$tmpdir/stage/opcs"
+tar -C "$tmpdir/stage" -czf "$last" .
+reject_homebrew "a changed archive"
+assert_contains "$(cat "$tmpdir/brew-log")" "mismatched release checksum" "make-homebrew digest check"
+(cd "$tmpdir/dist" && shasum -a 256 opcs-*.tar.gz) >"$tmpdir/good-sums"
+head -3 "$tmpdir/good-sums" >"$manifest"
+reject_homebrew "a missing checksum"
+cat "$tmpdir/good-sums" "$tmpdir/good-sums" >"$manifest"
+reject_homebrew "duplicate checksums"
+# A full manifest also has entries for other platforms.
+cat "$sums" "$tmpdir/good-sums" >"$manifest"
 "$root/bin/make-homebrew" 1.2.3 "$tmpdir/dist" "$tmpdir/homebrew" >/dev/null
 formula="$(cat "$tmpdir/homebrew/opcs.rb")"
 assert_contains "$formula" 'root_url "https://github.com/opcs-rust/homebrew-tap/releases/download/opcs-1.2.3"' "make-homebrew root_url"

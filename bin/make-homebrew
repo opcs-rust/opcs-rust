@@ -1,15 +1,17 @@
-#!/bin/sh
+#!/usr/bin/env bash
 # Write the Homebrew formula and its bottles for a release (spec/08 rule 10),
 # from its published archives. Needs no network.
 #
 # Usage: bin/make-homebrew VERSION DIR OUT
 #
-#   gh release download v0.6.0 --pattern '*.tar.gz' --dir target/dist
+#   gh release download v0.6.0 -p SHA256SUMS -p '*-darwin.tar.gz' -p '*-musl.tar.gz' -D target/dist
 #   bin/make-homebrew 0.6.0 target/dist target/homebrew
 #
-# DIR holds the release's macOS and Linux archives. OUT is a new directory: it
+# DIR holds SHA256SUMS and the macOS and Linux archives. OUT is a new directory: it
 # gets opcs.rb and bottles/. A second run on the same system makes the same files.
-set -eu
+set -euo pipefail
+# shellcheck source=bin/release-archives.sh
+source "$(dirname "$0")/release-archives.sh"
 
 [ $# -eq 3 ] || {
   echo "usage: bin/make-homebrew VERSION DIR OUT" >&2
@@ -25,30 +27,25 @@ tap="https://github.com/opcs-rust/homebrew-tap"
   echo "error: $out already exists" >&2
   exit 1
 }
-for target in aarch64-apple-darwin x86_64-apple-darwin \
-  aarch64-unknown-linux-musl x86_64-unknown-linux-musl; do
-  [ -s "$dir/opcs-$version-$target.tar.gz" ] || {
-    echo "error: no opcs-$version-$target.tar.gz in $dir" >&2
-    exit 1
-  }
-done
-
 tmp="$(mktemp -d "${TMPDIR:-/tmp}/make-homebrew.XXXXXX")"
 trap 'rm -rf "$tmp"' EXIT HUP INT TERM
 
-checksum() {
-  sum="$(shasum -a 256 "$1" | cut -d ' ' -f 1)"
-  [ "${#sum}" -eq 64 ] || {
-    echo "error: cannot checksum $1" >&2
-    exit 1
-  }
-  printf '%s\n' "$sum"
+# Verify all four inputs before unpacking the first one. Use these same
+# digests in the formula, even when the published rows are in another order.
+(
+  cd "$dir"
+  inputs=(opcs-"$version"-{aarch64,x86_64}-{apple-darwin,unknown-linux-musl}.tar.gz)
+  require_archives "${inputs[@]}"
+  shasum -a 256 -- "${inputs[@]}"
+) >"$tmp/computed"
+check_manifest homebrew "$tmp/computed" "$dir/SHA256SUMS"
+archive_sum() {
+  awk -v file="opcs-$version-$1.tar.gz" '$2 == file { print $1 }' "$tmp/computed"
 }
-
-mac_arm="$(checksum "$dir/opcs-$version-aarch64-apple-darwin.tar.gz")"
-mac_intel="$(checksum "$dir/opcs-$version-x86_64-apple-darwin.tar.gz")"
-linux_arm="$(checksum "$dir/opcs-$version-aarch64-unknown-linux-musl.tar.gz")"
-linux_intel="$(checksum "$dir/opcs-$version-x86_64-unknown-linux-musl.tar.gz")"
+mac_arm="$(archive_sum aarch64-apple-darwin)"
+mac_intel="$(archive_sum x86_64-apple-darwin)"
+linux_arm="$(archive_sum aarch64-unknown-linux-musl)"
+linux_intel="$(archive_sum x86_64-unknown-linux-musl)"
 
 # Print the formula, with the given bottle block after the licence.
 formula() {
@@ -111,7 +108,7 @@ EOF
 }
 
 # BSD and GNU tar name the options for an anonymous owner differently.
-if tar --version | grep -q bsdtar; then
+if [[ "$(tar --version)" == *bsdtar* ]]; then
   owner="--uid 0 --gid 0 --numeric-owner"
 else
   owner="--owner=0 --group=0 --numeric-owner"
@@ -125,6 +122,10 @@ bottle() {
   keg="$tmp/$1/opcs/$version"
   mkdir -p "$keg/bin" "$keg/.brew"
   tar -xzf "$dir/opcs-$version-$2.tar.gz" -C "$keg"
+  [[ -f "$keg/opcs" && -s "$keg/opcs" && -x "$keg/opcs" ]] || {
+    echo "error: $2 archive lacks a nonempty executable opcs" >&2
+    exit 1
+  }
   mv "$keg/opcs" "$keg/bin/opcs"
   cp "$tmp/opcs.rb" "$keg/.brew/opcs.rb"
   file="$tmp/out/bottles/opcs-$version.$1.bottle.tar.gz"
@@ -134,7 +135,8 @@ bottle() {
   # shellcheck disable=SC2086 # the options are separate words
   COPYFILE_DISABLE=1 tar $owner --no-recursion -cf "$tmp/bottle.tar" -C "$tmp/$1" -T "$tmp/files"
   gzip -nc "$tmp/bottle.tar" >"$file"
-  sum="$(checksum "$file")"
+  sum="$(shasum -a 256 <"$file" | cut -d ' ' -f 1)"
+  [[ "$sum" =~ ^[0-9a-f]{64}$ ]] || { echo "error: cannot checksum $file" >&2; exit 1; }
   printf '    sha256 cellar: :any_skip_relocation, %-14s "%s"\n' "$1:" "$sum"
 }
 

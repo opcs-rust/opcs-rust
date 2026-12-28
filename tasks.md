@@ -82,11 +82,19 @@ on fresh hosted runners. See [container verification](container/README.md).
   Both repository and inherited Actions settings were absent on 28 December.
 - [x] Require all six native archives and both OCI bundles before publishing.
   Test each missing or empty archive and exclude stale versions.
+- [x] Recheck all eight downloads after publication and on retries. Stop
+  before writing winget manifests if the files or checksums differ.
+- [x] Check the four Homebrew inputs against the release manifest before
+  extraction. On 28 December the macOS rebuild reproduced all four
+  published 0.5.1 bottles and the [tap formula](https://github.com/opcs-rust/homebrew-tap/blob/c784768/Formula/opcs.rb)
+  byte for byte. Two offline builds on Debian also matched each other.
 - [ ] Complete the signed GitHub release for `v0.6.0` after key setup.
   [Run 52038592773](https://github.com/opcs-rust/opcs-rust/actions/runs/52038592773)
   failed both signing jobs and cancelled the Apple Silicon build. The tag
-  already exists at `8f65985`. It predates the eight-archive check, so
-  verify all eight archives and their checksums on the release.
+  already exists at `8f65985`. It predates the eight-archive check. Once
+  the checks are on main and publication is requested, use
+  `gh workflow run release.yml --ref main -f tag=v0.6.0` for this tag.
+  This builds the tagged code with the publisher from main.
   Verify both fresh-runner restores and the signed bundles on the release.
   Publish and verify Homebrew bottles and the tap formula, then confirm
   the weekly rescan retrieves both published digests. The
@@ -100,11 +108,25 @@ Only publish when asked. Bump the version first, then
 publish `opcs-core`, `opcs-fake`, `opcs-cli` and `opcs`, in that order. For a
 same-day release, use `CARGO_RESOLVER_INCOMPATIBLE_PUBLISH_AGE=allow` for every
 crate after the first, so Cargo can resolve the new libraries within the two-day
-window. Then push the tag `v<version>`, which builds the GitHub release. Next, Homebrew:
-download the release's `.tar.gz` files, run
-`bin/make-homebrew <version> <dir> <out>`, attach `<out>/bottles/*` to a new
+window. Then push the tag `v<version>`, which builds the GitHub release.
+
+After publication, download all eight archives and `SHA256SUMS` into a fresh
+directory and check them before making Homebrew bottles. For example,
+
+```sh
+version=0.6.0
+gh release download "v$version" --dir "target/dist-$version" &&
+  bin/check-release "$version" "target/dist-$version" &&
+  bin/make-homebrew "$version" "target/dist-$version" "target/homebrew-$version"
+```
+
+The offline check compares the downloaded files with the published
+checksums. [Verify the OCI signatures](container/README.md) separately
+using the independently trusted key.
+
+Attach `target/homebrew-<version>/bottles/*` to a new
 release `opcs-<version>` in `opcs-rust/homebrew-tap`, and only then push
-`<out>/opcs.rb` as its `Formula/opcs.rb`. If GitHub
+`target/homebrew-<version>/opcs.rb` as its `Formula/opcs.rb`. If GitHub
 cancels a Mac build because no runner is free, run
 `gh run rerun <run-id> --failed`; for 0.4.2 this took almost two hours. Next,
 Debian and Ubuntu: in `../apt`, set `version` and the crate `sha256` in

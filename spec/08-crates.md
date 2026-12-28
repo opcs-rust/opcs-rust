@@ -28,9 +28,14 @@ How the workspace is divided. Project behaviour, not part of the NCCS.
    published one.
    Serialize runs per tag. Compare the live archives with recorded checksums
    and stop on a mismatch, including a rebuilt file that would replace a
-   missing archive with different bytes. Repair a missing or incomplete
-   manifest separately after uploading missing archives. Actions are pinned
-   to commit hashes.
+   missing archive with different bytes. Reject empty live archives even
+   when the old manifest lacks their checksums. Repair a missing or incomplete
+   manifest separately after uploading missing archives. The offline release
+   check requires all eight nonempty files and exactly one matching SHA-256
+   entry per archive, with no other entries. After publication or a retry,
+   download the release again and apply this check. Require the downloaded
+   manifest to match the one prepared for publication before generating
+   winget manifests. Actions are pinned to commit hashes.
 7. Each published crate includes the texts of the licences it offers.
    `bin/check-packages` verifies this.
 8. The winget package is `opcs-rust.opcs`, with the name and moniker `opcs`, so
@@ -46,7 +51,11 @@ How the workspace is divided. Project behaviour, not part of the NCCS.
     Without one, Homebrew treats the install as a build from source and refuses
     it on a Mac whose Command Line Tools are outdated. `bin/make-homebrew` writes
     the formula and the bottles, which are assets of the tap's release
-    `opcs-<version>`. A bottle doesn't name the user who built it.
+    `opcs-<version>`. Before extracting any archive, check each of the four
+    macOS and Linux archives against its single SHA-256 digest in the
+    published `SHA256SUMS`. Only these four files and the manifest are
+    needed to build bottles. Require a nonempty executable `opcs` in each
+    bottle. A bottle doesn't name the user who built it.
 11. The Debian and Ubuntu package is `opcs`, in the signed `apt` repository
     `opcs-rust/apt` served at `https://opcs-rust.github.io/apt` (`stable`
     suite, `main` component, `amd64` and `arm64`). Its `Release` metadata is

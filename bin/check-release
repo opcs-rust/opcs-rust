@@ -1,0 +1,16 @@
+#!/usr/bin/env bash
+# Offline check of a downloaded release (spec/08 rule 6).
+set -euo pipefail
+if [[ $# != 2 ]]; then
+  echo "usage: bin/check-release VERSION DIR" >&2
+  exit 64
+fi
+# shellcheck source=bin/release-archives.sh
+source "$(dirname "$0")/release-archives.sh"
+cd "$2"
+load_release_archives "$1"
+computed="$(mktemp)"
+trap 'rm -f "$computed"' EXIT
+shasum -a 256 -- "${archives[@]}" >"$computed"
+check_manifest complete "$computed" SHA256SUMS
+echo "Verified ${#archives[@]} release archives for $1"
