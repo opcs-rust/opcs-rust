@@ -165,12 +165,18 @@ cargo install opcs-cli            # any platform, with Rust</code></pre>
 				<a href="https://github.com/opcs-rust/apt" rel="external">apt repository</a>:
 			</p>
 			<!-- svelte-ignore a11y_no_noninteractive_tabindex -->
-			<pre tabindex="0"><code>sudo curl -fsSL -o /usr/share/keyrings/opcs-archive-keyring.gpg \
-  https://opcs-rust.github.io/apt/opcs-archive-keyring.gpg
-echo "deb [signed-by=/usr/share/keyrings/opcs-archive-keyring.gpg] https://opcs-rust.github.io/apt stable main" |
-  sudo tee /etc/apt/sources.list.d/opcs.list
-sudo apt update
-sudo apt install opcs</code></pre>
+			<pre tabindex="0"><code>(
+  set -e
+  key=$(mktemp)
+  trap 'rm -f "$key"' EXIT
+  curl -fsSL https://opcs-rust.github.io/apt/opcs-archive-keyring.gpg -o "$key"
+  echo "1aca580c99dd89b45fde9fb3adbd85852506b1c8d70f0cb80db3a5a684e9eca3  $key" | sha256sum -c -
+  sudo install -m 0644 "$key" /usr/share/keyrings/opcs-archive-keyring.gpg
+  echo "deb [signed-by=/usr/share/keyrings/opcs-archive-keyring.gpg] https://opcs-rust.github.io/apt stable main" |
+    sudo tee /etc/apt/sources.list.d/opcs.list
+  sudo apt update
+  sudo apt install opcs
+)</code></pre>
 			<p>
 				The winget package is
 				<a href="https://github.com/microsoft/winget-pkgs/pull/515228" rel="external">awaiting Microsoft's review</a>. Until it is accepted,

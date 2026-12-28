@@ -130,13 +130,19 @@ submit them to `microsoft/winget-pkgs` as one pull request per version.
   pushed `docs/`, enabled GitHub Pages at `https://opcs-rust.github.io/apt`,
   and verified `apt install opcs` on Debian and Ubuntu for `amd64` and `arm64`
   (2026-12-28).
+- [x] Verify the live keyring, both Release signatures, package indexes and
+  downloads for both architectures (2026-12-28). Check the keyring digest
+  before installation in every example. When the exported keyring changes,
+  update the digest in spec/08 rule 11 and the examples together.
 - [ ] Merge [opcs-rust/opcs-rust#24](https://github.com/opcs-rust/opcs-rust/pull/24)
   (`apt-package`, `CI passed` green) into `main`, then run `make publish` so
   `https://opcs-rust.github.io` serves the Debian and Ubuntu `apt` install
   instructions across all 11 locales.
-- [ ] Check the secondary `origin` push mirror (`gitlab.com` / `codefloe.com`)
-  that returned `ERROR: Your account has been blocked` during `git push`, and
-  sync `main` once unblocked.
+- [x] Check GitLab and Codefloe after the blocked-account report. Both
+  advertised `main` at `0a89ff6` and accepted a no-op push dry run on
+  2026-12-28. Neither advertised `apt-package`.
+- [ ] After #24 merges, fast-forward both mirrors to GitHub's merged
+  `main` and compare all three tips. The dry run did not test a ref update.
 
 ## Ongoing maintenance
 

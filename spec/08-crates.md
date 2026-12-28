@@ -50,3 +50,7 @@ How the workspace is divided. Project behaviour, not part of the NCCS.
     signed (`InRelease` and `Release.gpg`) with OpenPGP key
     `82BF111F447042D14B08AF68D2724C1A0E3153FD`, whose public keyring is
     published at `https://opcs-rust.github.io/apt/opcs-archive-keyring.gpg`.
+    Before installing the keyring, verify its SHA-256 digest
+    `1aca580c99dd89b45fde9fb3adbd85852506b1c8d70f0cb80db3a5a684e9eca3`.
+    Stop on a failed download or checksum mismatch. Install the verified
+    file with mode 0644 so apt can read it, and use it only for this source.

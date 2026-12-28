@@ -29,12 +29,18 @@ On Debian or Ubuntu (amd64 and arm64), install from the
 [apt repository](https://github.com/opcs-rust/apt):
 
 ```sh
-sudo curl -fsSL -o /usr/share/keyrings/opcs-archive-keyring.gpg \
-  https://opcs-rust.github.io/apt/opcs-archive-keyring.gpg
-echo "deb [signed-by=/usr/share/keyrings/opcs-archive-keyring.gpg] https://opcs-rust.github.io/apt stable main" |
-  sudo tee /etc/apt/sources.list.d/opcs.list
-sudo apt update
-sudo apt install opcs
+(
+  set -e
+  key=$(mktemp)
+  trap 'rm -f "$key"' EXIT
+  curl -fsSL https://opcs-rust.github.io/apt/opcs-archive-keyring.gpg -o "$key"
+  echo "1aca580c99dd89b45fde9fb3adbd85852506b1c8d70f0cb80db3a5a684e9eca3  $key" | sha256sum -c -
+  sudo install -m 0644 "$key" /usr/share/keyrings/opcs-archive-keyring.gpg
+  echo "deb [signed-by=/usr/share/keyrings/opcs-archive-keyring.gpg] https://opcs-rust.github.io/apt stable main" |
+    sudo tee /etc/apt/sources.list.d/opcs.list
+  sudo apt update
+  sudo apt install opcs
+)
 ```
 
 Archives for macOS, Linux and Windows are also on the

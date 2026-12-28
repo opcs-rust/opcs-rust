@@ -62,12 +62,18 @@ cargo install opcs-cli            # unrhyw blatfform, gyda Rust
 Ar Debian neu Ubuntu (amd64 ac arm64), gosodwch o'r [ystorfa apt](https://github.com/opcs-rust/apt):
 
 ```sh
-sudo curl -fsSL -o /usr/share/keyrings/opcs-archive-keyring.gpg \
-  https://opcs-rust.github.io/apt/opcs-archive-keyring.gpg
-echo "deb [signed-by=/usr/share/keyrings/opcs-archive-keyring.gpg] https://opcs-rust.github.io/apt stable main" |
-  sudo tee /etc/apt/sources.list.d/opcs.list
-sudo apt update
-sudo apt install opcs
+(
+  set -e
+  key=$(mktemp)
+  trap 'rm -f "$key"' EXIT
+  curl -fsSL https://opcs-rust.github.io/apt/opcs-archive-keyring.gpg -o "$key"
+  echo "1aca580c99dd89b45fde9fb3adbd85852506b1c8d70f0cb80db3a5a684e9eca3  $key" | sha256sum -c -
+  sudo install -m 0644 "$key" /usr/share/keyrings/opcs-archive-keyring.gpg
+  echo "deb [signed-by=/usr/share/keyrings/opcs-archive-keyring.gpg] https://opcs-rust.github.io/apt stable main" |
+    sudo tee /etc/apt/sources.list.d/opcs.list
+  sudo apt update
+  sudo apt install opcs
+)
 ```
 
 Mae'r pecyn winget [yn aros am adolygiad Microsoft](https://github.com/microsoft/winget-pkgs/pull/515228). Nes iddo gael ei dderbyn, defnyddiwch yr archif Windows o dudalen y rhyddhadau.

@@ -62,12 +62,18 @@ cargo install opcs-cli            # कोई भी प्लेटफ़ॉर
 Debian या Ubuntu (amd64 और arm64) पर [apt रिपॉज़िटरी](https://github.com/opcs-rust/apt) से इंस्टॉल करें:
 
 ```sh
-sudo curl -fsSL -o /usr/share/keyrings/opcs-archive-keyring.gpg \
-  https://opcs-rust.github.io/apt/opcs-archive-keyring.gpg
-echo "deb [signed-by=/usr/share/keyrings/opcs-archive-keyring.gpg] https://opcs-rust.github.io/apt stable main" |
-  sudo tee /etc/apt/sources.list.d/opcs.list
-sudo apt update
-sudo apt install opcs
+(
+  set -e
+  key=$(mktemp)
+  trap 'rm -f "$key"' EXIT
+  curl -fsSL https://opcs-rust.github.io/apt/opcs-archive-keyring.gpg -o "$key"
+  echo "1aca580c99dd89b45fde9fb3adbd85852506b1c8d70f0cb80db3a5a684e9eca3  $key" | sha256sum -c -
+  sudo install -m 0644 "$key" /usr/share/keyrings/opcs-archive-keyring.gpg
+  echo "deb [signed-by=/usr/share/keyrings/opcs-archive-keyring.gpg] https://opcs-rust.github.io/apt stable main" |
+    sudo tee /etc/apt/sources.list.d/opcs.list
+  sudo apt update
+  sudo apt install opcs
+)
 ```
 
 winget पैकेज [Microsoft की समीक्षा की प्रतीक्षा में है](https://github.com/microsoft/winget-pkgs/pull/515228)। स्वीकृत होने तक, रिलीज़ पेज से Windows आर्काइव का उपयोग करें।
