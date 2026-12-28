@@ -55,6 +55,13 @@ How the website (`opcs-rust.github.io/`) is translated, per
   that can interrupt cell navigation. The chapter list in JSON-LD must match the
   visible rows in the page's language.
 
+## Sequencing guidance
+
+The PGCS14 row and FAQ describe the warning in spec/03 rule 2. The ordering
+rule applies to the same intervention. The checker cannot determine that
+association from the codes alone. Harvest and biopsy codes start a new
+sequence within the group.
+
 ## Kept untranslated
 
 Proper nouns and identifiers: OPCS-4, NHS England, TRUD, Rust, crate and

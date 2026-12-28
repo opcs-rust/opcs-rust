@@ -32,7 +32,7 @@ println!("{}", findings[0]);
 		['PRule 7', 'Chapter Y and Z codes only ever in a secondary position'],
 		[
 			'PGCS14',
-			'A Chapter Y code precedes the Chapter Z codes of the same procedure, unless it is a harvest or biopsy code'
+			'For the same procedure, Y must precede Z. The checker warns when Y follows Z in a group. Harvest and biopsy codes start a new Y–Z sequence.'
 		],
 		['PGCS16', 'A “conversion from” code (.0) never comes first'],
 		['PRule 5', 'Only the principal category may use .8 or .9'],
