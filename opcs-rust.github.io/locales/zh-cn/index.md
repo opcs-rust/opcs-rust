@@ -59,6 +59,17 @@ winget install opcs               # Windows
 cargo install opcs-cli            # 任何平台，需要 Rust
 ```
 
+在 Debian 或 Ubuntu（amd64 和 arm64）上，从 [apt 软件源](https://github.com/opcs-rust/apt)安装：
+
+```sh
+sudo curl -fsSL -o /usr/share/keyrings/opcs-archive-keyring.gpg \
+  https://opcs-rust.github.io/apt/opcs-archive-keyring.gpg
+echo "deb [signed-by=/usr/share/keyrings/opcs-archive-keyring.gpg] https://opcs-rust.github.io/apt stable main" |
+  sudo tee /etc/apt/sources.list.d/opcs.list
+sudo apt update
+sudo apt install opcs
+```
+
 winget 软件包[正在等待 Microsoft 审核](https://github.com/microsoft/winget-pkgs/pull/515228)。在获得批准之前，请使用发布页面上的 Windows 压缩包。
 
 ## 模拟数据与命令行

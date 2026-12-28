@@ -101,7 +101,11 @@ download the release's `.tar.gz` files, run
 release `opcs-<version>` in `opcs-rust/homebrew-tap`, and only then push
 `<out>/opcs.rb` as its `Formula/opcs.rb`. If GitHub
 cancels a Mac build because no runner is free, run
-`gh run rerun <run-id> --failed`; for 0.4.2 this took almost two hours. The same
+`gh run rerun <run-id> --failed`; for 0.4.2 this took almost two hours. Next,
+Debian and Ubuntu: in `../apt`, set `version` and the crate `sha256` in
+`build.sh`, run `./build.sh && ./test.sh`, run
+`./repository.sh 82BF111F447042D14B08AF68D2724C1A0E3153FD`, then commit and push
+`opcs-rust/apt`. The same
 workflow tests the winget manifests and keeps them as its `winget` artifact:
 submit them to `microsoft/winget-pkgs` as one pull request per version.
 
@@ -121,11 +125,11 @@ submit them to `microsoft/winget-pkgs` as one pull request per version.
 
 ## Debian and Ubuntu
 
-- [ ] Publish `../apt` as the public repository `opcs-rust/apt`: create a
-  signing key, run `./repository.sh <key-id>`, push, serve `docs/` with
-  GitHub Pages, then confirm `sudo apt install opcs`. The local
-  package in `../apt` is 0.5.0 (built and tested); bump it to 0.6.0 before
-  publishing.
+- [x] Publish `../apt` as the public repository `opcs-rust/apt`: bumped to
+  0.6.0, signed with OpenPGP key `82BF111F447042D14B08AF68D2724C1A0E3153FD`,
+  pushed `docs/`, enabled GitHub Pages at `https://opcs-rust.github.io/apt`,
+  and verified `apt install opcs` on Debian and Ubuntu for `amd64` and `arm64`
+  (2026-12-28).
 
 ## Ongoing maintenance
 
@@ -133,6 +137,12 @@ submit them to `microsoft/winget-pkgs` as one pull request per version.
   as Rust releases.
 
 ## Done
+
+- [x] Published `opcs-rust/apt` (0.6.0, `amd64` and `arm64`, linked with
+  Alpine's patched musl, signed with OpenPGP key
+  `82BF111F447042D14B08AF68D2724C1A0E3153FD`), served via GitHub Pages at
+  `https://opcs-rust.github.io/apt`, and documented apt installation across
+  the spec, READMEs, agent maps, skill, and all 11 locales (2026-12-28).
 
 - [x] Released 0.5.1 to crates.io, GitHub and the Homebrew tap, verified the
   winget 0.5.1 manifests and multi-arch OCI container bundles in CI, and

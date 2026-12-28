@@ -161,6 +161,17 @@ println!("{}", findings[0]);
 winget install opcs               # Windows
 cargo install opcs-cli            # any platform, with Rust</code></pre>
 			<p>
+				On Debian or Ubuntu (amd64 and arm64), install from the
+				<a href="https://github.com/opcs-rust/apt" rel="external">apt repository</a>:
+			</p>
+			<!-- svelte-ignore a11y_no_noninteractive_tabindex -->
+			<pre tabindex="0"><code>sudo curl -fsSL -o /usr/share/keyrings/opcs-archive-keyring.gpg \
+  https://opcs-rust.github.io/apt/opcs-archive-keyring.gpg
+echo "deb [signed-by=/usr/share/keyrings/opcs-archive-keyring.gpg] https://opcs-rust.github.io/apt stable main" |
+  sudo tee /etc/apt/sources.list.d/opcs.list
+sudo apt update
+sudo apt install opcs</code></pre>
+			<p>
 				The winget package is
 				<a href="https://github.com/microsoft/winget-pkgs/pull/515228" rel="external">awaiting Microsoft's review</a>. Until it is accepted,
 				use the Windows archive from the releases page.

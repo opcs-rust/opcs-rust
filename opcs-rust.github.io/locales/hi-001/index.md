@@ -59,6 +59,17 @@ winget install opcs               # Windows
 cargo install opcs-cli            # कोई भी प्लेटफ़ॉर्म, Rust के साथ
 ```
 
+Debian या Ubuntu (amd64 और arm64) पर [apt रिपॉज़िटरी](https://github.com/opcs-rust/apt) से इंस्टॉल करें:
+
+```sh
+sudo curl -fsSL -o /usr/share/keyrings/opcs-archive-keyring.gpg \
+  https://opcs-rust.github.io/apt/opcs-archive-keyring.gpg
+echo "deb [signed-by=/usr/share/keyrings/opcs-archive-keyring.gpg] https://opcs-rust.github.io/apt stable main" |
+  sudo tee /etc/apt/sources.list.d/opcs.list
+sudo apt update
+sudo apt install opcs
+```
+
 winget पैकेज [Microsoft की समीक्षा की प्रतीक्षा में है](https://github.com/microsoft/winget-pkgs/pull/515228)। स्वीकृत होने तक, रिलीज़ पेज से Windows आर्काइव का उपयोग करें।
 
 ## नकली डेटा और कमांड लाइन

@@ -44,3 +44,9 @@ How the workspace is divided. Project behaviour, not part of the NCCS.
     it on a Mac whose Command Line Tools are outdated. `bin/make-homebrew` writes
     the formula and the bottles, which are assets of the tap's release
     `opcs-<version>`. A bottle doesn't name the user who built it.
+11. The Debian and Ubuntu package is `opcs`, in the signed `apt` repository
+    `opcs-rust/apt` served at `https://opcs-rust.github.io/apt` (`stable`
+    suite, `main` component, `amd64` and `arm64`). Its `Release` metadata is
+    signed (`InRelease` and `Release.gpg`) with OpenPGP key
+    `82BF111F447042D14B08AF68D2724C1A0E3153FD`, whose public keyring is
+    published at `https://opcs-rust.github.io/apt/opcs-archive-keyring.gpg`.

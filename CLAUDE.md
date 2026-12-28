@@ -29,6 +29,8 @@ Index of Standards, and a release-file loader. Plus the website.
 - Winget manifests for a release: `bin/make-winget` (spec/08 rule 8)
 - Homebrew formula and bottles for a release: `bin/make-homebrew` (spec/08
   rule 10)
+- Debian and Ubuntu apt package and repository: `../apt` (`opcs-rust/apt`,
+  spec/08 rule 11)
 - Containers (rootless Podman, `FROM scratch`): `make container-check`,
   `make container-build`, `make container-test`, `make container-independence`
   (`bin/container`, `container/README.md`)
