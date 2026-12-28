@@ -17,9 +17,6 @@ that completes them.
   zh-cn/zh-001 and ar-eg/ar-001. Content: `opcs-rust.github.io/locales/`;
   UI chrome: `opcs-rust.github.io/src/lib/i18n.ts`; JSON-LD descriptions and
   FAQ: `opcs-rust.github.io/src/lib/schema.ts`. See spec/locale/index.md.
-- [ ] Consider telling NHS England that the NCCS leaves J79 out of the Chapter J
-  heading and H07.3 out of the retired codes; the OPCS-4.11 Tabular List has
-  both.
 
 ## Review of Claude-coauthored changes, 12–26 December 2026
 
@@ -160,6 +157,10 @@ submit them to `microsoft/winget-pkgs` as one pull request per version.
   as Rust releases.
 
 ## Done
+
+- [x] Rechecked the Chapter J range and H07.3 against NCCS 2026 v13.1
+  and the OPCS-4.11 Tabular List. Recommend asking NHS England for
+  clarification. [Evidence and unsent draft](docs/audits/2026-12-28-nccs.md).
 
 - [x] [Tested with Orca and Chromium](docs/audits/2026-12-28.md) and added
   row headers to chapter, sequencing and crate tables. The rendered site
