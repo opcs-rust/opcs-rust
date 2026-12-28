@@ -6,9 +6,10 @@ that completes them.
 ## Needs external input
 
 - [ ] **Verify the release-file loader against a real OPCS-4 release.**
-  Download the current OPCS-4 release (4.11, spring 2026) from NHS England
-  [TRUD](https://isd.digital.nhs.uk/trud/user/guest/group/0/pack/1/subpack/119/releases)
-  (needs an account). Confirm the codes-and-titles file matches
+  Obtain OPCS-4.11 (effective 1 April 2026) from NHS England
+  [TRUD](https://isd.digital.nhs.uk/trud/users/guest/filters/61/categories/1/items/119/releases)
+  (needs an account). [Run the local check](CONTRIBUTING.md#check-a-local-release-file)
+  on the unmodified Codes and Titles TXT file. Confirm the file matches
   spec/05-release-file.md: tab-separated, code with or without the dot,
   3-character rows as category headings. Fix spec/05 first if it differs.
   Never commit the file (`.gitignore` blocks `/data/` and `OPCS4*.txt`).
@@ -157,6 +158,9 @@ submit them to `microsoft/winget-pkgs` as one pull request per version.
   as Rust releases.
 
 ## Done
+
+- [x] Add an offline, opt-in check for release row formats and counts
+  without printing any titles. Tested with synthetic rows only.
 
 - [x] Rechecked the Chapter J range and H07.3 against NCCS 2026 v13.1
   and the OPCS-4.11 Tabular List. Recommend asking NHS England for

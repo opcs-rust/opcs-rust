@@ -21,5 +21,10 @@ known variations.
 4. Never commit release content. Tests use tiny hand-written rows only.
 5. `categories`, `codes`, `codes_in` and `search` use the publication order
    in spec/01 rule 6, regardless of the input row order.
+6. The optional local release check uses the same loader and limits. Report
+   counts of category headings, dotted and undotted codes, and codes with
+   no corresponding heading. Require at least one heading and one code to
+   demonstrate both row formats. The loader itself still accepts partial
+   files. Keep rows, keys and titles out of the check's output.
 
 Implemented in `opcs-core/src/classification.rs`.
