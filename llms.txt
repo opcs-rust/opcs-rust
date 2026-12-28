@@ -21,6 +21,7 @@ https://opcs-rust.github.io/llms.json.
 ## Install
 
 - Homebrew (macOS and Linux): `brew install opcs-rust/tap/opcs`
+- apt (Debian and Ubuntu, amd64 and arm64): [opcs-rust/apt](https://github.com/opcs-rust/apt) — use the verified install command in `llms.json` (`install.apt.command`). Check the keyring SHA-256 (`1aca580c99dd89b45fde9fb3adbd85852506b1c8d70f0cb80db3a5a684e9eca3`) before installation.
 - winget (Windows): `winget install opcs` (package `opcs-rust.opcs`; [awaiting Microsoft's review](https://github.com/microsoft/winget-pkgs/pull/515228), so use the Windows archive until it is accepted)
 - Cargo (any platform, with Rust): `cargo install opcs-cli`
 - [Archives for macOS, Linux and Windows](https://github.com/opcs-rust/opcs-rust/releases)

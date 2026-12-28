@@ -68,6 +68,9 @@ When `CARGO_NEXTEST=0` is set or `cargo-nextest` is unavailable, `bin/ci-local` 
 | `make test-benchmarks` (`bin/test-benchmarks`, Criterion `--test`) | manual | — | manual | manual | — |
 
 Cargo gates pass `--all-features`, so the facade's optional crates are checked.
+The script self-tests check that the workspace MSRV is two minor versions
+behind the stable compiler pinned in `rust-toolchain.toml` and that the
+GitHub Actions `msrv` matrix tests N-2 and N-1 (spec/08 rule 9).
 The local MSRV gate prints each selected compiler version and uses
 `rustup run` for Cargo so a standalone Cargo earlier on `PATH` cannot
 silently select a different compiler.

@@ -21,8 +21,11 @@ How the workspace is divided. Project behaviour, not part of the NCCS.
    including both container scans. Collect the native archives separately
    from the container bundles. Require independent signature verification
    and cold restoration on fresh runners for both architectures. Include both
-   signed bundles in the release assets and checksum file. Running the workflow again adds missing
-   archives but never replaces a published one.
+   signed bundles in the release assets and checksum file. Before publishing,
+   require all six native archives and both OCI bundles for the requested
+   version to be present and nonempty. Publish only those eight archives
+   and their checksums. A rerun adds missing archives but never replaces a
+   published one.
    Serialize runs per tag. Compare the live archives with recorded checksums
    and stop on a mismatch, including a rebuilt file that would replace a
    missing archive with different bytes. Repair a missing or incomplete
@@ -44,3 +47,13 @@ How the workspace is divided. Project behaviour, not part of the NCCS.
     it on a Mac whose Command Line Tools are outdated. `bin/make-homebrew` writes
     the formula and the bottles, which are assets of the tap's release
     `opcs-<version>`. A bottle doesn't name the user who built it.
+11. The Debian and Ubuntu package is `opcs`, in the signed `apt` repository
+    `opcs-rust/apt` served at `https://opcs-rust.github.io/apt` (`stable`
+    suite, `main` component, `amd64` and `arm64`). Its `Release` metadata is
+    signed (`InRelease` and `Release.gpg`) with OpenPGP key
+    `82BF111F447042D14B08AF68D2724C1A0E3153FD`, whose public keyring is
+    published at `https://opcs-rust.github.io/apt/opcs-archive-keyring.gpg`.
+    Before installing the keyring, verify its SHA-256 digest
+    `1aca580c99dd89b45fde9fb3adbd85852506b1c8d70f0cb80db3a5a684e9eca3`.
+    Stop on a failed download or checksum mismatch. Install the verified
+    file with mode 0644 so apt can read it, and use it only for this source.

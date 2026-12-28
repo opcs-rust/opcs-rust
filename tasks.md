@@ -83,8 +83,14 @@ on fresh hosted runners. See [container verification](container/README.md).
 - [ ] Configure the independently controlled Ed25519 signing key in
   `CONTAINER_SIGNING_KEY` and the trusted public key in
   `CONTAINER_SIGNING_PUBLIC_KEY` as described in [container/README.md](container/README.md).
-  Both repository and inherited Actions settings were absent on 27 December.
+  Both repository and inherited Actions settings were absent on 28 December.
+- [x] Require all six native archives and both OCI bundles before publishing.
+  Test each missing or empty archive and exclude stale versions.
 - [ ] Complete the signed GitHub release for `v0.6.0` after key setup.
+  [Run 52038592773](https://github.com/opcs-rust/opcs-rust/actions/runs/52038592773)
+  failed both signing jobs and cancelled the Apple Silicon build. The tag
+  already exists at `8f65985`. It predates the eight-archive check, so
+  verify all eight archives and their checksums on the release.
   Verify both fresh-runner restores and the signed bundles on the release.
   Publish and verify Homebrew bottles and the tap formula, then confirm
   the weekly rescan retrieves both published digests.
@@ -101,7 +107,11 @@ download the release's `.tar.gz` files, run
 release `opcs-<version>` in `opcs-rust/homebrew-tap`, and only then push
 `<out>/opcs.rb` as its `Formula/opcs.rb`. If GitHub
 cancels a Mac build because no runner is free, run
-`gh run rerun <run-id> --failed`; for 0.4.2 this took almost two hours. The same
+`gh run rerun <run-id> --failed`; for 0.4.2 this took almost two hours. Next,
+Debian and Ubuntu: in `../apt`, set `version` and the crate `sha256` in
+`build.sh`, run `./build.sh && ./test.sh`, run
+`./repository.sh 82BF111F447042D14B08AF68D2724C1A0E3153FD`, then commit and push
+`opcs-rust/apt`. The same
 workflow tests the winget manifests and keeps them as its `winget` artifact:
 submit them to `microsoft/winget-pkgs` as one pull request per version.
 
@@ -109,7 +119,7 @@ submit them to `microsoft/winget-pkgs` as one pull request per version.
 
 - [ ] Get `opcs-rust.opcs` 0.4.0 accepted:
   [microsoft/winget-pkgs#515228](https://github.com/microsoft/winget-pkgs/pull/515228)
-  (initial `New-Package` PR; still open on 2026-12-27). The contributor
+  (initial `New-Package` PR; still open on 2026-12-28). The contributor
   licence agreement is signed and Microsoft's automated checks pass
   (`Validation-Completed`, `Azure-Pipeline-Passed`, `Needs-Attention`); a
   winget moderator's approval is next.
@@ -121,18 +131,39 @@ submit them to `microsoft/winget-pkgs` as one pull request per version.
 
 ## Debian and Ubuntu
 
-- [ ] Publish `../apt` as the public repository `opcs-rust/apt`: create a
-  signing key, run `./repository.sh <key-id>`, push, serve `docs/` with
-  GitHub Pages, then confirm `sudo apt install opcs`. The local
-  package in `../apt` is 0.5.0 (built and tested); bump it to 0.6.0 before
-  publishing.
+- [x] Publish `../apt` as the public repository `opcs-rust/apt`: bumped to
+  0.6.0, signed with OpenPGP key `82BF111F447042D14B08AF68D2724C1A0E3153FD`,
+  pushed `docs/`, enabled GitHub Pages at `https://opcs-rust.github.io/apt`,
+  and verified `apt install opcs` on Debian and Ubuntu for `amd64` and `arm64`
+  (2026-12-28).
+- [x] Verify the live keyring, both Release signatures, package indexes and
+  downloads for both architectures (2026-12-28). Check the keyring digest
+  before installation in every example. When the exported keyring changes,
+  update the digest in spec/08 rule 11 and the examples together.
+- [ ] Merge [opcs-rust/opcs-rust#24](https://github.com/opcs-rust/opcs-rust/pull/24)
+  (`apt-package`, `CI passed` green) into `main`, then run `make publish` so
+  `https://opcs-rust.github.io` serves the Debian and Ubuntu `apt` install
+  instructions across all 11 locales.
+- [x] Check GitLab and Codefloe after the blocked-account report. Both
+  advertised `main` at `0a89ff6` and accepted a no-op push dry run on
+  2026-12-28. Neither advertised `apt-package`.
+- [ ] After #24 merges, fast-forward both mirrors to GitHub's merged
+  `main` and compare all three tips. The dry run did not test a ref update.
 
 ## Ongoing maintenance
 
+- [x] Check the workspace MSRV and CI test matrix against the pinned Rust
+  toolchain in `bin/test-ci-local`.
 - [ ] MSRV: keep `rust-version` and the CI `msrv` job at stable minus two
   as Rust releases.
 
 ## Done
+
+- [x] Published `opcs-rust/apt` (0.6.0, `amd64` and `arm64`, linked with
+  Alpine's patched musl, signed with OpenPGP key
+  `82BF111F447042D14B08AF68D2724C1A0E3153FD`), served via GitHub Pages at
+  `https://opcs-rust.github.io/apt`, and documented apt installation across
+  the spec, READMEs, agent maps, skill, and all 11 locales (2026-12-28).
 
 - [x] Released 0.5.1 to crates.io, GitHub and the Homebrew tap, verified the
   winget 0.5.1 manifests and multi-arch OCI container bundles in CI, and

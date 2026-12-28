@@ -30,3 +30,13 @@ test('rendered JSON-LD agrees with the canonical links and breadcrumbs', () => {
 		}
 	}
 });
+
+test('every home page renders the apt command from the agent map', () => {
+	const { install, locales } = JSON.parse(readFileSync('build/llms.json', 'utf8'));
+	for (const path of ['index.html', ...locales.map((code) => `locales/${code}/index.html`)]) {
+		const html = readFileSync(`build/${path}`, 'utf8');
+		const commands = [...html.matchAll(/<pre [^>]*tabindex="0"[^>]*><code[^>]*>(.*?)<\/code><\/pre>/gs)]
+			.map((match) => match[1].replaceAll('&quot;', '"'));
+		assert.ok(commands.includes(install.apt.command), path);
+	}
+});
