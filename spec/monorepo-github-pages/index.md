@@ -25,3 +25,9 @@ To maintain the sibling top-level read-only export project, always use git subtr
 ## Verification requirements
 
 Before splitting, reject tracked changes and untracked files under the site and require a clean export checkout on main.
+
+The split commit's tree must match the site's tree at the source commit.
+Allow an initial export, a fast-forward or a repeat of the same export.
+Stop before pushing if the export branch is ahead of the split or has
+diverged. Push the verified split commit explicitly to the remote's
+`refs/heads/main` without forcing the update.

@@ -19,7 +19,21 @@ if [ "$branch" != main ] || [ -n "$changes" ]; then
     echo "error: export repo must be clean and on main" >&2
     exit 1
 fi
-rev="$(git subtree split -q --prefix=opcs-rust.github.io)"
+source_rev="$(git rev-parse --verify HEAD)"
+site_tree="$(git rev-parse --verify "$source_rev:opcs-rust.github.io")"
+rev="$(git subtree split -q --prefix=opcs-rust.github.io "$source_rev")"
+split_tree="$(git rev-parse --verify "$rev^{tree}")"
+if [ "$split_tree" != "$site_tree" ]; then
+    echo "error: subtree split does not match the site at $source_rev" >&2
+    exit 1
+fi
 git -C ../opcs-rust.github.io fetch -q "$(pwd)" "$rev"
-git -C ../opcs-rust.github.io merge -q --ff-only FETCH_HEAD
-git -C ../opcs-rust.github.io push origin main
+git -C ../opcs-rust.github.io merge -q --ff-only "$rev"
+# A merge also succeeds when the export already contains the split plus
+# extra commits. Only the exact split is eligible for publication.
+export_rev="$(git -C ../opcs-rust.github.io rev-parse --verify refs/heads/main)"
+if [ "$export_rev" != "$rev" ]; then
+    echo "error: export main is ahead of the site split $rev" >&2
+    exit 1
+fi
+git -C ../opcs-rust.github.io push origin "$rev:refs/heads/main"

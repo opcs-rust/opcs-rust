@@ -189,6 +189,10 @@ submit them to `microsoft/winget-pkgs` as one pull request per version.
 
 ## Done
 
+- [x] Require the exact website subtree commit before publishing. Verified
+  initial export, repeat publication and fast-forward with local Git remotes
+  on 29 December. An extra commit on the export branch now stops the push.
+
 - [x] Stop pre-push cache lookups on Git or checksum errors. Without
   a SHA-256 tool, run the selected checks without storing a stamp.
 
