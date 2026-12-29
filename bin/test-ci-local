@@ -345,7 +345,7 @@ assert_contains "$(cd "$docs_repo" && ./bin/ci-local --changed --list)" "package
 # The declaration in Cargo.toml must still require it (spec/08 rule 7).
 (
   cd "$docs_repo"
-  # shellcheck disable=SC2031 # use the original PATH outside the toolchain test
+  # shellcheck disable=SC2030,SC2031 # intentional subshell PATH isolation
   export PATH="$docs_repo/bin:$PATH"
   printf '[workspace.package]\nlicense = "MIT OR BSD-3-Clause"\n' >Cargo.toml
   mkdir -p LICENSES/mit LICENSES/bsd-3-clause
@@ -477,6 +477,28 @@ printf 'refs/heads/x %s refs/heads/x %s\n' "$new_sha" "$zero_sha" | (cd "$hook_r
 same="$(hook_dry "$new_sha")"
 assert_contains "$same" "dry-run skip" "same commit is cached"
 assert_not_contains "$same" "warning" "pushing a clean HEAD does not warn"
+(
+  # The same failed diff used to produce a cache hit after another edit.
+  REAL_GIT="$(command -v git)"
+  export REAL_GIT
+  # shellcheck disable=SC2031 # use the original PATH outside the toolchain test
+  export PATH="$tmpdir/discovery:$PATH"
+  status=0
+  hook_dry "$new_sha" >/dev/null || status=$?
+  assert_eq "$status" 75 "pre-push diff failure"
+  mkdir "$tmpdir/checksum"
+  printf '#!/bin/sh\ncat >/dev/null\necho "%064d  -"\nexit 76\n' 0 >"$tmpdir/checksum/shasum"
+  chmod +x "$tmpdir/checksum/shasum"
+  export PATH="$tmpdir/checksum:/usr/bin:/bin"
+  status=0
+  hook_dry "$new_sha" >/dev/null || status=$?
+  assert_eq "$status" 76 "pre-push checksum failure"
+  mkdir "$tmpdir/no-hash"
+  for tool in bash git dirname; do ln -s "$(command -v "$tool")" "$tmpdir/no-hash/$tool"; done
+  export PATH="$tmpdir/no-hash"
+  assert_contains "$(hook_dry "$new_sha")" "dry-run would run" "no SHA-256 tool bypasses cache"
+)
+assert_eq "$(hook_dry "$new_sha")" "$same" "failed fingerprint leaves cached stamp intact"
 other="$(hook_dry "$head_sha")"
 assert_contains "$other" "dry-run would run" "another commit is not cached"
 assert_contains "$other" "the gates check HEAD" "another commit warns"

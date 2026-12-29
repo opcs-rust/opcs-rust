@@ -189,6 +189,9 @@ submit them to `microsoft/winget-pkgs` as one pull request per version.
 
 ## Done
 
+- [x] Stop pre-push cache lookups on Git or checksum errors. Without
+  a SHA-256 tool, run the selected checks without storing a stamp.
+
 - [x] Derive the package licence checklist from `Cargo.toml`. Tested a
   missing BSD text in an isolated checkout on 29 December. All four
   packages failed the check until the file was restored. Unrelated

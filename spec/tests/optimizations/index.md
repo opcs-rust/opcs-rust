@@ -92,7 +92,7 @@ compiler setting must not override the selection. Listing gates needs
 no toolchain. MSRV checks must fail if workspace discovery fails or
 omits the repository's root workspace.
 
-Note: `opcs-core` integration tests (`spec_citations`, `published_data`, `no_panic`) read files across `spec/`, `opcs-rust.github.io/`, and `skills/`. `--changed` runs them, as `cross-test`, when one of those files changes. `--smoke` without `--changed` defers them.
+The `opcs-core` integration tests (`spec_citations`, `published_data`, `no_panic`) read files across `spec/`, `opcs-rust.github.io/`, and `skills/`. For a change to those inputs, `--changed` runs them in the workspace suite or in `cross-test`. Plain `--smoke` defers them.
 
 GitHub Actions are pinned to commit hashes.
 
@@ -100,6 +100,9 @@ GitHub Actions are pinned to commit hashes.
 
 Install once per clone with `bin/install-hooks` (or `make install-hooks`), which sets `git config core.hooksPath .githooks`.
 
+- The hook uses Bash with `pipefail` to stream the binary diff into the
+  fingerprint. If Git or the checksum command fails, stop before reading
+  or writing a stamp. Without a SHA-256 tool, run the gates without caching.
 - `CI_PRE_PUSH_MODE`: `smoke` (default), `changed`, `fast`, `full`, or `off`. When `changed` finds no single base for the push (a new branch with no `origin/main` merge base, an unknown remote commit, or refs with different bases), it runs `--fast` instead of narrowing.
 - The gates check the current checkout. The hook warns when a pushed commit is not `HEAD` or when there are uncommitted changes.
 - `CI_PRE_PUSH_NO_CACHE=1`: bypasses the stamp cache and runs the selected gate suite.
