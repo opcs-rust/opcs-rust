@@ -176,6 +176,10 @@ submit them to `microsoft/winget-pkgs` as one pull request per version.
 
 - [x] Check the workspace MSRV and CI test matrix against the pinned Rust
   toolchain in `bin/test-ci-local`.
+- [x] Select the compiler and rustdoc alongside Cargo in local CI. With
+  Homebrew first on PATH, the old Rust 1.99 check used rustc 1.100.1.
+  On 29 December, Cargo reported the intended compiler and rustdoc on
+  1.99.1, 1.100.1 and 1.101.0. Both minimum-version runs passed.
 - [ ] MSRV: keep `rust-version` and the CI `msrv` job at stable minus two
   as Rust releases.
 

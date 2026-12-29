@@ -10,6 +10,8 @@
 set -euo pipefail
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "${ROOT}"
+# shellcheck source=bin/rust-toolchain.sh
+source ./bin/rust-toolchain.sh
 
 # Read the MSRV deterministically from the root Cargo.toml.
 msrv="$(sed -nE 's/^rust-version *= *"(1\.[0-9]+).*/\1/p' Cargo.toml | head -1)"
@@ -39,7 +41,9 @@ done < <(find . \( -name target -o -name node_modules -o -name .git \) -prune -o
 failed=0
 for toolchain in "${msrv}" "${n1}"; do
   label="N-2"; [[ "${toolchain}" == "${n1}" ]] && label="N-1"
-  echo "==> ${label}: $(rustup run "${toolchain}" rustc --version)"
+  select_rust_toolchain "$toolchain"
+  compiler="$("$RUSTC" --version)"
+  echo "==> ${label}: $compiler"
   for root in "${roots[@]}"; do
     echo "--> ${root}"
     (cd "${root}" && rustup run "${toolchain}" cargo check --all-features --all-targets &&

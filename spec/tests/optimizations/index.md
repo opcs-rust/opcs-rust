@@ -71,13 +71,17 @@ Cargo gates pass `--all-features`, so the facade's optional crates are checked.
 The script self-tests check that the workspace MSRV is two minor versions
 behind the stable compiler pinned in `rust-toolchain.toml` and that the
 GitHub Actions `msrv` matrix tests N-2 and N-1 (spec/08 rule 9).
-The local MSRV gate prints each selected compiler version and uses
-`rustup run` for Cargo so a standalone Cargo earlier on `PATH` cannot
-silently select a different compiler.
+With rustup available, local Rust gates and coverage use the toolchain
+pinned in `rust-toolchain.toml`. The MSRV gate selects N-2 and N-1 in turn
+and prints each selected compiler version. For every selection, put the
+toolchain's executables first on `PATH` and set `RUSTC` and `RUSTDOC` for
+Cargo's child processes. A standalone Rust installation or inherited
+compiler setting must not override the selection. Listing gates needs
+no toolchain.
 
 Note: `opcs-core` integration tests (`spec_citations`, `published_data`, `no_panic`) read files across `spec/`, `opcs-rust.github.io/`, and `skills/`. `--changed` runs them, as `cross-test`, when one of those files changes. `--smoke` without `--changed` defers them.
 
-`bin/test-coverage` puts the rustup toolchain that `rust-toolchain.toml` names first on `PATH`, because another `cargo`, such as Homebrew's, ignores that file. GitHub Actions are pinned to commit hashes.
+GitHub Actions are pinned to commit hashes.
 
 ## Pre-push hook (`.githooks/pre-push`)
 

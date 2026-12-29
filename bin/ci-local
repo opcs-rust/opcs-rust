@@ -165,6 +165,12 @@ if [ "$changed" = yes ]; then
   fi
 fi
 
+if [ "$list_only" = no ] && { [ "$rust" = true ] || [ "$cross" = true ] || [ "$benches" = true ] || [ "$fuzz" = true ]; }; then
+  # shellcheck source=bin/rust-toolchain.sh
+  . "$root/bin/rust-toolchain.sh"
+  select_workspace_rust "$root" || exit 1
+fi
+
 # Determine Cargo package scope.
 rust_scope="--workspace"
 cli_only=no

@@ -12,13 +12,9 @@ export RUSTC_WRAPPER='' RUSTC_WORKSPACE_WRAPPER=''
 case "${CARGO_TARGET_AARCH64_APPLE_DARWIN_RUNNER:-}" in
   *kache*) unset CARGO_TARGET_AARCH64_APPLE_DARWIN_RUNNER ;;
 esac
-# Another cargo first on PATH, such as Homebrew's, ignores rust-toolchain.toml
-# and lacks llvm-tools. Put the pinned toolchain first.
-if command -v rustup >/dev/null 2>&1; then
-  pinned="$(rustup which cargo)"
-  PATH="$(dirname "$pinned"):$PATH"
-  export PATH
-fi
+# shellcheck source=bin/rust-toolchain.sh
+. ./bin/rust-toolchain.sh
+select_workspace_rust "$PWD"
 exec cargo llvm-cov --workspace --all-features --summary-only \
   --ignore-filename-regex '(^|/)tests/' \
   --fail-under-lines "${COVERAGE_FLOOR:-99}" "$@"

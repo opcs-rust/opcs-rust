@@ -179,53 +179,72 @@ matrix="$(awk '
 ' "$root/.github/workflows/ci.yml")"
 assert_eq "$matrix" "[\"$oldest\", \"$previous\"]" "CI msrv matrix"
 
-# A standalone cargo first on PATH must never run the version matrix.
-mkdir -p "$tmpdir/versions/bin"
-cp "$root/bin/make-ci-minimum-supported-rust-version" "$tmpdir/versions/bin/"
-printf 'rust-version = "1.99"\n' >"$tmpdir/versions/Cargo.toml"
+# Simulate rustup launching the correct Cargo while a different installation
+# precedes it on PATH. Cargo itself must find the selected compiler and rustdoc.
+wrapper_repo="$tmpdir/versions"
+mkdir -p "$wrapper_repo/bin"
+cp "$root/bin/make-ci-minimum-supported-rust-version" "$root/bin/rust-toolchain.sh" \
+  "$root/bin/ci-local" "$root/bin/check-docs" "$root/bin/test-coverage" "$wrapper_repo/bin/"
+printf 'rust-version = "1.99"\n' >"$wrapper_repo/Cargo.toml"
+printf 'channel = "1.101.0"\n' >"$wrapper_repo/rust-toolchain.toml"
+printf '#!/bin/sh\nexit 0\n' >"$wrapper_repo/bin/check-container"
+printf '#!/bin/sh\nexit 0\n' >"$wrapper_repo/bin/check-shell"
+chmod +x "$wrapper_repo/bin/check-container" "$wrapper_repo/bin/check-shell"
 cat >"$fake_bin/rustup" <<'EOF'
 #!/bin/sh
 set -eu
-[ "$1" = run ] || exit 1
-case "$3 $4" in
-  "rustc --version") echo "rustc $2" ;;
-  "cargo locate-project") echo "$PWD/Cargo.toml" ;;
-  "cargo check"|"cargo test") echo "$2 $4" ;;
+case "$1" in
+  which)
+    [ "$2" = --toolchain ] && [ "$4" = cargo ] || exit 1
+    echo "$TOOLS/$3/bin/cargo" ;;
+  run)
+    exe="$TOOLS/$2/bin/$3"
+    shift 3
+    exec "$exe" "$@" ;;
   *) exit 1 ;;
 esac
 EOF
 chmod +x "$fake_bin/rustup"
-versions="$(PATH="$fake_bin:$PATH" "$tmpdir/versions/bin/make-ci-minimum-supported-rust-version")"
-for version in 1.99 1.100; do
-  for action in check test; do
-    assert_contains "$versions" "$version $action" "rustup runs $action on $version"
-  done
-done
-
-# Empty overrides disable wrappers from Cargo config. Unset variables do not.
-wrapper_repo="$tmpdir/versions"
-cp "$root/bin/ci-local" "$root/bin/check-docs" "$root/bin/test-coverage" "$wrapper_repo/bin/"
-printf '#!/bin/sh\nexit 0\n' >"$wrapper_repo/bin/check-container"
-printf '#!/bin/sh\nexit 0\n' >"$wrapper_repo/bin/check-shell"
-chmod +x "$wrapper_repo/bin/check-container" "$wrapper_repo/bin/check-shell"
-cat >"$wrapper_repo/bin/cargo" <<'EOF'
+for version in 1.99 1.100 1.101.0; do
+  tools="$tmpdir/toolchains/$version/bin"
+  mkdir -p "$tools"
+  printf '#!/bin/sh\necho "rustc %s"\n' "$version" >"$tools/rustc"
+  printf '#!/bin/sh\necho "rustdoc %s"\n' "$version" >"$tools/rustdoc"
+  cat >"$tools/cargo" <<'EOF'
 #!/bin/sh
 set -eu
-[ "${RUSTC_WRAPPER-unset}" = "" ] && [ "${RUSTC_WORKSPACE_WRAPPER-unset}" = "" ]
+if [ "$1" = locate-project ]; then echo "$PWD/Cargo.toml"; exit 0; fi
+dir="$(dirname "$0")"
+[ "$(command -v rustc)" = "$dir/rustc" ] && [ "$(command -v rustdoc)" = "$dir/rustdoc" ] || exit 2
+[ "$RUSTC" = "$dir/rustc" ] && [ "$RUSTDOC" = "$dir/rustdoc" ] || exit 3
+if [ "$RUSTUP_TOOLCHAIN" = 1.101.0 ]; then
+  # Empty overrides disable wrappers from Cargo config. Unset variables do not.
+  [ "${RUSTC_WRAPPER-unset}" = "" ] && [ "${RUSTC_WORKSPACE_WRAPPER-unset}" = "" ] || exit 4
+fi
+echo "$1 $("$RUSTC" --version) $("$RUSTDOC" --version)" >>"$TRACE"
 EOF
-cat >"$wrapper_repo/bin/rustup" <<'EOF'
-#!/bin/sh
-[ "$*" = "which cargo" ] && command -v cargo
-EOF
-chmod +x "$wrapper_repo/bin/cargo" "$wrapper_repo/bin/rustup"
+  chmod +x "$tools/"*
+done
 (
   # shellcheck disable=SC2030,SC2031 # intentional subshell PATH isolation
-  export PATH="$wrapper_repo/bin:$PATH" CI_LOCAL_IN_SELF_TEST=1 CI_KEEP_CACHE=0 CARGO_NEXTEST=0
+  export PATH="$fake_bin:$PATH" CI_LOCAL_IN_SELF_TEST=1 CI_KEEP_CACHE=0 CARGO_NEXTEST=0
+  export TOOLS="$tmpdir/toolchains" TRACE="$tmpdir/rust-tools"
+  export RUSTUP_TOOLCHAIN=other RUSTC="$fake_bin/cargo" RUSTDOC="$fake_bin/cargo"
+  "$wrapper_repo/bin/make-ci-minimum-supported-rust-version" >/dev/null
   export RUSTC_WRAPPER=kache RUSTC_WORKSPACE_WRAPPER=kache
   "$wrapper_repo/bin/ci-local" --smoke >/dev/null 2>&1
   unset RUSTC_WRAPPER RUSTC_WORKSPACE_WRAPPER
   "$wrapper_repo/bin/test-coverage"
 )
+versions="$(cat "$tmpdir/rust-tools")"
+for version in 1.99 1.100; do
+  for action in check test; do
+    assert_contains "$versions" "$action rustc $version rustdoc $version" "MSRV tools for $action"
+  done
+done
+for action in fmt clippy test llvm-cov; do
+  assert_contains "$versions" "$action rustc 1.101.0 rustdoc 1.101.0" "pinned tools for $action"
+done
 
 git -C "$docs_repo" init -q -b main
 git -C "$docs_repo" config user.name "Test User"
