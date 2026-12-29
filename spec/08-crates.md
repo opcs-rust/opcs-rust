@@ -16,7 +16,13 @@ How the workspace is divided. Project behaviour, not part of the NCCS.
    for macOS, Linux and Windows (arm64 and x86-64), built with overflow checks,
    and a `SHA256SUMS` file. The Linux binary is statically linked, and the
    Windows one includes the C runtime. Use the container build’s pinned
-   musl package for both Linux binaries. The tests run on the tag first.
+   musl package for both Linux binaries. Resolve the requested tag under
+   `refs/tags/` and test its commit first. For a tag push, require the
+   commit to match the push event. Use the tested commit for every native
+   build, container build and cold restore, even if a branch shares the
+   tag name. Immediately before publication or a retry, check that the
+   remote tag still resolves to that commit. A manual run may use the
+   dispatch branch's publisher to release an older tag.
    Before packaging each native binary, require `--version` to report
    `opcs <version>` for the requested tag, `parse H22.9` to identify the
    Lower Digestive Tract and `fake --count 2` to print two episodes.

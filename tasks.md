@@ -82,6 +82,10 @@ on fresh hosted runners. See [container verification](container/README.md).
   Both repository and inherited Actions settings were absent on 28 December.
 - [x] Require all six native archives and both OCI bundles before publishing.
   Test each missing or empty archive and exclude stale versions.
+- [x] Use the tested tag commit for every build and cold restore. Recheck
+  the remote tag before publication and retries. On 29 December a local
+  rehearsal selected `8f65985` for `v0.6.0` and kept the newer publisher
+  checkout. Tests cover moved and missing tags and a same-named branch.
 - [x] Before packaging and after winget installation, check the binary's
   version against the release tag and require successful exit codes from
   the version, parse and fake commands. Test native command failures even
