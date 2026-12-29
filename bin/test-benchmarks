@@ -5,4 +5,7 @@
 # Run from anywhere:  make test-benchmarks
 set -eu
 cd "$(dirname "$0")/.."
+# shellcheck source=bin/rust-toolchain.sh
+. ./bin/rust-toolchain.sh
+select_uncached_workspace_rust "$PWD"
 exec cargo bench --manifest-path benches/Cargo.toml -- --test "$@"

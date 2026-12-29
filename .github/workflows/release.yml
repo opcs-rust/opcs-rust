@@ -27,11 +27,29 @@ jobs:
   test:
     name: test
     runs-on: ubuntu-latest
+    outputs:
+      commit: ${{ steps.source.outputs.commit }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-          ref: ${{ env.TAG }}
+          ref: refs/tags/${{ env.TAG }}
+      - name: Identify the tagged source
+        id: source
+        run: |
+          set -euo pipefail
+          git check-ref-format "refs/tags/$TAG"
+          [[ "$TAG" == v* ]]
+          grep -Fxq "version = \"${TAG#v}\"" Cargo.toml
+          commit="$(git rev-parse --verify 'HEAD^{commit}')"
+          if [[ "$GITHUB_EVENT_NAME" == push ]]; then
+            pushed="$(git rev-parse --verify "$GITHUB_SHA^{commit}")"
+            if [[ "$commit" != "$pushed" ]]; then
+              echo "Tag $TAG no longer points to the pushed commit $pushed" >&2
+              exit 1
+            fi
+          fi
+          echo "commit=$commit" >> "$GITHUB_OUTPUT"
       - run: rustup toolchain install
       - run: cargo test --all --all-features
 
@@ -53,7 +71,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-          ref: ${{ env.TAG }}
+          ref: ${{ needs.test.outputs.commit }}
       - name: Build, check, and package
         shell: bash
         env:
@@ -63,7 +81,6 @@ jobs:
         run: |
           set -euo pipefail
           version="${TAG#v}"
-          grep -qx "version = \"$version\"" Cargo.toml
           rustup target add "$TARGET"
           if [[ "$TARGET" == *-linux-musl ]]; then
             sysroot="$RUNNER_TEMP/opcs-sysroot"
@@ -82,8 +99,12 @@ jobs:
               exit 1
             fi
           fi
-          grep -q "Lower Digestive Tract" <<<"$("$bin" parse H22.9)"
-          test "$("$bin" fake --count 2 | wc -l)" -eq 2
+          # Check the producer's status even if it printed the expected text.
+          reported="$("$bin" --version)"
+          [[ "$reported" == "opcs $version" ]]
+          parsed="$("$bin" parse H22.9)"
+          grep -Fq "Lower Digestive Tract" <<<"$parsed"
+          "$bin" fake --count 2 | awk '!NF { bad = 1 } END { exit (bad || NR != 2) }'
           mkdir -p dist stage
           cp "$bin" LICENSE.md LICENSE-MIT LICENSE-APACHE stage/
           if [ "$RUNNER_OS" = Windows ]; then
@@ -111,7 +132,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-          ref: ${{ env.TAG }}
+          ref: ${{ needs.test.outputs.commit }}
       - name: Ensure rootless Podman
         run: |
           set -euo pipefail
@@ -139,8 +160,6 @@ jobs:
           PLATFORM: ${{ matrix.platform }}
         run: |
           set -euo pipefail
-          version="${TAG#v}"
-          grep -qx "version = \"$version\"" Cargo.toml
           bin/container check
           bin/container cache --platform "$PLATFORM"
           bin/container build --platform "$PLATFORM"
@@ -179,7 +198,7 @@ jobs:
 
   restore:
     name: Cold restore (${{ matrix.arch }})
-    needs: container
+    needs: [test, container]
     strategy:
       fail-fast: false
       matrix:
@@ -191,7 +210,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-          ref: ${{ env.TAG }}
+          ref: ${{ needs.test.outputs.commit }}
       - name: Ensure rootless Podman
         run: |
           set -euo pipefail
@@ -225,7 +244,7 @@ jobs:
 
   release:
     name: GitHub release
-    needs: [build, container, restore]
+    needs: [test, build, container, restore]
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -253,7 +272,18 @@ jobs:
             cp "received/opcs-${TAG#v}-oci-$arch.tar.gz" dist/
           done
       - name: Publish the archives and their checksums
-        run: bin/publish-archives "$TAG" dist
+        env:
+          TESTED_COMMIT: ${{ needs.test.outputs.commit }}
+        run: |
+          set -euo pipefail
+          # Keep the dispatch branch's publisher checked out for older tags.
+          git fetch --no-tags --depth=1 origin "refs/tags/$TAG"
+          current="$(git rev-parse --verify 'FETCH_HEAD^{commit}')"
+          if [[ "$current" != "$TESTED_COMMIT" ]]; then
+            echo "Tag $TAG no longer points to the tested commit $TESTED_COMMIT" >&2
+            exit 1
+          fi
+          bin/publish-archives "$TAG" dist
       - name: Write the winget manifests
         run: |
           set -euo pipefail
@@ -306,11 +336,14 @@ jobs:
       - name: Run opcs, then uninstall it
         run: |
           $version = $env:TAG.TrimStart('v')
-          if ((opcs --version) -cne "opcs $version") { throw 'wrong version' }
-          if (-not ((opcs parse H22.9) -match 'Lower Digestive Tract')) { throw 'parse failed' }
+          $reported = @(opcs --version)
+          if ($LASTEXITCODE -ne 0 -or $reported.Count -ne 1 -or $reported[0] -cne "opcs $version") { throw 'wrong version' }
+          $parsed = @(opcs parse H22.9)
+          if ($LASTEXITCODE -ne 0 -or $parsed.Count -ne 1 -or $parsed[0] -notmatch 'Lower Digestive Tract') { throw 'parse failed' }
           opcs check Z94.2 M10.4
           if ($LASTEXITCODE -ne 1) { throw "check exited $LASTEXITCODE, not 1" }
-          if (@(opcs fake --count 2).Count -ne 2) { throw 'fake failed' }
+          $episodes = @(opcs fake --count 2)
+          if ($LASTEXITCODE -ne 0 -or $episodes.Count -ne 2 -or @($episodes -match '^\s*$').Count -ne 0) { throw 'fake failed' }
           $PSNativeCommandUseErrorActionPreference = $true
           # Not by --id, which finds only what a winget source lists.
           winget uninstall --manifest "winget/manifests/o/opcs-rust/opcs/$version" `

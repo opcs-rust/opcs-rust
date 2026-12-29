@@ -50,8 +50,14 @@ opcs fake --count 3             # synthetic episodes, new each run (spec/07)
 opcs fake --count 3 --seed 42   # the same episodes every time
 ```
 
-Exit status: 0 success; 1 a check found an error, or a code is not in the
-release; 2 usage, parse, or file errors, or output that cannot be written.
+A successful command returns 0, including when `opcs check` finds only
+warnings. For example,
+`opcs check A01.1 Z10.1 Y01.1` warns about PGCS14. Check whether the Y and
+Z codes refer to the same procedure. Exit status 0 alone cannot establish
+compliance.
+
+The command returns 1 for a check error or a code missing from the release.
+It returns 2 for usage, parsing, file or output errors.
 
 ## As a library
 

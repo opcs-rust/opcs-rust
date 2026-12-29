@@ -11,15 +11,133 @@ fail() {
 }
 
 # The release job must use Actions' default success condition for both matrices.
-release="$(awk '/^  [a-z]+:$/ { keep = ($1 == "release:") } keep' "$root/.github/workflows/release.yml")"
-if ! echo "$release" | grep -Fxq '    needs: [build, container, restore]' ||
-   echo "$release" | grep -q '^    if:'; then
+release="$tmp/release-job.yml"
+workflow="$root/.github/workflows/release.yml"
+awk '/^  [a-z]+:$/ { keep = ($1 == "release:") } keep' "$workflow" >"$release"
+if ! grep -Fxq '    needs: [test, build, container, restore]' "$release" ||
+   grep -q '^    if:' "$release"; then
   fail "release must require successful native and container jobs"
 fi
-if ! echo "$release" | grep -Fq 'pattern: native-*' ||
-   ! grep -Fq "name: native-\${{ matrix.target }}" "$root/.github/workflows/release.yml"; then
+if ! grep -Fq 'pattern: native-*' "$release" ||
+   ! grep -Fq "name: native-\${{ matrix.target }}" "$workflow"; then
   fail "release must collect native archives separately from OCI bundles"
 fi
+
+# The tagged code may predate the publisher. All consumers of the test
+# job's commit output must depend directly on that job.
+if ! grep -Fq "ref: refs/tags/\${{ env.TAG }}" "$workflow" ||
+   ! grep -Fq "commit: \${{ steps.source.outputs.commit }}" "$workflow" ||
+   ! grep -Fq "TESTED_COMMIT: \${{ needs.test.outputs.commit }}" "$release" ||
+   ! awk '
+     /^  [a-z]+:$/ { job = $1 }
+     /^    needs: / && /test/ { needs[job] = 1 }
+     /ref: / && /needs.test.outputs.commit/ { pinned[job] = 1 }
+     END {
+       split("build: container: restore:", jobs)
+       for (i in jobs) if (!pinned[jobs[i]] || !needs[jobs[i]]) exit 1
+     }
+   ' "$workflow"; then
+  fail "release must build, restore and publish the tested commit"
+fi
+
+# Run the actual Bash steps against a local remote. Only the publisher
+# is replaced, so the test can prove it was never called on a mismatch.
+release_step() {
+  awk -v step="$1" '
+    $0 == "      - name: " step { selected = 1 }
+    selected && /^        run: \|$/ { run = 1; next }
+    run && !/^          / { exit }
+    run { print substr($0, 11) }
+  ' "$workflow"
+}
+release_step "Identify the tagged source" >"$tmp/identify"
+release_step "Publish the archives and their checksums" >"$tmp/publish"
+(
+  # Isolate Git config before querying local env vars so unreadable personal
+  # includes cannot leave hook variables such as GIT_DIR set.
+  export GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_SYSTEM=/dev/null
+  local_git_vars="$(git rev-parse --local-env-vars)"
+  # shellcheck disable=SC2086 # git prints one variable name per line
+  unset $local_git_vars
+  export GIT_AUTHOR_NAME=Test GIT_AUTHOR_EMAIL=test@example.com
+  export GIT_COMMITTER_NAME=Test GIT_COMMITTER_EMAIL=test@example.com
+  export TAG=v1.2.3 GITHUB_OUTPUT="$tmp/output"
+  git init -q -b main "$tmp/source"
+  cd "$tmp/source"
+  printf '[workspace.package]\nversion = "1.2.3"\n' >Cargo.toml
+  git add Cargo.toml
+  git commit -qm release
+  git tag -a -m release "$TAG"
+  tested="$(git rev-parse HEAD)"
+  GITHUB_EVENT_NAME=push GITHUB_SHA="$(git rev-parse "refs/tags/$TAG")" bash "$tmp/identify"
+  [ "$(cat "$GITHUB_OUTPUT")" = "commit=$tested" ]
+  echo "# Different source" >>Cargo.toml
+  git commit -qm "same version, different code" -- Cargo.toml
+  git branch "$TAG"
+  if GITHUB_EVENT_NAME=push GITHUB_SHA="$tested" bash "$tmp/identify" 2>/dev/null; then
+    echo "FAIL: accepted a different commit from the push event" >&2
+    exit 1
+  fi
+  git checkout -q --detach "refs/tags/$TAG"
+  : >"$GITHUB_OUTPUT"
+  GITHUB_EVENT_NAME=workflow_dispatch bash "$tmp/identify"
+  [ "$(cat "$GITHUB_OUTPUT")" = "commit=$tested" ]
+  if TAG=v1.2.4 GITHUB_EVENT_NAME=workflow_dispatch bash "$tmp/identify"; then
+    echo "FAIL: accepted a different release version" >&2
+    exit 1
+  fi
+  git init -q -b main "$tmp/publisher"
+  cd "$tmp/publisher"
+  git remote add origin "$tmp/source"
+  mkdir bin
+  printf '#!/bin/sh\ntouch published\n' >bin/publish-archives
+  chmod +x bin/publish-archives
+  export TESTED_COMMIT="$tested"
+  bash "$tmp/publish" 2>"$tmp/fetch-log"
+  test -f published
+  rm published
+  git -C "$tmp/source" tag -d "$TAG" >/dev/null
+  if bash "$tmp/publish" 2>/dev/null || [ -e published ]; then
+    echo "FAIL: published a missing tag with a same-named branch" >&2
+    exit 1
+  fi
+  git -C "$tmp/source" tag "$TAG" main
+  if bash "$tmp/publish" 2>"$tmp/fetch-log" || [ -e published ]; then
+    echo "FAIL: published after the tag moved" >&2
+    exit 1
+  fi
+  grep -Fq "no longer points to the tested commit $tested" "$tmp/fetch-log"
+)
+
+# Run the native build step through its last check before packaging.
+# Stub the compiler and let a failing CLI emit otherwise valid output.
+native="$tmp/native"
+mkdir -p "$native/target/test/release"
+cat >"$native/build" <<'STUB'
+rustup() { :; }
+cargo() { :; }
+STUB
+release_step "Build, check, and package" | sed '/^mkdir -p dist stage$/,$d' >>"$native/build"
+cat >"$native/target/test/release/opcs" <<'STUB'
+#!/bin/sh
+case "$*" in
+  --version) echo "opcs ${VERSION:-1.2.3}" ;;
+  'parse H22.9') echo 'Lower Digestive Tract' ;;
+  'fake --count 2') printf 'A01.1\n%s\n' "${SECOND-A01.2}" ;;
+  *) exit 64 ;;
+esac
+if [ "$1" = "$FAIL_COMMAND" ]; then exit 2; fi
+STUB
+chmod +x "$native/target/test/release/opcs"
+check_native() {
+  (cd "$native" && TAG=v1.2.3 TARGET=test RUNNER_OS=Linux FAIL_COMMAND="$1" bash build)
+}
+check_native none || fail "native release rejected successful checks"
+for command in --version parse fake; do
+  if check_native "$command"; then fail "native release ignored a failed $command"; fi
+done
+if VERSION=1.2.2 check_native none; then fail "native release accepted a different version"; fi
+if SECOND='' check_native none; then fail "native release accepted an empty episode"; fi
 
 # Run the real driver in an isolated workspace. Replace only the prerequisites
 # for the independence scan, keeping its conditional, status and report intact.

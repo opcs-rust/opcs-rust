@@ -166,6 +166,37 @@ fn release_rule_5() {
     std::fs::remove_file(f).unwrap();
 }
 
+#[test]
+fn validate_requests_before_opening_release_rule_6() {
+    let missing = "/nonexistent/opcs.txt";
+    for (args, message) in [
+        (
+            &["title", "--release", missing][..],
+            "expected at least one code",
+        ),
+        (
+            &["title", "A011", "--release", missing, "bad"],
+            "bad: wrong length: 3 characters",
+        ),
+        (&["search", "--release", missing], "expected search words"),
+        (
+            &["search", " ", "\t", "--release", missing],
+            "expected search words",
+        ),
+        (&["title", "bad"], "expected --release <FILE>"),
+        (
+            &["search", "--release", missing, "--release", missing],
+            "--release is given once",
+        ),
+    ] {
+        assert_eq!(
+            opcs(args),
+            (2, String::new(), format!("opcs: {message}\n")),
+            "{args:?}"
+        );
+    }
+}
+
 #[cfg(unix)]
 #[test]
 fn invalid_argument_encoding_is_a_usage_error() {

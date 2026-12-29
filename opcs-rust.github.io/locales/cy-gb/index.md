@@ -22,7 +22,7 @@ Nid yw'r prosiect hwn yn cynnwys unrhyw gynnwys o ddosbarthiad OPCS-4. NHS Engla
 | Safon | Gwiriad |
 |---|---|
 | `PRule 7` | Dim ond mewn safle eilaidd y caiff codau Pennod Y a Z eu codio. |
-| `PGCS14` | Daw cod Pennod Y o flaen codau Pennod Z yr un driniaeth, ac eithrio codau cynaeafu meinwe a biopsi. |
+| `PGCS14` | Ar gyfer yr un driniaeth, rhaid i Y ddod cyn Z. Mae’r gwiriwr yn rhybuddio pan fydd Y yn dilyn Z mewn grŵp. Mae codau cynaeafu meinwe a biopsi yn dechrau dilyniant Y–Z newydd. |
 | `PGCS16` | Ni ddaw cod “conversion from” (`.0`) byth yn gyntaf. |
 | `PRule 5` | Dim ond y prif gategori a all ddefnyddio .8 neu .9. |
 | `PRule 6` | Ni ddylid defnyddio codau a chategorïau sydd wedi'u hymddeol. |

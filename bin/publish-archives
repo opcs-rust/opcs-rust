@@ -2,22 +2,23 @@
 # Publish the build job's archives, preserving published bytes (spec/08 rule 6).
 # Usage: bin/publish-archives TAG DIST
 set -euo pipefail
+bin="$(cd "$(dirname "$0")" && pwd)"
+# shellcheck source=bin/release-archives.sh
+source "$bin/release-archives.sh"
 tag="${1:?expected a release tag}"
 cd "${2:?expected a distribution directory}"
-version="${tag#v}"
-archives=(
-  "opcs-$version-aarch64-apple-darwin.tar.gz"
-  "opcs-$version-aarch64-unknown-linux-musl.tar.gz"
-  "opcs-$version-oci-amd64.tar.gz"
-  "opcs-$version-oci-arm64.tar.gz"
-  "opcs-$version-x86_64-apple-darwin.tar.gz"
-  "opcs-$version-x86_64-unknown-linux-musl.tar.gz"
-  "opcs-$version-aarch64-pc-windows-msvc.zip"
-  "opcs-$version-x86_64-pc-windows-msvc.zip"
-)
-for archive in "${archives[@]}"; do
-  [[ -f "$archive" && -s "$archive" ]] || { echo "Missing or empty archive: $archive" >&2; exit 1; }
-done
+load_release_archives "${tag#v}"
+published="$(mktemp -d)"
+trap 'rm -rf "$published"' EXIT
+
+# Download into a fresh directory. A retry can use different local builds
+# from the bytes on GitHub, so compare against the final manifest.
+verify_published() {
+  gh release download "$tag" --dir "$published/verified" \
+    --pattern SHA256SUMS --pattern "opcs-${tag#v}-*"
+  "$bin/check-release" "${tag#v}" "$published/verified"
+  cmp SHA256SUMS "$published/verified/SHA256SUMS"
+}
 
 if ! assets="$(gh release view "$tag" --json assets --jq '.assets[].name')"; then
   # Creation cannot replace an existing release if the lookup failed.
@@ -25,11 +26,10 @@ if ! assets="$(gh release view "$tag" --json assets --jq '.assets[].name')"; the
   gh release create "$tag" --verify-tag --title "$tag" \
     --notes "Prebuilt opcs binaries for macOS, Linux and Windows." \
     -- "${archives[@]}" SHA256SUMS
+  verify_published
   exit 0
 fi
 
-published="$(mktemp -d)"
-trap 'rm -rf "$published"' EXIT
 has_asset() { grep -Fxq -- "$1" <<<"$assets"; }
 
 # A new build may have different timestamps. Hash the actual release for
@@ -43,20 +43,17 @@ for archive in "${archives[@]}"; do
     missing+=("$archive")
   fi
 done
-(cd "$published" && shasum -a 256 -- "${archives[@]}") > SHA256SUMS
+(
+  cd "$published"
+  require_archives "${archives[@]}"
+  shasum -a 256 -- "${archives[@]}"
+) > SHA256SUMS
 
 # Check all recorded digests before any upload, including a missing archive
 # for which package managers may already have pinned the old checksum.
 if has_asset SHA256SUMS; then
   gh release download "$tag" --pattern SHA256SUMS --dir "$published"
-  awk '
-    NR == FNR { expected[$2] = $1; next }
-    NF == 0 { next }
-    NF != 2 || seen[$2]++ || expected[$2] != tolower($1) {
-      print "Unexpected or mismatched release checksum for " $2
-      exit 1
-    }
-  ' SHA256SUMS "$published/SHA256SUMS" >&2
+  check_manifest retry SHA256SUMS "$published/SHA256SUMS"
 fi
 
 if (( ${#missing[@]} )); then
@@ -67,3 +64,4 @@ if ! has_asset SHA256SUMS; then
 elif ! cmp -s SHA256SUMS "$published/SHA256SUMS"; then
   gh release upload "$tag" --clobber -- SHA256SUMS
 fi
+verify_published

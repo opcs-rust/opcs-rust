@@ -7,4 +7,5 @@
 
 mod no_panic;
 mod published_data;
+mod release_file;
 mod spec_citations;

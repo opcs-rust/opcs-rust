@@ -3,10 +3,12 @@
 # bin/make-homebrew, and .githooks/pre-push.
 set -eu
 
-# shellcheck disable=SC2046 # git prints one variable name per line
-unset $(git rev-parse --local-env-vars) 2>/dev/null || true
-# Personal settings, such as commit signing, must not reach the test repos.
+# Personal settings, such as commit signing or unreadable includes, must not
+# reach the test repos or stop git rev-parse --local-env-vars from clearing hook env.
 export GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_SYSTEM=/dev/null
+local_git_vars="$(git rev-parse --local-env-vars)"
+# shellcheck disable=SC2086 # git prints one variable name per line
+unset $local_git_vars
 
 root="$(cd "$(dirname "$0")/.." && pwd)"
 tmpdir="$(mktemp -d "${TMPDIR:-/tmp}/test-ci-local.XXXXXX")"
@@ -47,13 +49,14 @@ assert_not_contains() {
 }
 
 # 1. Test bin/ci-changes classification via --stdin and --format=env|human.
-rust="" crates="" cross="" docs="" site="" scripts="" ci="" benches="" fuzz=""
+rust="" crates="" cross="" docs="" packages="" site="" scripts="" ci="" benches="" fuzz=""
 classify_stdin() {
   printf '%s\n' "$@" | "$root/bin/ci-changes" --stdin --format=env
 }
 
 eval "$(classify_stdin 'opcs/src/code.rs')"
 assert_eq "$rust" "true" "opcs/ rust"
+assert_eq "$packages" "true" "Rust changes check packages"
 assert_eq "$crates" "-p opcs-core -p opcs-fake -p opcs-cli -p opcs" "opcs/ crates"
 
 eval "$(classify_stdin 'opcs-fake/src/lib.rs')"
@@ -101,6 +104,10 @@ assert_eq "$cross" "true" "crate README is a doctest"
 eval "$(classify_stdin 'opcs/LICENSE-MIT' 'opcs-core/LICENSES')"
 assert_eq "$rust" "false" "crate licence rust"
 assert_eq "$docs" "true" "crate licence docs"
+assert_eq "$packages" "true" "crate licence package check"
+
+eval "$(classify_stdin 'LICENSES/bsd-3-clause/index.md')"
+assert_eq "$packages" "true" "workspace licence package check"
 
 eval "$(classify_stdin 'bin/ci-local')"
 assert_eq "$rust" "false" "scripts-only rust"
@@ -156,7 +163,7 @@ mkdir -p "$docs_repo/bin" "$docs_repo/spec" "$fake_bin"
 cp "$root/bin/ci-changes" "$docs_repo/bin/ci-changes"
 cp "$root/bin/ci-local" "$docs_repo/bin/ci-local"
 cp "$root/bin/check-docs" "$docs_repo/bin/check-docs"
-printf '#!/bin/sh\nexit 0\n' >"$docs_repo/bin/check-packages"
+cp "$root/bin/check-packages" "$docs_repo/bin/"
 printf '#!/bin/sh\nexit 0\n' >"$docs_repo/bin/check-container"
 printf '#!/bin/sh\nexit 0\n' >"$docs_repo/bin/check-shell"
 chmod +x "$docs_repo/bin/"*
@@ -179,55 +186,134 @@ matrix="$(awk '
 ' "$root/.github/workflows/ci.yml")"
 assert_eq "$matrix" "[\"$oldest\", \"$previous\"]" "CI msrv matrix"
 
-# A standalone cargo first on PATH must never run the version matrix.
-mkdir -p "$tmpdir/versions/bin"
-cp "$root/bin/make-ci-minimum-supported-rust-version" "$tmpdir/versions/bin/"
-printf 'rust-version = "1.99"\n' >"$tmpdir/versions/Cargo.toml"
+# Simulate rustup launching the correct Cargo while a different installation
+# precedes it on PATH. Cargo itself must find the selected compiler and rustdoc.
+wrapper_repo="$tmpdir/versions"
+mkdir -p "$wrapper_repo/bin"
+cp "$root/bin/make-ci-minimum-supported-rust-version" "$root/bin/rust-toolchain.sh" \
+  "$root/bin/ci-local" "$root/bin/ci-changes" "$root/bin/check-docs" \
+  "$root/bin/test-coverage" "$root/bin/test-benchmarks" "$wrapper_repo/bin/"
+printf 'rust-version = "1.99"\n' >"$wrapper_repo/Cargo.toml"
+printf 'channel = "1.101.0"\n' >"$wrapper_repo/rust-toolchain.toml"
+printf '#!/bin/sh\nexit 0\n' >"$wrapper_repo/bin/check-container"
+printf '#!/bin/sh\nexit 0\n' >"$wrapper_repo/bin/check-shell"
+printf '#!/bin/sh\nexit 0\n' >"$wrapper_repo/bin/check-packages"
+chmod +x "$wrapper_repo/bin/check-container" "$wrapper_repo/bin/check-shell"
+printf '/target/\n' >"$wrapper_repo/.gitignore"
+git -C "$wrapper_repo" init -q -b main
+git -C "$wrapper_repo" add .gitignore Cargo.toml rust-toolchain.toml bin
+git -C "$wrapper_repo" -c user.name=Test -c user.email=test@example.com commit -qm initial
 cat >"$fake_bin/rustup" <<'EOF'
 #!/bin/sh
 set -eu
-[ "$1" = run ] || exit 1
-case "$3 $4" in
-  "rustc --version") echo "rustc $2" ;;
-  "cargo locate-project") echo "$PWD/Cargo.toml" ;;
-  "cargo check"|"cargo test") echo "$2 $4" ;;
+case "$1" in
+  which)
+    [ "$2" = --toolchain ] && [ "$4" = cargo ] || exit 1
+    echo "$TOOLS/$3/bin/cargo" ;;
+  run)
+    exe="$TOOLS/$2/bin/$3"
+    shift 3
+    exec "$exe" "$@" ;;
   *) exit 1 ;;
 esac
 EOF
 chmod +x "$fake_bin/rustup"
-versions="$(PATH="$fake_bin:$PATH" "$tmpdir/versions/bin/make-ci-minimum-supported-rust-version")"
-for version in 1.99 1.100; do
-  for action in check test; do
-    assert_contains "$versions" "$version $action" "rustup runs $action on $version"
-  done
-done
-
-# Empty overrides disable wrappers from Cargo config. Unset variables do not.
-wrapper_repo="$tmpdir/versions"
-cp "$root/bin/ci-local" "$root/bin/check-docs" "$root/bin/test-coverage" "$wrapper_repo/bin/"
-printf '#!/bin/sh\nexit 0\n' >"$wrapper_repo/bin/check-container"
-printf '#!/bin/sh\nexit 0\n' >"$wrapper_repo/bin/check-shell"
-chmod +x "$wrapper_repo/bin/check-container" "$wrapper_repo/bin/check-shell"
-cat >"$wrapper_repo/bin/cargo" <<'EOF'
+for version in 1.99 1.100 1.101.0; do
+  tools="$tmpdir/toolchains/$version/bin"
+  mkdir -p "$tools"
+  printf '#!/bin/sh\necho "rustc %s"\n' "$version" >"$tools/rustc"
+  printf '#!/bin/sh\necho "rustdoc %s"\n' "$version" >"$tools/rustdoc"
+  cat >"$tools/cargo" <<'EOF'
 #!/bin/sh
 set -eu
-[ "${RUSTC_WRAPPER-unset}" = "" ] && [ "${RUSTC_WORKSPACE_WRAPPER-unset}" = "" ]
+if [ "$1" = locate-project ]; then echo "$PWD/Cargo.toml"; exit 0; fi
+dir="$(dirname "$0")"
+[ "$(command -v rustc)" = "$dir/rustc" ] && [ "$(command -v rustdoc)" = "$dir/rustdoc" ] || exit 2
+[ "$RUSTC" = "$dir/rustc" ] && [ "$RUSTDOC" = "$dir/rustdoc" ] || exit 3
+# Empty overrides disable wrappers from Cargo config. Unset variables do not.
+[ "${RUSTC_WRAPPER-unset}" = "" ] && [ "${RUSTC_WORKSPACE_WRAPPER-unset}" = "" ] || exit 4
+[ "${CARGO_TARGET_AARCH64_APPLE_DARWIN_RUNNER:-}" != kache ] || exit 5
+echo "$1 $("$RUSTC" --version) $("$RUSTDOC" --version)" >>"$TRACE"
+echo "$*" >>"$ARGS_TRACE"
 EOF
-cat >"$wrapper_repo/bin/rustup" <<'EOF'
-#!/bin/sh
-[ "$*" = "which cargo" ] && command -v cargo
-EOF
-chmod +x "$wrapper_repo/bin/cargo" "$wrapper_repo/bin/rustup"
+  chmod +x "$tools/"*
+done
+# shellcheck disable=SC2030,SC2031 # intentional subshell env isolation
 (
-  # shellcheck disable=SC2030,SC2031 # intentional subshell PATH isolation
-  export PATH="$wrapper_repo/bin:$PATH" CI_LOCAL_IN_SELF_TEST=1 CI_KEEP_CACHE=0 CARGO_NEXTEST=0
+  export PATH="$fake_bin:$PATH" CI_LOCAL_IN_SELF_TEST=1 CI_KEEP_CACHE=0 CARGO_NEXTEST=0
+  export TOOLS="$tmpdir/toolchains" TRACE="$tmpdir/rust-tools" ARGS_TRACE="$tmpdir/args"
+  export RUSTUP_TOOLCHAIN=other RUSTC="$fake_bin/cargo" RUSTDOC="$fake_bin/cargo"
   export RUSTC_WRAPPER=kache RUSTC_WORKSPACE_WRAPPER=kache
+  export CARGO_TARGET_AARCH64_APPLE_DARWIN_RUNNER=kache
+  "$wrapper_repo/bin/make-ci-minimum-supported-rust-version" >/dev/null
   "$wrapper_repo/bin/ci-local" --smoke >/dev/null 2>&1
+  assert_contains "$(cat "$ARGS_TRACE")" "test --lib" "plain smoke keeps library scope"
+  "$wrapper_repo/bin/test-benchmarks" parse
+  assert_contains "$(cat "$ARGS_TRACE")" "bench --manifest-path benches/Cargo.toml -- --test parse" "benchmark filter"
   unset RUSTC_WRAPPER RUSTC_WORKSPACE_WRAPPER
   "$wrapper_repo/bin/test-coverage"
+
+  # An integration test edited on its own must run with either test runner.
+  cd "$wrapper_repo"
+  assert_eq "$(bin/ci-local --changed --list)" "" "clean initial commit"
+  mkdir -p opcs-fake/tests
+  touch opcs-fake/tests/main.rs
+  : >"$ARGS_TRACE"
+  bin/ci-local --changed >/dev/null 2>&1
+  assert_contains "$(cat "$ARGS_TRACE")" "test --all-features --workspace" "changed Cargo tests"
+  cp "$fake_bin/cargo" "$fake_bin/cargo-nextest"
+  : >"$ARGS_TRACE"
+  CARGO_NEXTEST=1 bin/ci-local --changed >/dev/null 2>&1
+  args="$(cat "$ARGS_TRACE")"
+  assert_contains "$args" "nextest run --profile smoke --all-features --workspace" "changed nextest tests"
+  assert_contains "$args" "test --doc --all-features --workspace" "changed doctests"
+  touch README.md
+  assert_not_contains "$(bin/ci-local --changed --list)" "cross-test" "workspace already tests README"
+  git add README.md opcs-fake/tests/main.rs
+  git -c user.name=Test -c user.email=test@example.com commit -qm tests
+  assert_contains "$(bin/ci-local --changed --list)" "rust-test-smoke" "clean checkout uses last commit"
+  mkdir -p opcs-cli/src
+  touch opcs-cli/src/main.rs
+  cli_list="$(bin/ci-local --changed --list)"
+  assert_contains "$cli_list" "cross-test" "CLI edits still need core integration tests"
+
+  # A partial path list must never be treated as a successful discovery.
+  mkdir "$tmpdir/discovery"
+  export PATH="$tmpdir/discovery:$PATH"
+  printf '#!/bin/sh\necho ./Cargo.toml\nexit 78\n' >"$tmpdir/discovery/find"
+  chmod +x "$tmpdir/discovery/find"
+  status=0
+  bin/make-ci-minimum-supported-rust-version >/dev/null 2>&1 || status=$?
+  assert_eq "$status" 78 "MSRV discovery failure"
+  printf '#!/bin/sh\nexit 0\n' >"$tmpdir/discovery/find"
+  if bin/make-ci-minimum-supported-rust-version >/dev/null 2>&1; then fail "MSRV accepted no workspaces"; fi
+
+  REAL_GIT="$(command -v git)"
+  export REAL_GIT
+  cat >"$tmpdir/discovery/git" <<'EOF'
+#!/bin/sh
+case " $* " in *" diff "*) exit 75 ;; esac
+exec "$REAL_GIT" "$@"
+EOF
+  chmod +x "$tmpdir/discovery/git"
+  for base in '' HEAD; do
+    status=0
+    bin/ci-local --list --changed ${base:+"$base"} >/dev/null 2>&1 || status=$?
+    assert_eq "$status" 75 "Git discovery failure with base '$base'"
+  done
 )
+versions="$(cat "$tmpdir/rust-tools")"
+for version in 1.99 1.100; do
+  for action in check test; do
+    assert_contains "$versions" "$action rustc $version rustdoc $version" "MSRV tools for $action"
+  done
+done
+for action in fmt clippy test bench llvm-cov; do
+  assert_contains "$versions" "$action rustc 1.101.0 rustdoc 1.101.0" "pinned tools for $action"
+done
 
 git -C "$docs_repo" init -q -b main
+echo '/target/' >>"$docs_repo/.git/info/exclude"
 git -C "$docs_repo" config user.name "Test User"
 git -C "$docs_repo" config user.email "test@example.com"
 printf '# Repo\n' >"$docs_repo/README.md"
@@ -242,6 +328,7 @@ assert_not_contains "$docs_list" "rust-fmt" "docs-only list skips rust-fmt"
 assert_not_contains "$docs_list" "rust-clippy" "docs-only list skips rust-clippy"
 assert_not_contains "$docs_list" "rust-test-smoke" "docs-only list skips rust-test-smoke"
 assert_not_contains "$docs_list" "cross-test" "docs that no test reads skip cross-test"
+assert_not_contains "$docs_list" "packages-check" "unrelated docs skip package listing"
 
 # shellcheck disable=SC2031 # intentional subshell PATH isolation
 if ! (cd "$docs_repo" && PATH="$fake_bin:$PATH" ./bin/ci-local --changed >/dev/null 2>&1); then
@@ -256,6 +343,41 @@ fi
 
 printf '# Updated\n' >"$docs_repo/README.md"
 assert_contains "$(cd "$docs_repo" && ./bin/ci-local --changed --list)" "cross-test" "README change lists cross-test"
+touch "$docs_repo/LICENSE-MIT"
+assert_contains "$(cd "$docs_repo" && ./bin/ci-local --changed --list)" "packages-check" "licence change checks packages"
+
+# A licence deleted from the workspace disappears from every package listing.
+# The declaration in Cargo.toml must still require it (spec/08 rule 7).
+(
+  cd "$docs_repo"
+  # shellcheck disable=SC2030,SC2031 # intentional subshell PATH isolation
+  export PATH="$docs_repo/bin:$PATH"
+  printf '[workspace.package]\nlicense = "MIT OR BSD-3-Clause"\n' >Cargo.toml
+  mkdir -p LICENSES/mit LICENSES/bsd-3-clause
+  bsd=LICENSES/bsd-3-clause/index.md
+  for file in LICENSE.md LICENSE-APACHE LICENSE-MIT LICENSES/mit/index.md "$bsd"; do
+    echo "sample $file" >"$file"
+  done
+  for crate in opcs opcs-core opcs-cli opcs-fake; do
+    mkdir "$crate"
+    cp -R LICENSE* "$crate/"
+  done
+  cat >bin/cargo <<'EOF'
+#!/bin/sh
+set -eu
+[ "$1 $2 $3 $4" = "package --list --allow-dirty -p" ] || exit 2
+cd "$5"
+find LICENSE* -type f
+EOF
+  chmod +x bin/cargo
+  bin/check-packages || fail "complete licences rejected"
+  echo 'different' >"opcs/$bsd"
+  if bin/check-packages 2>/dev/null; then fail "changed crate licence accepted"; fi
+  for file in "$bsd" ./*/"$bsd"; do : >"$file"; done
+  if bin/check-packages 2>/dev/null; then fail "empty workspace licence accepted"; fi
+  rm "$bsd" ./*/"$bsd"
+  if bin/check-packages 2>/dev/null; then fail "missing licence accepted"; fi
+)
 
 # Non-ASCII paths must not be C-quoted, and a move out of opcs/ must count.
 paths_repo="$tmpdir/paths-repo"
@@ -360,6 +482,28 @@ printf 'refs/heads/x %s refs/heads/x %s\n' "$new_sha" "$zero_sha" | (cd "$hook_r
 same="$(hook_dry "$new_sha")"
 assert_contains "$same" "dry-run skip" "same commit is cached"
 assert_not_contains "$same" "warning" "pushing a clean HEAD does not warn"
+(
+  # The same failed diff used to produce a cache hit after another edit.
+  REAL_GIT="$(command -v git)"
+  export REAL_GIT
+  # shellcheck disable=SC2030,SC2031 # intentional subshell PATH isolation
+  export PATH="$tmpdir/discovery:$PATH"
+  status=0
+  hook_dry "$new_sha" >/dev/null || status=$?
+  assert_eq "$status" 75 "pre-push diff failure"
+  mkdir "$tmpdir/checksum"
+  printf '#!/bin/sh\ncat >/dev/null\necho "%064d  -"\nexit 76\n' 0 >"$tmpdir/checksum/shasum"
+  chmod +x "$tmpdir/checksum/shasum"
+  export PATH="$tmpdir/checksum:/usr/bin:/bin"
+  status=0
+  hook_dry "$new_sha" >/dev/null || status=$?
+  assert_eq "$status" 76 "pre-push checksum failure"
+  mkdir "$tmpdir/no-hash"
+  for tool in bash git dirname; do ln -s "$(command -v "$tool")" "$tmpdir/no-hash/$tool"; done
+  export PATH="$tmpdir/no-hash"
+  assert_contains "$(hook_dry "$new_sha")" "dry-run would run" "no SHA-256 tool bypasses cache"
+)
+assert_eq "$(hook_dry "$new_sha")" "$same" "failed fingerprint leaves cached stamp intact"
 other="$(hook_dry "$head_sha")"
 assert_contains "$other" "dry-run would run" "another commit is not cached"
 assert_contains "$other" "the gates check HEAD" "another commit warns"
@@ -384,6 +528,49 @@ touch "$site/opcs-rust.github.io/new"
 assert_contains "$("$site/bin/make-github-pages" 2>&1 || true)" "uncommitted changes" "reject untracked site input"
 rm "$site/opcs-rust.github.io/new"
 assert_contains "$("$site/bin/make-github-pages" 2>&1 || true)" "clean and on main" "reject wrong export branch"
+
+# Simulate only the optional git-subtree command. Use real Git for both
+# checkouts, the split commit objects, and the local bare remote.
+(
+  export GIT_AUTHOR_NAME=Test GIT_AUTHOR_EMAIL=test@example.com
+  export GIT_COMMITTER_NAME=Test GIT_COMMITTER_EMAIL=test@example.com
+  origin="$tmpdir/pages/origin.git"
+  git init -q --bare -b main "$origin"
+  git -C "$export_repo" symbolic-ref HEAD refs/heads/main
+  git -C "$export_repo" remote add origin "$origin"
+  mkdir "$tmpdir/pages/tools"
+  REAL_GIT="$(command -v git)"
+  export REAL_GIT
+  cat >"$tmpdir/pages/tools/git" <<'EOF'
+#!/bin/sh
+if [ "$1" = subtree ]; then echo "$SPLIT"; exit 0; fi
+exec "$REAL_GIT" "$@"
+EOF
+  chmod +x "$tmpdir/pages/tools/git"
+  # shellcheck disable=SC2030,SC2031 # keep the subtree fixture local
+  export PATH="$tmpdir/pages/tools:$PATH"
+  cd "$site"
+  export SPLIT
+  for page in first second; do
+    echo "$page" >opcs-rust.github.io/index.html
+    git add opcs-rust.github.io/index.html
+    git commit -qm "$page"
+    tree="$(git rev-parse HEAD:opcs-rust.github.io)"
+    if [ "$page" = first ]; then
+      SPLIT="$(git rev-parse HEAD)"
+      if bin/make-github-pages >/dev/null 2>&1; then fail "export accepted the wrong tree"; fi
+      SPLIT="$(git commit-tree "$tree" -m "$page")"
+    else
+      SPLIT="$(git commit-tree "$tree" -p "$SPLIT" -m "$page")"
+    fi
+    bin/make-github-pages >/dev/null 2>&1 || fail "publish $page site"
+    assert_eq "$(git -C "$origin" rev-parse main)" "$SPLIT" "published $page split"
+  done
+  bin/make-github-pages >/dev/null 2>&1 || fail "repeat the same site export"
+  git -C "$export_repo" commit -qm "export only" --allow-empty
+  if bin/make-github-pages >/dev/null 2>&1; then fail "export accepted a commit ahead of the split"; fi
+  assert_eq "$(git -C "$origin" rev-parse main)" "$SPLIT" "extra commit stays local"
+)
 
 # A new branch with no origin/main has no base to narrow against.
 no_base_out="$(printf '%s\n' "$push_stdin" | (cd "$hook_repo" && CI_PRE_PUSH_MODE=changed CI_PRE_PUSH_DRY_RUN=1 ./.githooks/pre-push origin "git@github.com:opcs-rust/opcs-rust.git" 2>/dev/null))"
@@ -427,6 +614,7 @@ assert_contains "$installer" "v1.2.3/opcs-1.2.3-aarch64-pc-windows-msvc.zip
 mkdir -p "$tmpdir/dist" "$tmpdir/stage"
 for target in aarch64-apple-darwin x86_64-apple-darwin aarch64-unknown-linux-musl; do
   printf 'binary for %s' "$target" >"$tmpdir/stage/opcs"
+  chmod +x "$tmpdir/stage/opcs"
   tar -C "$tmpdir/stage" -czf "$tmpdir/dist/opcs-1.2.3-$target.tar.gz" .
 done
 if "$root/bin/make-homebrew" 1.2.3 "$tmpdir/dist" "$tmpdir/homebrew" >/dev/null 2>&1; then
@@ -434,7 +622,71 @@ if "$root/bin/make-homebrew" 1.2.3 "$tmpdir/dist" "$tmpdir/homebrew" >/dev/null 
 fi
 [ ! -e "$tmpdir/homebrew" ] || fail "make-homebrew writes a formula without every archive"
 printf 'binary for x86_64-unknown-linux-musl' >"$tmpdir/stage/opcs"
-tar -C "$tmpdir/stage" -czf "$tmpdir/dist/opcs-1.2.3-x86_64-unknown-linux-musl.tar.gz" .
+last="$tmpdir/dist/opcs-1.2.3-x86_64-unknown-linux-musl.tar.gz"
+manifest="$tmpdir/dist/SHA256SUMS"
+reject_homebrew() {
+  if "$root/bin/make-homebrew" 1.2.3 "$tmpdir/dist" "$tmpdir/homebrew" >"$tmpdir/brew-log" 2>&1; then
+    fail "make-homebrew accepted $1"
+  fi
+  [ ! -e "$tmpdir/homebrew" ] || fail "make-homebrew wrote output with $1"
+}
+chmod -x "$tmpdir/stage/opcs"
+tar -C "$tmpdir/stage" -czf "$last" .
+reject_homebrew "no checksum file"
+(cd "$tmpdir/dist" && shasum -a 256 opcs-*.tar.gz) >"$manifest"
+reject_homebrew "a non-executable binary"
+assert_contains "$(cat "$tmpdir/brew-log")" "executable opcs" "make-homebrew executable check"
+chmod +x "$tmpdir/stage/opcs"
+tar -C "$tmpdir/stage" -czf "$last" .
+reject_homebrew "a changed archive"
+assert_contains "$(cat "$tmpdir/brew-log")" "mismatched release checksum" "make-homebrew digest check"
+(cd "$tmpdir/dist" && shasum -a 256 opcs-*.tar.gz) >"$tmpdir/good-sums"
+head -3 "$tmpdir/good-sums" >"$manifest"
+reject_homebrew "a missing checksum"
+cat "$tmpdir/good-sums" "$tmpdir/good-sums" >"$manifest"
+reject_homebrew "duplicate checksums"
+# A full manifest also has entries for other platforms.
+cat "$sums" "$tmpdir/good-sums" >"$manifest"
+
+# Use a valid manifest for each malformed input so we exercise relocation.
+bad_stage="$tmpdir/bad-stage"
+mkdir "$bad_stage"
+cp "$tmpdir/stage/opcs" "$bad_stage/tool"
+ln -s tool "$bad_stage/opcs"
+first="$tmpdir/dist/opcs-1.2.3-aarch64-apple-darwin.tar.gz"
+mv "$first" "$tmpdir/good-archive"
+cp "$manifest" "$tmpdir/full-sums"
+reject_stage() {
+  tar -C "$bad_stage" -czf "$first" .
+  (cd "$tmpdir/dist" && shasum -a 256 opcs-*.tar.gz) >"$manifest"
+  reject_homebrew "$1"
+}
+reject_stage "a relative symlink that breaks in bin/"
+rm "$bad_stage/opcs"
+mv "$bad_stage/tool" "$bad_stage/opcs"
+mkdir -p "$bad_stage/bin/opcs"
+reject_stage "a directory at bin/opcs"
+mv "$bad_stage/bin" "$bad_stage/.brew"
+reject_stage "a pre-existing .brew directory"
+mv "$tmpdir/good-archive" "$first"
+mv "$tmpdir/full-sums" "$manifest"
+
+# Even a compressor that reports success can produce an unusable bottle.
+(
+  mkdir "$tmpdir/compressor"
+  cat >"$tmpdir/compressor/gzip" <<'EOF'
+#!/bin/sh
+if [ "$1" = -nc ]; then echo broken; else exec "$REAL_GZIP" "$@"; fi
+EOF
+  chmod +x "$tmpdir/compressor/gzip"
+  REAL_GZIP="$(command -v gzip)"
+  export REAL_GZIP
+  # shellcheck disable=SC2030,SC2031 # keep the compressor fixture local
+  export PATH="$tmpdir/compressor:$PATH"
+  reject_homebrew "a corrupt bottle"
+  assert_contains "$(cat "$tmpdir/brew-log")" "expected executable" "bottle readback"
+)
+
 "$root/bin/make-homebrew" 1.2.3 "$tmpdir/dist" "$tmpdir/homebrew" >/dev/null
 formula="$(cat "$tmpdir/homebrew/opcs.rb")"
 assert_contains "$formula" 'root_url "https://github.com/opcs-rust/homebrew-tap/releases/download/opcs-1.2.3"' "make-homebrew root_url"
@@ -541,11 +793,14 @@ make_cc_copy "$cc_tmp"
 printf 'CVE-2026-0002\tHIGH\tmusl\n' >>"$cc_tmp/container/exceptions.tsv"
 expect_cc_fail "malformed exception row" "$cc_tmp"
 
-# ELF64 static-linkage verifier unit tests (compiled standalone via rustc).
+# ELF64 static-linkage verifier unit tests (compiled standalone via pinned rustc).
+# shellcheck source=bin/rust-toolchain.sh
+. "$root/bin/rust-toolchain.sh"
+select_workspace_rust "$root"
 for prerequisite in rustc openssl python3; do
   command -v "$prerequisite" >/dev/null 2>&1 || fail "required for ELF, signing and scanner tests: $prerequisite"
 done
-rustc --edition 2024 --test "$root/container/check_elf_static.rs" -o "$tmpdir/test-elf-static"
+"${RUSTC:-rustc}" --edition 2024 --test "$root/container/check_elf_static.rs" -o "$tmpdir/test-elf-static"
 "$tmpdir/test-elf-static" >/dev/null
 
 # Independent Ed25519 sign/verify and tamper detection on a synthetic OCI archive.

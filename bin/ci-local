@@ -11,8 +11,8 @@
 #   --fast    adds full workspace tests (nextest --profile ci + doctests),
 #             rustdoc (-D warnings), benches/fuzz cargo check, and website check
 #   --full    adds website build, cargo-llvm-cov coverage (99% floor), and MSRV (N-2, N-1)
-#   --changed [BASE]  narrow gates via bin/ci-changes (docs/site-only changes run only the
-#             tests that read those files)
+#   --changed [BASE]  run unit, integration and doc tests for affected Rust packages.
+#             Docs/site-only changes run only the tests that read those files.
 #   --list    print selected gates without running them
 #   --keep-going / --fail-fast  override fail-fast behavior (--smoke defaults to fail-fast)
 #
@@ -23,8 +23,10 @@
 set -u
 
 # Avoid git hook env leaking into nested temp-repo tests.
-# shellcheck disable=SC2046 # git prints one variable name per line
-unset $(git rev-parse --local-env-vars) 2>/dev/null || true
+# Ignore personal/system Git config so unreadable includes cannot suppress unset.
+local_git_vars="$(GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_SYSTEM=/dev/null git rev-parse --local-env-vars)" || exit 1
+# shellcheck disable=SC2086 # git prints one variable name per line
+unset $local_git_vars
 
 root="$(cd "$(dirname "$0")/.." && pwd)"
 logs="$root/target/ci-local"
@@ -106,18 +108,22 @@ rust=true
 crates="-p opcs-core -p opcs-fake -p opcs-cli -p opcs"
 cross=false
 docs=true
+packages=true
 site=true
 scripts=true
 ci=true
 benches=true
 fuzz=true
 
-collect_worktree_changes() {
-  {
-    git -C "$root" diff --name-only HEAD 2>/dev/null || true
-    git -C "$root" diff --cached --name-only 2>/dev/null || true
-    git -C "$root" ls-files --others --exclude-standard 2>/dev/null || true
-  } | awk 'NF && !seen[$0]++'
+classify_changes() {
+  flags="$(cd "$root" && "$root/bin/ci-changes" --format=env "$@")" || exit $?
+  eval "$flags"
+}
+
+nothing_changed() {
+  [ "$rust" = false ] && [ "$cross" = false ] && [ "$docs" = false ] && [ "$packages" = false ] &&
+    [ "$site" = false ] && [ "$scripts" = false ] && [ "$ci" = false ] &&
+    [ "$benches" = false ] && [ "$fuzz" = false ]
 }
 
 if [ "$changed" = yes ]; then
@@ -138,31 +144,31 @@ if [ "$changed" = yes ]; then
       }
       changed_scope="$changed_base..HEAD + working tree"
     fi
-    eval "$(cd "$root" && "$root/bin/ci-changes" --base "$resolved_base" --format=env)"
+    classify_changes --base "$resolved_base"
   else
-    wt="$(collect_worktree_changes)"
-    if [ -n "$wt" ]; then
-      changed_scope="working tree"
-      eval "$(cd "$root" && "$root/bin/ci-changes" --format=env)"
-    elif git -C "$root" rev-parse --verify HEAD~1 >/dev/null 2>&1; then
+    changed_scope="working tree"
+    classify_changes
+    if nothing_changed && git -C "$root" rev-parse --verify HEAD~1 >/dev/null 2>&1; then
       changed_scope="HEAD~1..HEAD"
-      eval "$(cd "$root" && "$root/bin/ci-changes" --base HEAD~1 --format=env)"
-    else
-      [ "$list_only" = yes ] || echo "ci-local: no parent commit (HEAD~1) and working tree is clean; nothing to run." >&2
-      exit 0
+      classify_changes --base HEAD~1
     fi
   fi
 
-  if [ "$rust" = false ] && [ "$cross" = false ] && [ "$docs" = false ] && [ "$site" = false ] && \
-     [ "$scripts" = false ] && [ "$ci" = false ] && [ "$benches" = false ] && [ "$fuzz" = false ]; then
+  if nothing_changed; then
     [ "$list_only" = yes ] || echo "ci-local: no changed files ($changed_scope); nothing to run." >&2
     exit 0
   fi
 
   if [ "$list_only" = no ]; then
-    printf 'ci-local (%s, changed in %s): rust=%s crates="%s" cross=%s docs=%s site=%s scripts=%s ci=%s benches=%s fuzz=%s\n' \
-      "$mode" "$changed_scope" "$rust" "$crates" "$cross" "$docs" "$site" "$scripts" "$ci" "$benches" "$fuzz" >&2
+    printf 'ci-local (%s, changed in %s): rust=%s crates="%s" cross=%s docs=%s packages=%s site=%s scripts=%s ci=%s benches=%s fuzz=%s\n' \
+      "$mode" "$changed_scope" "$rust" "$crates" "$cross" "$docs" "$packages" "$site" "$scripts" "$ci" "$benches" "$fuzz" >&2
   fi
+fi
+
+if [ "$list_only" = no ] && { [ "$packages" = true ] || [ "$cross" = true ] || [ "$benches" = true ] || [ "$fuzz" = true ]; }; then
+  # shellcheck source=bin/rust-toolchain.sh
+  . "$root/bin/rust-toolchain.sh"
+  select_workspace_rust "$root" || exit 1
 fi
 
 # Determine Cargo package scope.
@@ -248,37 +254,37 @@ if [ "$rust" = true ]; then
   gate rust-fmt "$root" 'cargo fmt --all -- --check'
   gate rust-clippy "$root" "cargo clippy $rust_scope --all-features --all-targets -- -D warnings"
 
-  if [ "$mode" = "--smoke" ]; then
-    if [ "$cli_only" = yes ]; then
-      if [ "$use_nextest" = yes ]; then
-        gate rust-test-smoke "$root" 'cargo nextest run --profile smoke --all-features -p opcs-cli -p opcs'
-      else
-        gate rust-test-smoke "$root" 'cargo test --all-features -p opcs-cli -p opcs'
-      fi
+  if [ "$mode" = "--smoke" ] && [ "$changed" = no ]; then
+    if [ "$use_nextest" = yes ]; then
+      gate rust-test-smoke "$root" 'cargo nextest run --profile smoke --lib --workspace --all-features'
     else
-      if [ "$use_nextest" = yes ]; then
-        gate rust-test-smoke "$root" 'cargo nextest run --profile smoke --lib --workspace --all-features'
-      else
-        gate rust-test-smoke "$root" 'cargo test --lib --workspace --all-features'
-      fi
+      gate rust-test-smoke "$root" 'cargo test --lib --workspace --all-features'
     fi
   else
-    if [ "$use_nextest" = yes ]; then
-      gate rust-test "$root" "cargo nextest run --profile ci --all-features $rust_scope && cargo test --doc --all-features $rust_scope"
-    else
-      gate rust-test "$root" "cargo test --all-features $rust_scope"
+    test_gate="rust-test"
+    profile=ci
+    if [ "$mode" = "--smoke" ]; then
+      test_gate="rust-test-smoke"
+      profile=smoke
     fi
+    if [ "$use_nextest" = yes ]; then
+      gate "$test_gate" "$root" "cargo nextest run --profile $profile --all-features $rust_scope && cargo test --doc --all-features $rust_scope"
+    else
+      gate "$test_gate" "$root" "cargo test --all-features $rust_scope"
+    fi
+  fi
+  if [ "$mode" != "--smoke" ]; then
     gate rust-doc "$root" "RUSTDOCFLAGS='-D warnings' cargo doc --no-deps --all-features $rust_scope"
   fi
 fi
 
 # Doctests and integration tests that read Markdown, the CLI sources or the
 # website, when those files changed. The full workspace run above includes them.
-if [ "$cross" = true ] && { [ "$rust" = false ] || [ "$cli_only" = yes ] || [ "$mode" = "--smoke" ]; }; then
+if [ "$cross" = true ] && { [ "$rust" = false ] || [ "$cli_only" = yes ]; }; then
   gate cross-test "$root" 'cargo test -p opcs-core --test main && cargo test --doc --workspace --all-features'
 fi
 
-if [ "$changed" = no ] && [ "$mode" != "--smoke" ] || { [ "$changed" = yes ] && { [ "$rust" = true ] || [ "$docs" = true ]; }; }; then
+if [ "$packages" = true ] && { [ "$changed" = yes ] || [ "$mode" != "--smoke" ]; }; then
   gate packages-check "$root" 'sh bin/check-packages'
 fi
 
@@ -345,7 +351,9 @@ if [ "$skipped" -gt 0 ] && [ "${CI_ALLOW_SKIP:-}" != "1" ]; then
   exit 2
 fi
 
-if [ "$mode" = "--smoke" ]; then
+if [ "$changed" = yes ]; then
+  printf '\nAll selected gates (%s --changed) passed.\n' "$mode"
+elif [ "$mode" = "--smoke" ]; then
   printf '\nSmoke checks passed. Integration tests, doctests, rustdoc, benches/fuzz checks, website build, coverage, and MSRV are deferred to --fast / --full / GitHub CI.\n'
 else
   printf '\nAll selected gates (%s) passed.\n' "$mode"

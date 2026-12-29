@@ -6,7 +6,7 @@ Normative specification for the cheap-first local verification runner, change cl
 
 1. **Cheap-first fail-fast smoke loop (`bin/ci-local --smoke`):** run sub-second formatting, doc, and script self-tests before invoking `cargo clippy` and `cargo nextest` library unit tests, stopping on the first failure (`--keep-going` overrides).
 2. **Change-aware narrowing (`bin/ci-changes` + `bin/ci-local --changed`):** classify changed files into `rust`, `crates`, `docs`, `site`, `scripts`, `ci`, `benches`, and `fuzz`. Script-only and CI-only edits, and documents that no test reads, skip Cargo completely (`rust=false`, `crates=""`, `cross=false`). Other docs-only and site-only edits run only the tests that read those files (`cross=true`). When only `opcs-cli/` changes, Cargo runs only `-p opcs-cli -p opcs` (the facade re-exports the CLI); when `opcs/`, `opcs-core/`, `opcs-fake/`, or root Cargo/toolchain configuration changes, Cargo runs the whole workspace.
-3. **Clean-room reproducibility:** `bin/ci-local` strips `kache` compiler/test wrappers and `kache/shims` from `PATH` by default (`CI_KEEP_CACHE=1` opts back in) and clears git hook local env vars so nested temp-repo tests remain isolated. Set compiler wrapper overrides to empty strings so Cargo cannot restore a cache from user configuration. Coverage always disables compiler wrappers to keep each source file under a single path.
+3. **Clean-room reproducibility:** `bin/ci-local` strips `kache` compiler/test wrappers and `kache/shims` from `PATH` by default (`CI_KEEP_CACHE=1` opts back in) and clears git hook local env vars (ignoring personal and system Git config when querying `--local-env-vars`) so nested temp-repo tests remain isolated. Set compiler wrapper overrides to empty strings so Cargo cannot restore a cache from user configuration. Coverage, benchmarks, and MSRV checks always disable compiler wrappers.
 4. **3-mirror `pre-push` deduplication:** `origin` pushes to three remotes (GitHub, GitLab, Codefloe). `.githooks/pre-push` writes a SHA-256 fingerprint of `(mode, scope, pushed commits, HEAD, working-tree diff, status)` to `$(git rev-parse --git-dir)/ci-local-pre-push.stamp` so mirrors 2 and 3 reuse the verified result without repeating the gate run.
 5. **Preserve all safety and quality guards:** `-D warnings`, `overflow-checks = true` in `[profile.release]`, `retries = 0` in all nextest profiles, and all workspace clippy lints remain strict.
 
@@ -28,9 +28,18 @@ Existing workspace profiles are preserved unchanged:
 | `ci` | `false` | `0` | `60s` | nextest default |
 | `smoke` | `true` | `0` | — | `status-level = "fail"`, `final-status-level = "slow"` |
 
-When `CARGO_NEXTEST=0` is set or `cargo-nextest` is unavailable, `bin/ci-local` falls back to `cargo test --lib` (`--smoke`) or `cargo test` (`--fast` / `--full`).
+Plain `--smoke` runs library tests. With `--changed`, Rust edits run unit,
+integration and documentation tests for the selected packages even in
+smoke mode. When `CARGO_NEXTEST=0` is set or `cargo-nextest` is unavailable,
+use `cargo test --lib` for plain smoke and `cargo test` for the selected
+packages in the other modes.
 
 ## Change classification (`bin/ci-changes`)
+
+Include staged, unstaged and untracked paths. An explicit base adds the
+changes from that commit to HEAD. Without a base, use the last commit
+when the working tree is clean and HEAD has a parent. Errors listing or
+classifying paths must fail the run, including with `--list`.
 
 `bin/ci-changes [--stdin | --base REF] [--format=env|human]` reads paths from git unquoted (non-ASCII names included) and lists both sides of a rename, then classifies them into:
 
@@ -38,6 +47,9 @@ When `CARGO_NEXTEST=0` is set or `cargo-nextest` is unavailable, `bin/ci-local` 
 - `crates`: `"-p opcs-core -p opcs-fake -p opcs-cli -p opcs"` when `opcs/`, `opcs-core/`, `opcs-fake/`, or root workspace files change; `"-p opcs-cli -p opcs"` when only `opcs-cli/` changes; `""` when `rust=false`.
 - `cross`: `true` for files that the doctests or `opcs-core/tests` read: crate `*.md`, `README.md`, `CLAUDE.md`, `tasks.md`, `spec/*`, `skills/*`, `opcs-cli/*`, and the website's `src/` and `locales/`.
 - `docs`: `true` for `*.md`, `spec/*`, `skills/*`, `container/*.md`, `llms.txt`, `llms.json`, `LICENSE*` (root and crates), `LICENSES/*`, `.gitignore`.
+- `packages`: `true` for Rust edits, root or crate licence files, crate
+  Markdown and `.gitignore`. Unrelated documentation changes skip Cargo's
+  package listing.
 - `site`: `true` for `opcs-rust.github.io/*`.
 - `scripts`: `true` for `bin/*`, `.githooks/*`, `Makefile`, `Containerfile`, `.containerignore`, `container/*` (non-Markdown).
 - `ci`: `true` for `.github/*`.
@@ -54,11 +66,11 @@ When `CARGO_NEXTEST=0` is set or `cargo-nextest` is unavailable, `bin/ci-local` 
 | `test-ci-local` (script + hook self-tests) | yes | when `scripts`/`ci` | yes | yes | `scripts` |
 | `rust-fmt` (`cargo fmt --all -- --check`) | yes | when `rust=true` | yes | yes | `test` |
 | `rust-clippy` (`cargo clippy ... --all-targets -- -D warnings`) | yes | when `rust=true` | yes | yes | `test` |
-| `rust-test-smoke` (`nextest --profile smoke --lib`, fallback `cargo test --lib`) | yes | when `rust=true` (`--smoke`) | — | — | — |
+| `rust-test-smoke` (`nextest --profile smoke`) | `--lib` | unit, integration and doctests when `rust=true` (`--smoke`) | — | — | — |
 | `rust-test` (`nextest --profile ci` + `cargo test --doc`) | deferred | when `rust=true` (`--fast`/`--full`) | yes | yes | `test`, `windows` (`cargo test --all`) |
 | `rust-doc` (`RUSTDOCFLAGS="-D warnings" cargo doc --no-deps`) | deferred | when `rust=true` (`--fast`/`--full`) | yes | yes | `test` |
-| `cross-test` (`opcs-core` integration tests + doctests) | deferred | when `cross=true`, unless `rust-test` includes them | in `rust-test` | in `rust-test` | `test` |
-| `packages-check` (`bin/check-packages`, licence texts) | deferred | when `rust`/`docs` | yes | yes | `test` |
+| `cross-test` (`opcs-core` integration tests + doctests) | deferred | when `cross=true`, unless the whole workspace is tested | in `rust-test` | in `rust-test` | `test` |
+| `packages-check` (`bin/check-packages`, licence texts) | deferred | when `packages=true` | yes | yes | `test` |
 | `benches-check` (`benches`: `cargo check --all-targets`) | deferred | when `benches=true` | yes | yes | `tools` |
 | `fuzz-check` (`fuzz`: `cargo check --all-targets`) | deferred | when `fuzz=true` | yes | yes | `tools` |
 | `site-check` (`opcs-rust.github.io`: `pnpm run check`, `pnpm run test`) | deferred | when `site=true` | yes | yes | `site` |
@@ -71,18 +83,29 @@ Cargo gates pass `--all-features`, so the facade's optional crates are checked.
 The script self-tests check that the workspace MSRV is two minor versions
 behind the stable compiler pinned in `rust-toolchain.toml` and that the
 GitHub Actions `msrv` matrix tests N-2 and N-1 (spec/08 rule 9).
-The local MSRV gate prints each selected compiler version and uses
-`rustup run` for Cargo so a standalone Cargo earlier on `PATH` cannot
-silently select a different compiler.
+With rustup available, local Rust gates, script self-tests, coverage and
+`make test-benchmarks` use the toolchain pinned in `rust-toolchain.toml`.
+The benchmark, coverage and MSRV scripts disable compiler wrappers;
+`make test-benchmarks` forwards filters to Criterion after `--test`.
+The MSRV gate selects N-2 and N-1 in turn
+and prints each selected compiler version. For every selection, put the
+toolchain's executables first on `PATH` and set `RUSTC` and `RUSTDOC` for
+Cargo's child processes. A standalone Rust installation or inherited
+compiler setting must not override the selection. Listing gates needs
+no toolchain. MSRV checks must fail if workspace discovery fails or
+omits the repository's root workspace.
 
-Note: `opcs-core` integration tests (`spec_citations`, `published_data`, `no_panic`) read files across `spec/`, `opcs-rust.github.io/`, and `skills/`. `--changed` runs them, as `cross-test`, when one of those files changes. `--smoke` without `--changed` defers them.
+The `opcs-core` integration tests (`spec_citations`, `published_data`, `no_panic`) read files across `spec/`, `opcs-rust.github.io/`, and `skills/`. For a change to those inputs, `--changed` runs them in the workspace suite or in `cross-test`. Plain `--smoke` defers them.
 
-`bin/test-coverage` puts the rustup toolchain that `rust-toolchain.toml` names first on `PATH`, because another `cargo`, such as Homebrew's, ignores that file. GitHub Actions are pinned to commit hashes.
+GitHub Actions are pinned to commit hashes.
 
 ## Pre-push hook (`.githooks/pre-push`)
 
 Install once per clone with `bin/install-hooks` (or `make install-hooks`), which sets `git config core.hooksPath .githooks`.
 
+- The hook uses Bash with `pipefail` to stream the binary diff into the
+  fingerprint. If Git or the checksum command fails, stop before reading
+  or writing a stamp. Without a SHA-256 tool, run the gates without caching.
 - `CI_PRE_PUSH_MODE`: `smoke` (default), `changed`, `fast`, `full`, or `off`. When `changed` finds no single base for the push (a new branch with no `origin/main` merge base, an unknown remote commit, or refs with different bases), it runs `--fast` instead of narrowing.
 - The gates check the current checkout. The hook warns when a pushed commit is not `HEAD` or when there are uncommitted changes.
 - `CI_PRE_PUSH_NO_CACHE=1`: bypasses the stamp cache and runs the selected gate suite.

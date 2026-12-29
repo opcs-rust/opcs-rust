@@ -44,9 +44,31 @@ How the website (`opcs-rust.github.io/`) is translated, per
 - The header and home page find the translated chapters topic by the peer
   ID of the canonical chapters topic, independent of slug order.
 - Unknown paths get `404.html`, in the language of the path's locale. It is not
-  indexed.
+  indexed. Its header links to the same locale's home page and chapters
+  topic even when no page data is available.
 - The locale picker navigates only when the locale changes, never on load.
+- Translate the theme and text-size choices as well as the button labels.
+  Keep their stored values stable when switching languages. The four header
+  menus open below the controls without shifting the content. Keep choices
+  reachable at 320 CSS pixels and with enlarged text in both directions.
+- At 320 CSS pixels with up to 200% text, wrap prose, inline API names and
+  cards within the viewport. Code blocks and reference tables can scroll
+  independently.
 - Code blocks and tables that scroll sideways take keyboard focus.
+- Use native tables for the chapter, sequencing and crate lists. Mark column
+  headings with `scope="col"` and the first cell of each body row with
+  `scope="row"` so screen readers can identify the chapter, standard or
+  crate when moving down a column. Wrap the crate table to fit its
+  container. Keep its links in the tab order without a focusable wrapper
+  that can interrupt cell navigation. The chapter list in JSON-LD must match the
+  visible rows in the page's language.
+
+## Sequencing guidance
+
+The PGCS14 row and FAQ describe the warning in spec/03 rule 2. The ordering
+rule applies to the same intervention. The checker cannot determine that
+association from the codes alone. Harvest and biopsy codes start a new
+sequence within the group.
 
 ## Kept untranslated
 

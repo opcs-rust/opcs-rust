@@ -27,8 +27,10 @@ Index of Standards, and a release-file loader. Plus the website.
 - Licence texts in every crate package: `bin/check-packages`; Markdown
   hygiene: `bin/check-docs`
 - Winget manifests for a release: `bin/make-winget` (spec/08 rule 8)
-- Homebrew formula and bottles for a release: `bin/make-homebrew` (spec/08
-  rule 10)
+- Check all eight downloaded archives with `bin/check-release VERSION DIR`
+  (spec/08 rule 6). Build the Homebrew formula and bottles with
+  `bin/make-homebrew VERSION DIR OUT` (spec/08 rule 10). Both commands
+  need the published `SHA256SUMS` in `DIR`.
 - Debian and Ubuntu apt package and repository: `../apt` (`opcs-rust/apt`,
   spec/08 rule 11)
 - Containers (rootless Podman, `FROM scratch`): `make container-check`,

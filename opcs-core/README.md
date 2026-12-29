@@ -12,8 +12,9 @@ as set out in the *National Clinical Coding Standards OPCS-4 (2026)*.
   (other specified) and `.9` (unspecified).
 - **Chapters:** the 24 chapters, their published ranges, and the chapter
   each overflow `O` category belongs to.
-- **Sequencing checks:** Chapter Y/Z codes never primary (PRule 7), Y before
-  Z (PGCS14), retired codes (PRule 6), paused mesh procedures (Appendix 1),
+- **Sequencing checks:** Chapter Y/Z codes never primary (PRule 7), a warning
+  if Y follows Z in a group unless a harvest or biopsy code starts a new
+  sequence (PGCS14), retired codes (PRule 6), paused mesh procedures (Appendix 1),
   no Z94 laterality with Chapter K (PCSZ2), no residual .8 or .9 on
   extended categories (PRule 5), and no "conversion from" code first
   (PGCS16).

@@ -1,4 +1,4 @@
-#!/bin/sh
+#!/usr/bin/env bash
 # Smoke-first pre-push hook with 3-mirror stamp deduplication.
 #
 # Install with: bin/install-hooks
@@ -6,7 +6,7 @@
 # Bypass stamp cache: CI_PRE_PUSH_NO_CACHE=1
 # Dry run: CI_PRE_PUSH_DRY_RUN=1
 # Skip once: git push --no-verify
-set -eu
+set -euo pipefail
 
 root="$(git rev-parse --show-toplevel)"
 cd "$root"
@@ -61,24 +61,15 @@ case "$mode" in
     ;;
 esac
 
-hash_stdin() {
-  if command -v shasum >/dev/null 2>&1; then
-    shasum -a 256 | awk '{print $1}'
-  elif command -v sha256sum >/dev/null 2>&1; then
-    sha256sum | awk '{print $1}'
-  else
-    cksum | awk '{print $1 ":" $2}'
-  fi
-}
-
 # The gates run on this checkout, so say when that is not what is pushed.
-head="$(git rev-parse HEAD 2>/dev/null || echo NO_HEAD)"
+head="$(git rev-parse --verify HEAD)"
 for sha in $pushed; do
   if [ "$sha" != "$head" ]; then
     echo "pre-push: warning: pushing $sha, but the gates check HEAD ($head)" >&2
   fi
 done
-if [ -n "$(git status --porcelain 2>/dev/null)" ]; then
+status="$(git status --porcelain=v1 --untracked-files=all)"
+if [ -n "$status" ]; then
   echo "pre-push: warning: the gates include uncommitted changes, which are not pushed" >&2
 fi
 
@@ -93,18 +84,32 @@ if [ "$mode" = "changed" ] && [ "$multiple_bases" = no ] && [ -n "$changed_base"
   changed_scope_key="$changed_base"
 fi
 
-fingerprint="$({
-  printf 'mode=%s\nscope=%s\npushed=%s\n' "$mode" "$changed_scope_key" "$pushed"
-  printf '%s\n' "$head"
-  git diff --binary --no-ext-diff --no-textconv HEAD -- 2>/dev/null || true
-  printf '\0'
-  git status --porcelain=v1 --untracked-files=all 2>/dev/null || true
-} | hash_stdin)"
+if command -v shasum >/dev/null 2>&1; then
+  hash_command=(shasum -a 256)
+elif command -v sha256sum >/dev/null 2>&1; then
+  hash_command=(sha256sum)
+else
+  CI_PRE_PUSH_NO_CACHE=1
+fi
+
+fingerprint=""
+if [ "${CI_PRE_PUSH_NO_CACHE:-}" != 1 ]; then
+  # Keep Git last in the group so pipefail sees even a partial diff.
+  fingerprint="$({
+    printf 'mode=%s\nscope=%s\npushed=%s\n' "$mode" "$changed_scope_key" "$pushed" &&
+      printf '%s\n%s\0' "$head" "$status" &&
+      git diff --binary --no-ext-diff --no-textconv HEAD --
+  } | "${hash_command[@]}" | awk '{print $1}')"
+  [[ "$fingerprint" =~ ^[0-9a-f]{64}$ ]] || {
+    echo "pre-push: invalid SHA-256 fingerprint" >&2
+    exit 1
+  }
+fi
 
 git_dir="$(git rev-parse --git-dir)"
 stamp="${CI_PRE_PUSH_STAMP:-$git_dir/ci-local-pre-push.stamp}"
 
-if [ -n "$fingerprint" ] && [ "${CI_PRE_PUSH_NO_CACHE:-}" != "1" ] && [ -f "$stamp" ]; then
+if [ -n "$fingerprint" ] && [ -f "$stamp" ]; then
   if IFS= read -r stamped_fp <"$stamp" && [ "$stamped_fp" = "$fingerprint" ]; then
     if [ "${CI_PRE_PUSH_DRY_RUN:-}" = "1" ]; then
       echo "pre-push: dry-run skip (already verified $mode for ${2:-remote})"
@@ -140,6 +145,7 @@ if ! "$runner" $arg; then
   exit 1
 fi
 
+[ -n "$fingerprint" ] || exit 0
 mkdir -p "$(dirname "$stamp")"
 printf '%s\n' "$fingerprint" >"$stamp.tmp.$$"
 mv "$stamp.tmp.$$" "$stamp"

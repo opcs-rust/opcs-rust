@@ -3,6 +3,15 @@
 Notable changes to the `opcs` crates, newest first. All four crates share one
 version. While it is `0.x`, a minor release may break compatibility.
 
+## Unreleased
+
+- `opcs title` and `opcs search` report invalid codes or empty queries
+  before opening the release file, so invalid requests no longer wait for
+  input from a pipe.
+- When a reader closes the output pipe, the CLI stops writing records.
+  `title` and `check` still return exit status 1 for missing codes or
+  sequencing errors anywhere in the request.
+
 ## 0.6.0 (2026-12-27)
 
 - The loader now rejects input over 16 MiB or physical lines over 1 MiB

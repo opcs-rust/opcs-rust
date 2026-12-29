@@ -6,13 +6,7 @@
 		Card,
 		Tag,
 		TagGroup,
-		Alert,
-		DataTable,
-		DataTableHead,
-		DataTableBody,
-		DataTableRow,
-		DataTableTH,
-		DataTableTD
+		Alert
 	} from '@lilydesignsystem/svelte-headless';
 	import { page } from '$app/state';
 	import { crates } from '#lib/crates.js';
@@ -38,7 +32,7 @@ println!("{}", findings[0]);
 		['PRule 7', 'Chapter Y and Z codes only ever in a secondary position'],
 		[
 			'PGCS14',
-			'A Chapter Y code precedes the Chapter Z codes of the same procedure, unless it is a harvest or biopsy code'
+			'For the same procedure, Y must precede Z. The checker warns when Y follows Z in a group. Harvest and biopsy codes start a new Y–Z sequence.'
 		],
 		['PGCS16', 'A “conversion from” code (.0) never comes first'],
 		['PRule 5', 'Only the principal category may use .8 or .9'],
@@ -118,22 +112,22 @@ println!("{}", findings[0]);
 			<h3>Sequencing checks</h3>
 			<!-- svelte-ignore a11y_no_noninteractive_tabindex -->
 			<div class="table-scroll" role="region" aria-label="Rules checked by check_sequence" tabindex="0">
-				<DataTable label="Rules checked by check_sequence">
-					<DataTableHead>
-						<DataTableRow>
-							<DataTableTH scope="col">Standard</DataTableTH>
-							<DataTableTH scope="col">Check</DataTableTH>
-						</DataTableRow>
-					</DataTableHead>
-					<DataTableBody>
+				<table class="data-table" aria-label="Rules checked by check_sequence">
+					<thead>
+						<tr>
+							<th scope="col">Standard</th>
+							<th scope="col">Check</th>
+						</tr>
+					</thead>
+					<tbody>
 						{#each rules as [id, text] (id)}
-							<DataTableRow>
-								<DataTableTD><code>{id}</code></DataTableTD>
-								<DataTableTD>{text}</DataTableTD>
-							</DataTableRow>
+							<tr>
+								<th scope="row"><code>{id}</code></th>
+								<td>{text}</td>
+							</tr>
 						{/each}
-					</DataTableBody>
-				</DataTable>
+					</tbody>
+				</table>
 			</div>
 		</div>
 	</section>
@@ -202,27 +196,24 @@ opcs fake --count 3 --seed 42</code></pre>
 	<section aria-labelledby="crates-heading">
 		<div class="container">
 			<h2 id="crates-heading">Workspace</h2>
-			<!-- svelte-ignore a11y_no_noninteractive_tabindex -->
-			<div class="table-scroll" role="region" aria-label="Crates in the opcs-rust workspace" tabindex="0">
-				<DataTable label="Crates in the opcs-rust workspace">
-					<DataTableHead>
-						<DataTableRow>
-							<DataTableTH scope="col">Crate</DataTableTH>
-							<DataTableTH scope="col">Purpose</DataTableTH>
-						</DataTableRow>
-					</DataTableHead>
-					<DataTableBody>
-						{#each crates as crate (crate.name)}
-							<DataTableRow>
-								<DataTableTD>
-									<a href={`${gh}/tree/main/${crate.path}`}><code>{crate.name}</code></a>
-								</DataTableTD>
-								<DataTableTD>{crate.purpose}</DataTableTD>
-							</DataTableRow>
-						{/each}
-					</DataTableBody>
-				</DataTable>
-			</div>
+			<table class="data-table crate-table" aria-label="Crates in the opcs-rust workspace">
+				<thead>
+					<tr>
+						<th scope="col">Crate</th>
+						<th scope="col">Purpose</th>
+					</tr>
+				</thead>
+				<tbody>
+					{#each crates as crate (crate.name)}
+						<tr>
+							<th scope="row">
+								<a href={`${gh}/tree/main/${crate.path}`}><code>{crate.name}</code></a>
+							</th>
+							<td>{crate.purpose}</td>
+						</tr>
+					{/each}
+				</tbody>
+			</table>
 			<div class="card-grid">
 				<Card heading="Read the spec" headingLevel={3} href={`${gh}/blob/main/spec/README.md`}>
 					<p>The project's distillation of the National Clinical Coding Standards OPCS-4 (2026).</p>

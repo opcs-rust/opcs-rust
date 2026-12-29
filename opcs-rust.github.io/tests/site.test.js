@@ -10,6 +10,7 @@ let markdown;
 let i18n;
 let seo;
 let content;
+let chapters;
 
 before(async () => {
 	server = await createServer({
@@ -18,11 +19,12 @@ before(async () => {
 		logLevel: 'error'
 	});
 	const load = (file) => server.ssrLoadModule(`/src/lib/${file}.ts`);
-	[markdown, i18n, seo, content] = await Promise.all([
+	[markdown, i18n, seo, content, chapters] = await Promise.all([
 		load('markdown'),
 		load('i18n'),
 		load('seo'),
-		load('server/content')
+		load('server/content'),
+		load('chapter-links')
 	]);
 });
 
@@ -46,7 +48,7 @@ test('block markdown renders every form the content uses', () => {
 	);
 	assert.equal(
 		renderMarkdown('| `A` | B |\n|---|---|\n| 1 | 2 |'),
-		'<div class="table-scroll" role="region" aria-label="A, B" tabindex="0"><table><thead><tr><th scope="col"><code>A</code></th><th scope="col">B</th></tr></thead><tbody><tr><td>1</td><td>2</td></tr></tbody></table></div>'
+		'<div class="table-scroll" role="region" aria-label="A, B" tabindex="0"><table><thead><tr><th scope="col"><code>A</code></th><th scope="col">B</th></tr></thead><tbody><tr><th scope="row">1</th><td>2</td></tr></tbody></table></div>'
 	);
 	// Unfinished or stray blocks must end, not loop.
 	assert.equal(renderMarkdown('# stray'), '<h2>stray</h2>');
@@ -68,11 +70,19 @@ test('every page has a peer in every locale, and the peers agree', () => {
 	assert.deepEqual(content.peers('no such id'), {});
 });
 
-test('chapter navigation follows the peer ID across topic order and language', () => {
-	const docs = content.topics('cy-gb');
-	const earlier = { ...docs[0], slug: 'abc', href: '/locales/cy-gb/abc/', peerId: 'another' };
-	assert.equal(content.chaptersHref([earlier, ...docs]), '/locales/cy-gb/penodau/');
-	assert.throws(() => content.chaptersHref([earlier]), /Missing chapters/);
+test('chapter navigation follows the peer ID even without page data on a 404', () => {
+	const ids = {
+		'/locales/cy-gb/topics/abc/.locale-peer-id': 'another',
+		'/locales/cy-gb/topics/penodau/.locale-peer-id': 'same',
+		'/locales/en-us/topics/chapters/.locale-peer-id': 'same'
+	};
+	assert.equal(chapters.chapterLinks(ids).get('cy-gb'), '/locales/cy-gb/penodau/');
+	assert.throws(() => chapters.chapterLinks({}), /Missing canonical chapters/);
+	assert.equal(chapters.chaptersHref(), '/chapters');
+	const peers = content.peers(content.canonicalTopic('chapters').peerId);
+	for (const locale of i18n.LOCALES) {
+		assert.equal(chapters.chaptersHref(locale), peers[locale], locale);
+	}
 });
 
 test('every translation keeps the commands, codes, links and structure', () => {
@@ -87,7 +97,7 @@ test('every translation keeps the commands, codes, links and structure', () => {
 			),
 			inline: all(/<code>(.*?)<\/code>/g).sort(),
 			links: all(/href="(https?:[^"]*)"/g).sort(),
-			structure: all(/<(h[23]|table|tr|td|li|pre)\b/g)
+			structure: all(/<(h[23]|table|tr|th|td|li|pre)\b/g)
 		};
 	};
 	const pages = (locale) => [content.home(locale), ...content.topics(locale)];
@@ -134,5 +144,10 @@ test('every locale has all the interface text', () => {
 		const t = i18n.ui(locale);
 		assert.deepEqual(Object.keys(t).sort(), [...keys].sort(), locale);
 		assert.ok(Object.values(t).every(Boolean), locale);
+		assert.deepEqual(Object.keys(t.themeLabels).sort(), ['dark', 'light'], locale);
+		assert.deepEqual(Object.keys(t.sizeLabels).sort(), ['large', 'medium', 'small', 'x-large'], locale);
+		for (const choices of [t.themeLabels, t.sizeLabels]) {
+			assert.ok(Object.values(choices).every((choice) => choice.trim()), locale);
+		}
 	}
 });

@@ -18,6 +18,7 @@
 	} from '#lib/i18n.js';
 	import { alternates, canonicalUrl } from '#lib/seo.js';
 	import { page } from '$app/state';
+	import { chaptersHref } from '#lib/chapter-links.js';
 	import { shareTargets } from '#lib/share-targets.js';
 
 	let { children } = $props();
@@ -31,7 +32,6 @@
 	const t = $derived(ui(locale));
 	const url = $derived(canonicalUrl(page.url.pathname));
 	const homeHref = $derived((page.data.homeHref as string | undefined) ?? (locale ? `/locales/${locale}/` : '/'));
-	const chaptersHref = $derived((page.data.chaptersHref as string | undefined) ?? '/chapters');
 
 	function switchLocale(next: string) {
 		const target = localeTarget(next, locale ?? DEFAULT_LOCALE, peers);
@@ -66,12 +66,13 @@
 		<div class="header-right">
 			<NavigationMenu label={t.primaryNav}>
 				<a href={homeHref}>{t.home}</a>
-				<a href={chaptersHref}>{t.chapters}</a>
+				<a href={chaptersHref(locale)}>{t.chapters}</a>
 				<a href="https://github.com/opcs-rust/opcs-rust">GitHub</a>
 			</NavigationMenu>
 			<div class="header-utilities">
 				<ThemePicker
 					label={t.colorTheme}
+					themeLabels={t.themeLabels}
 					themesUrl="/themes"
 					themes={['light', 'dark']}
 					detectFromSystem
@@ -79,6 +80,7 @@
 				/>
 				<TextSizePicker
 					label={t.textSize}
+					sizeLabels={t.sizeLabels}
 					sizes={['small', 'medium', 'large', 'x-large']}
 					storageKey="opcs-text-size"
 				/>

@@ -3,12 +3,49 @@
 Pending work for the opcs-rust workspace. Check items off in the same change
 that completes them.
 
+## Handoff for 29 December 2026
+
+Resume on `review/release-file-check`. The local commits from `6231294`
+onward include the Orca table fixes, website translations and navigation,
+release checks, local CI fixes, CLI input and pipe handling, and the
+follow-up review fixes (Git hook env-var isolation when personal Git config
+is unreadable, standalone MSRV wrapper disabling and pinned `rustc` in
+`bin/test-ci-local`, narrow-viewport picker tooltip wrapping, and synced
+agent skills). Local `main` is at `3c6bd6e`. The review branch has not been
+pushed.
+
+MSRV is already aligned with stable minus two: current stable Rust is
+`1.101.0` (`rust-toolchain.toml`), N-1 is `1.100`, and `rust-version` is
+`1.99` (`Cargo.toml`, `benches/Cargo.toml`, `.github/workflows/ci.yml`).
+
+At `44715c8`, all 15 gates in `bin/ci-local --full` passed. The run covered
+63 Rust tests and six doctests with 99.52% line coverage. Only
+`release_file::check_trud` was skipped. All eight Criterion cases also
+passed separately.
+
+- [ ] Review `git diff main...review/release-file-check`. When authorized,
+  push the branch and open a PR against protected `main`. Wait for
+  `CI passed` before merging. The branch already includes
+  `review/orca-navigation`.
+- [ ] After merge and publication approval, export the website from clean,
+  updated `main` with `make publish`. Verify the localized menus, table
+  navigation and 404 chapter links on the live site.
+- For the [0.6.0 handoff](#060-handoff), keep the existing tag at
+  `8f65985`. The new CLI fixes belong to a future release. The signed
+  workflow still needs both signing settings and explicit publication
+  approval. The local rehearsal used a stand-in publisher. Hosted cold
+  restores and Windows installation remain unverified for this release.
+- [External review](#needs-external-input) and [winget approval](#windows-winget)
+  remain open. The [NHS clarification draft](docs/audits/2026-12-28-nccs.md)
+  is unsent.
+
 ## Needs external input
 
 - [ ] **Verify the release-file loader against a real OPCS-4 release.**
-  Download the current OPCS-4 release (4.11, spring 2026) from NHS England
-  [TRUD](https://isd.digital.nhs.uk/trud/user/guest/group/0/pack/1/subpack/119/releases)
-  (needs an account). Confirm the codes-and-titles file matches
+  Obtain OPCS-4.11 (effective 1 April 2026) from NHS England
+  [TRUD](https://isd.digital.nhs.uk/trud/users/guest/filters/61/categories/1/items/119/releases)
+  (needs an account). [Run the local check](CONTRIBUTING.md#check-a-local-release-file)
+  on the unmodified Codes and Titles TXT file. Confirm the file matches
   spec/05-release-file.md: tab-separated, code with or without the dot,
   3-character rows as category headings. Fix spec/05 first if it differs.
   Never commit the file (`.gitignore` blocks `/data/` and `OPCS4*.txt`).
@@ -17,11 +54,6 @@ that completes them.
   zh-cn/zh-001 and ar-eg/ar-001. Content: `opcs-rust.github.io/locales/`;
   UI chrome: `opcs-rust.github.io/src/lib/i18n.ts`; JSON-LD descriptions and
   FAQ: `opcs-rust.github.io/src/lib/schema.ts`. See spec/locale/index.md.
-- [ ] Consider telling NHS England that the NCCS leaves J79 out of the Chapter J
-  heading and H07.3 out of the retired codes; the OPCS-4.11 Tabular List has
-  both.
-- [ ] Try the website with a screen reader. The 2026-12-22 audit ran only
-  automated accessibility checks.
 
 ## Review of Claude-coauthored changes, 12–26 December 2026
 
@@ -86,14 +118,37 @@ on fresh hosted runners. See [container verification](container/README.md).
   Both repository and inherited Actions settings were absent on 28 December.
 - [x] Require all six native archives and both OCI bundles before publishing.
   Test each missing or empty archive and exclude stale versions.
+- [x] Use the tested tag commit for every build and cold restore. Recheck
+  the remote tag before publication and retries. On 29 December a local
+  rehearsal selected `8f65985` for `v0.6.0` and kept the newer publisher
+  checkout. Tests cover moved and missing tags and a same-named branch.
+- [x] Before packaging and after winget installation, check the binary's
+  version against the release tag and require successful exit codes from
+  the version, parse and fake commands. Test native command failures even
+  when the CLI prints the expected text.
+- [x] Recheck all eight downloads after publication and on retries. Stop
+  before writing winget manifests if the files or checksums differ.
+- [x] Check the four Homebrew inputs against the release manifest before
+  extraction. On 28 December the macOS rebuild reproduced all four
+  published 0.5.1 bottles and the [tap formula](https://github.com/opcs-rust/homebrew-tap/blob/c784768/Formula/opcs.rb)
+  byte for byte. Two offline builds on Debian also matched each other.
+- [x] Reject Homebrew inputs that leave a broken link or a directory at
+  `bin/opcs`. Read back the executable from each compressed bottle before
+  generating the formula. On 29 December, all four rebuilt 0.5.1 bottles
+  still matched the published files byte for byte.
 - [ ] Complete the signed GitHub release for `v0.6.0` after key setup.
   [Run 52038592773](https://github.com/opcs-rust/opcs-rust/actions/runs/52038592773)
   failed both signing jobs and cancelled the Apple Silicon build. The tag
-  already exists at `8f65985`. It predates the eight-archive check, so
-  verify all eight archives and their checksums on the release.
+  already exists at `8f65985`. It predates the eight-archive check. Once
+  the checks are on main and publication is requested, use
+  `gh workflow run release.yml --ref main -f tag=v0.6.0` for this tag.
+  This builds the tagged code with the publisher from main.
   Verify both fresh-runner restores and the signed bundles on the release.
   Publish and verify Homebrew bottles and the tap formula, then confirm
-  the weekly rescan retrieves both published digests.
+  the weekly rescan retrieves both published digests. The
+  [28 December maintenance run](https://github.com/opcs-rust/opcs-rust/actions/runs/52338775381)
+  rebuilt successfully. Both rescans failed because the latest GitHub
+  release, `v0.5.1`, has no OCI bundles.
 
 ## Release procedure
 
@@ -101,11 +156,25 @@ Only publish when asked. Bump the version first, then
 publish `opcs-core`, `opcs-fake`, `opcs-cli` and `opcs`, in that order. For a
 same-day release, use `CARGO_RESOLVER_INCOMPATIBLE_PUBLISH_AGE=allow` for every
 crate after the first, so Cargo can resolve the new libraries within the two-day
-window. Then push the tag `v<version>`, which builds the GitHub release. Next, Homebrew:
-download the release's `.tar.gz` files, run
-`bin/make-homebrew <version> <dir> <out>`, attach `<out>/bottles/*` to a new
+window. Then push the tag `v<version>`, which builds the GitHub release.
+
+After publication, download all eight archives and `SHA256SUMS` into a fresh
+directory and check them before making Homebrew bottles. For example,
+
+```sh
+version=0.6.0
+gh release download "v$version" --dir "target/dist-$version" &&
+  bin/check-release "$version" "target/dist-$version" &&
+  bin/make-homebrew "$version" "target/dist-$version" "target/homebrew-$version"
+```
+
+The offline check compares the downloaded files with the published
+checksums. [Verify the OCI signatures](container/README.md) separately
+using the independently trusted key.
+
+Attach `target/homebrew-<version>/bottles/*` to a new
 release `opcs-<version>` in `opcs-rust/homebrew-tap`, and only then push
-`<out>/opcs.rb` as its `Formula/opcs.rb`. If GitHub
+`target/homebrew-<version>/opcs.rb` as its `Formula/opcs.rb`. If GitHub
 cancels a Mac build because no runner is free, run
 `gh run rerun <run-id> --failed`; for 0.4.2 this took almost two hours. Next,
 Debian and Ubuntu: in `../apt`, set `version` and the crate `sha256` in
@@ -119,7 +188,7 @@ submit them to `microsoft/winget-pkgs` as one pull request per version.
 
 - [ ] Get `opcs-rust.opcs` 0.4.0 accepted:
   [microsoft/winget-pkgs#515228](https://github.com/microsoft/winget-pkgs/pull/515228)
-  (initial `New-Package` PR; still open on 2026-12-28). The contributor
+  (initial `New-Package` PR, still open on 2026-12-29). The contributor
   licence agreement is signed and Microsoft's automated checks pass
   (`Validation-Completed`, `Azure-Pipeline-Passed`, `Needs-Attention`); a
   winget moderator's approval is next.
@@ -140,24 +209,74 @@ submit them to `microsoft/winget-pkgs` as one pull request per version.
   downloads for both architectures (2026-12-28). Check the keyring digest
   before installation in every example. When the exported keyring changes,
   update the digest in spec/08 rule 11 and the examples together.
-- [ ] Merge [opcs-rust/opcs-rust#24](https://github.com/opcs-rust/opcs-rust/pull/24)
-  (`apt-package`, `CI passed` green) into `main`, then run `make publish` so
-  `https://opcs-rust.github.io` serves the Debian and Ubuntu `apt` install
-  instructions across all 11 locales.
+- [x] Merged [#24](https://github.com/opcs-rust/opcs-rust/pull/24) at
+  `3c6bd6e` and [published the website](https://github.com/opcs-rust/opcs-rust.github.io/actions/runs/52375790728)
+  at `00b0cd5` on 2026-12-28. Verified the live keyring and agent map,
+  then checked the install command, sitemaps and chapter navigation on
+  the root page and all 11 localized home pages in Chromium.
 - [x] Check GitLab and Codefloe after the blocked-account report. Both
   advertised `main` at `0a89ff6` and accepted a no-op push dry run on
   2026-12-28. Neither advertised `apt-package`.
-- [ ] After #24 merges, fast-forward both mirrors to GitHub's merged
-  `main` and compare all three tips. The dry run did not test a ref update.
+- [x] Fast-forwarded both mirrors after #24 merged. Verified GitHub,
+  GitLab and Codefloe all served `main` at `3c6bd6e` on 2026-12-28.
 
 ## Ongoing maintenance
 
+- [x] Run Criterion tests with the pinned compiler and the same wrapper
+  settings as coverage. Cargo's trace confirmed rustc 1.101.0 on 29 December.
+  All eight benchmark cases passed, including a run with inherited wrappers.
+- [x] Run integration tests and doctests for Rust edits in `make test-changed`.
+  On 29 December, both Cargo and nextest caught a deliberately failing
+  integration test in an isolated checkout. Stop on Git or MSRV workspace
+  discovery errors and require the root workspace in both MSRV runs.
 - [x] Check the workspace MSRV and CI test matrix against the pinned Rust
   toolchain in `bin/test-ci-local`.
+- [x] Select the compiler and rustdoc alongside Cargo in local CI. With
+  Homebrew first on PATH, the old Rust 1.99 check used rustc 1.100.1.
+  On 29 December, Cargo reported the intended compiler and rustdoc on
+  1.99.1, 1.100.1 and 1.101.0. Both minimum-version runs passed.
 - [ ] MSRV: keep `rust-version` and the CI `msrv` job at stable minus two
   as Rust releases.
 
 ## Done
+
+- [x] Stop output on the first broken pipe, including a failed flush.
+  Verified that a missing final title still causes exit 1 when the reader
+  has already closed the pipe. Other write errors still cause exit 2.
+
+- [x] Validate title codes and search words before reading a release.
+  On 29 December both invalid requests exited 2 with stdin still open
+  and no release data supplied.
+
+- [x] Require the exact website subtree commit before publishing. Verified
+  initial export, repeat publication and fast-forward with local Git remotes
+  on 29 December. An extra commit on the export branch now stops the push.
+
+- [x] Stop pre-push cache lookups on Git or checksum errors. Without
+  a SHA-256 tool, run the selected checks without storing a stamp.
+
+- [x] Derive the package licence checklist from `Cargo.toml`. Tested a
+  missing BSD text in an isolated checkout on 29 December. All four
+  packages failed the check until the file was restored. Unrelated
+  documentation edits now skip the Cargo package listing.
+
+- [x] Translate the theme and text-size choices in all five languages,
+  keep header menus and enlarged text within narrow screens, and preserve
+  the locale of the Chapters link on 404 pages. On 29 December, Chromium
+  and WebKit passed checks on the root and all 11 locales at 320–1280 CSS
+  pixels and up to 200% text. WebKit used the site's fallback share menu.
+  Native-speaker review remains open.
+
+- [x] Add an offline, opt-in check for release row formats and counts
+  without printing any titles. Tested with synthetic rows only.
+
+- [x] Rechecked the Chapter J range and H07.3 against NCCS 2026 v13.1
+  and the OPCS-4.11 Tabular List. Recommend asking NHS England for
+  clarification. [Evidence and unsent draft](docs/audits/2026-12-28-nccs.md).
+
+- [x] [Tested with Orca and Chromium](docs/audits/2026-12-28.md) and added
+  row headers to chapter, sequencing and crate tables. The rendered site
+  tests also compare the visible chapters with JSON-LD in all 11 locales.
 
 - [x] Published `opcs-rust/apt` (0.6.0, `amd64` and `arm64`, linked with
   Alpine's patched musl, signed with OpenPGP key

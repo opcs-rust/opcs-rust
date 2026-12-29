@@ -39,9 +39,9 @@ const COPY: Record<string, LocalizedCopy> = {
 					'O is the overflow letter (PRule 5), not a separate chapter. Each Onn category belongs to Chapter L, W, Y, or Z depending on its number. Always use Code::chapter() rather than the first letter to determine a code’s chapter.'
 			},
 			{
-				question: 'Which NCCS sequencing rules does check_sequence enforce?',
+				question: 'Which NCCS rules does check_sequence cover?',
 				answer:
-					'check_sequence enforces PRule 7 (Chapter Y and Z codes only in secondary positions), PGCS14 (Chapter Y precedes Chapter Z codes for the same procedure, except harvest and biopsy codes), PGCS16 (a “conversion from” code never comes first), PRule 5 (only the principal category may use .8 or .9), PRule 6 (retired codes and categories), Appendix 1 (paused mesh procedures as warnings), and PCSZ2 (no Z94 laterality with Chapter K heart procedures).'
+					'The checks cover PRule 7 (Chapter Y and Z codes only in secondary positions), PGCS14 (warning when Y follows Z in a group, except when a harvest or biopsy code starts a new sequence), PGCS16 (a “conversion from” code never comes first), PRule 5 (only the principal category may use .8 or .9), PRule 6 (retired codes and categories), Appendix 1 (paused mesh procedures as warnings), and PCSZ2 (no Z94 laterality with Chapter K heart procedures).'
 			},
 			{
 				question: 'What are the dependency, safety, and licensing guarantees?',
@@ -72,7 +72,7 @@ const COPY: Record<string, LocalizedCopy> = {
 			{
 				question: 'check_sequence 检查哪些 NCCS 顺序规则？',
 				answer:
-					'check_sequence 检查 PRule 7（Y、Z 章代码只能位于次要位置）、PGCS14（同一手术中 Y 章代码位于 Z 章之前，组织采集和活检代码除外）、PGCS16（“conversion from”代码不得位于首位）、PRule 5（仅主类目可使用 .8 或 .9）、PRule 6（已停用代码与类目）、Appendix 1（暂停的网片手术警告）以及 PCSZ2（K 章心脏手术不得附加 Z94 侧别代码）。'
+					'check_sequence 检查 PRule 7（Y、Z 章代码只能位于次要位置）、PGCS14（同一组中 Y 排在 Z 之后时发出警告，组织采集或活检编码开启新序列时除外）、PGCS16（“conversion from”代码不得位于首位）、PRule 5（仅主类目可使用 .8 或 .9）、PRule 6（已停用代码与类目）、Appendix 1（暂停的网片手术警告）以及 PCSZ2（K 章心脏手术不得附加 Z94 侧别代码）。'
 			},
 			{
 				question: '该项目有哪些依赖、安全与许可证保证？',
@@ -103,7 +103,7 @@ const COPY: Record<string, LocalizedCopy> = {
 			{
 				question: 'check_sequence कौन-से NCCS अनुक्रमण नियम जाँचता है?',
 				answer:
-					'check_sequence PRule 7 (अध्याय Y और Z केवल द्वितीयक स्थिति में), PGCS14 (उसी प्रक्रिया में Y कोड Z से पहले, ऊतक-संग्रह और बायोप्सी कोड को छोड़कर), PGCS16 (“conversion from” कोड कभी पहले नहीं), PRule 5 (केवल मुख्य श्रेणी में .8 या .9), PRule 6 (सेवानिवृत्त कोड व श्रेणियाँ), Appendix 1 (स्थगित मेश प्रक्रियाओं की चेतावनी) और PCSZ2 (अध्याय K हृदय प्रक्रियाओं के साथ Z94 पार्श्वता नहीं) की जाँच करता है।'
+					'check_sequence PRule 7 (अध्याय Y और Z केवल द्वितीयक स्थिति में), PGCS14 (एक ही समूह में Z के बाद Y आने पर चेतावनी, सिवाय इसके कि ऊतक-संग्रह या बायोप्सी के कोड से नया क्रम शुरू हो), PGCS16 (“conversion from” कोड कभी पहले नहीं), PRule 5 (केवल मुख्य श्रेणी में .8 या .9), PRule 6 (सेवानिवृत्त कोड व श्रेणियाँ), Appendix 1 (स्थगित मेश प्रक्रियाओं की चेतावनी) और PCSZ2 (अध्याय K हृदय प्रक्रियाओं के साथ Z94 पार्श्वता नहीं) की जाँच करता है।'
 			},
 			{
 				question: 'निर्भरता, सुरक्षा और लाइसेंस गारंटियाँ क्या हैं?',
@@ -134,7 +134,7 @@ const COPY: Record<string, LocalizedCopy> = {
 			{
 				question: 'Pa reolau dilyniant NCCS mae check_sequence yn eu gwirio?',
 				answer:
-					'Mae check_sequence yn gwirio PRule 7 (codau Penodau Y a Z mewn safle eilaidd yn unig), PGCS14 (cod Y cyn codau Z ar gyfer yr un weithdrefn, ac eithrio codau cynaeafu meinwe a biopsi), PGCS16 (cod “conversion from” byth yn gyntaf), PRule 5 (y prif gategori yn unig sy’n cael defnyddio .8 neu .9), PRule 6 (codau a chategorïau wedi’u hymddeol), Appendix 1 (rhybuddion am weithdrefnau rhwyll wedi’u hoedi), a PCSZ2 (dim ochr-benodi Z94 gyda gweithdrefnau calon Pennod K).'
+					'Mae check_sequence yn gwirio PRule 7 (codau Penodau Y a Z mewn safle eilaidd yn unig), PGCS14 (rhybudd pan fydd Y yn dilyn Z mewn grŵp, ac eithrio pan fydd cod cynaeafu meinwe neu fiopsi yn dechrau dilyniant newydd), PGCS16 (cod “conversion from” byth yn gyntaf), PRule 5 (y prif gategori yn unig sy’n cael defnyddio .8 neu .9), PRule 6 (codau a chategorïau wedi’u hymddeol), Appendix 1 (rhybuddion am weithdrefnau rhwyll wedi’u hoedi), a PCSZ2 (dim ochr-benodi Z94 gyda gweithdrefnau calon Pennod K).'
 			},
 			{
 				question: 'Beth yw’r gwarantau dibyniaeth, diogelwch a thrwyddedu?',
@@ -165,7 +165,7 @@ const COPY: Record<string, LocalizedCopy> = {
 			{
 				question: 'ما قواعد التسلسل التي يتحقق منها check_sequence؟',
 				answer:
-					'يتحقق check_sequence من PRule 7 (رموز الفصلين Y وZ في الموضع الثانوي فقط)، وPGCS14 (رمز الفصل Y يسبق رموز الفصل Z لنفس الإجراء، باستثناء رموز أخذ الطعوم والخزعات)، وPGCS16 (رمز “conversion from” لا يأتي أولًا)، وPRule 5 (الفئة الرئيسية فقط يمكنها استخدام .8 أو .9)، وPRule 6 (الرموز والفئات المتوقفة)، وAppendix 1 (تحذيرات الإجراءات الشبكية المعلّقة)، وPCSZ2 (منع استخدام رمز الجانب Z94 مع إجراءات القلب في الفصل K).'
+					'يتحقق check_sequence من PRule 7 (رموز الفصلين Y وZ في الموضع الثانوي فقط)، وPGCS14 (تحذير إذا جاء Y بعد Z في المجموعة نفسها، إلا إذا بدأ رمز أخذ طُعم أو خزعة تسلسلًا جديدًا)، وPGCS16 (رمز “conversion from” لا يأتي أولًا)، وPRule 5 (الفئة الرئيسية فقط يمكنها استخدام .8 أو .9)، وPRule 6 (الرموز والفئات المتوقفة)، وAppendix 1 (تحذيرات الإجراءات الشبكية المعلّقة)، وPCSZ2 (منع استخدام رمز الجانب Z94 مع إجراءات القلب في الفصل K).'
 			},
 			{
 				question: 'ما ضمانات الاعتماديات والأمان والترخيص؟',
@@ -248,7 +248,7 @@ const unescapeHtml = (s: string): string =>
 
 /** The chapter table of a rendered chapters topic, so JSON-LD matches the visible text. */
 export function chapterRows(html: string): Chapter[] {
-	const row = /<tr><td><code>([A-Z])<\/code><\/td><td>(.*?)<\/td><td>(.*?)<\/td><\/tr>/g;
+	const row = /<tr><th scope="row"><code>([A-Z])<\/code><\/th><td>(.*?)<\/td><td>(.*?)<\/td><\/tr>/g;
 	return [...html.matchAll(row)].map(([, letter, title, ranges]) => ({
 		letter,
 		title: unescapeHtml(title),

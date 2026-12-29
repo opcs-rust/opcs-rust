@@ -16,6 +16,17 @@ shift 3
 case "$action" in
   view) ls -1 "$remote" 2>/dev/null ;;
   download)
+    if [ "$1" = --dir ]; then
+      [ "$3 $4 $5 $6" = "--pattern SHA256SUMS --pattern opcs-1.2.3-*" ] || exit 2
+      mkdir "$2"
+      cp "$remote"/opcs-1.2.3-* "$remote/SHA256SUMS" "$2/"
+      case "${RECEIVED:-}" in
+        missing) rm "$2/opcs-1.2.3-oci-arm64.tar.gz" ;;
+        changed) printf 'other' >"$2/opcs-1.2.3-oci-amd64.tar.gz" ;;
+        reordered) sort "$remote/SHA256SUMS" >"$2/SHA256SUMS" ;;
+      esac
+      exit 0
+    fi
     [ "$1" = --pattern ] && [ "$3" = --dir ] || exit 2
     cp "$remote/$2" "$4/"
     ;;
@@ -41,7 +52,7 @@ case "$action" in
 esac
 MOCK
 chmod +x bin/gh
-publish() { "$root/bin/publish-archives" v1.2.3 dist; }
+publish() { RECEIVED="${1:-}" "$root/bin/publish-archives" v1.2.3 dist; }
 linux=opcs-1.2.3-aarch64-unknown-linux-musl.tar.gz
 windows=opcs-1.2.3-x86_64-pc-windows-msvc.zip
 for arch in aarch64 x86_64; do
@@ -63,11 +74,60 @@ for file in dist/opcs-1.2.3-*; do
   mv saved "$file"
 done
 [ ! -e remote ]
+# Even a successful creation must check the files GitHub actually serves.
+if publish missing >/dev/null 2>&1; then exit 1; fi
+[ -f remote/SHA256SUMS ]
+for received in changed reordered; do
+  if publish "$received" >/dev/null 2>&1; then exit 1; fi
+done
+[ ! -s "$log" ]
+mv remote first-release
 publish
+diff -r first-release remote
 [ ! -e remote/opcs-1.2.2-oci-arm64.tar.gz ]
 [ "$(wc -l <dist/SHA256SUMS)" -eq 8 ]
 cp dist/SHA256SUMS original
 (cd remote && shasum -a 256 -c SHA256SUMS >/dev/null)
+
+# The read-only handoff check needs all eight digests, unlike a retry.
+check_release() { "$root/bin/check-release" 1.2.3 remote; }
+reject_release() {
+  if check_release >/dev/null 2>&1; then
+    echo "check-release accepted $1" >&2
+    exit 1
+  fi
+}
+check_release
+mv remote/SHA256SUMS saved
+reject_release "no manifest"
+head -1 original >remote/SHA256SUMS
+reject_release "a partial manifest"
+cat original original >remote/SHA256SUMS
+reject_release "duplicate checksums"
+cp original remote/SHA256SUMS
+shasum -a 256 dist/opcs-1.2.2-oci-arm64.tar.gz >>remote/SHA256SUMS
+reject_release "a stale manifest entry"
+awk '{ print toupper($1), $2 }' original | sort >remote/SHA256SUMS
+check_release
+mv saved remote/SHA256SUMS
+for file in remote/opcs-*; do
+  mv "$file" saved
+  reject_release "a missing $file"
+  : >"$file"
+  reject_release "an empty $file"
+  printf 'changed' >"$file"
+  reject_release "a changed $file"
+  mv saved "$file"
+done
+cmp original remote/SHA256SUMS
+
+# A retry cannot silently adopt an empty live asset with no recorded digest.
+mv "remote/$windows" saved
+: >"remote/$windows"
+head -1 original >remote/SHA256SUMS
+if publish 2>/dev/null; then exit 1; fi
+[ ! -s "$log" ]
+mv saved "remote/$windows"
 
 # New builds can differ. Repair a partial manifest from published bytes.
 printf 'rebuilt' >"dist/$linux"
