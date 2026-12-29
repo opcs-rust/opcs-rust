@@ -92,6 +92,10 @@ on fresh hosted runners. See [container verification](container/README.md).
   extraction. On 28 December the macOS rebuild reproduced all four
   published 0.5.1 bottles and the [tap formula](https://github.com/opcs-rust/homebrew-tap/blob/c784768/Formula/opcs.rb)
   byte for byte. Two offline builds on Debian also matched each other.
+- [x] Reject Homebrew inputs that leave a broken link or a directory at
+  `bin/opcs`. Read back the executable from each compressed bottle before
+  generating the formula. On 29 December, all four rebuilt 0.5.1 bottles
+  still matched the published files byte for byte.
 - [ ] Complete the signed GitHub release for `v0.6.0` after key setup.
   [Run 52038592773](https://github.com/opcs-rust/opcs-rust/actions/runs/52038592773)
   failed both signing jobs and cancelled the Apple Silicon build. The tag

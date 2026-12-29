@@ -63,8 +63,12 @@ How the workspace is divided. Project behaviour, not part of the NCCS.
     `opcs-<version>`. Before extracting any archive, check each of the four
     macOS and Linux archives against its single SHA-256 digest in the
     published `SHA256SUMS`. Only these four files and the manifest are
-    needed to build bottles. Require a nonempty executable `opcs` in each
-    bottle. A bottle doesn't name the user who built it.
+    needed to build bottles. Require a nonempty executable regular file
+    `opcs` at the archive root. Reject symbolic links for that file and
+    reserve `bin/` and `.brew/` for the bottle builder. Verify the finished
+    bottle contains the same executable bytes at `opcs/<version>/bin/opcs`
+    before writing its checksum into the formula. A bottle doesn't name
+    the user who built it.
 11. The Debian and Ubuntu package is `opcs`, in the signed `apt` repository
     `opcs-rust/apt` served at `https://opcs-rust.github.io/apt` (`stable`
     suite, `main` component, `amd64` and `arm64`). Its `Release` metadata is

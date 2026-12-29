@@ -120,12 +120,15 @@ fi
 # COPYFILE_DISABLE keeps macOS metadata out.
 bottle() {
   keg="$tmp/$1/opcs/$version"
-  mkdir -p "$keg/bin" "$keg/.brew"
+  mkdir -p "$keg"
   tar -xzf "$dir/opcs-$version-$2.tar.gz" -C "$keg"
-  [[ -f "$keg/opcs" && -s "$keg/opcs" && -x "$keg/opcs" ]] || {
-    echo "error: $2 archive lacks a nonempty executable opcs" >&2
+  # Moving a relative symlink into bin/ can break its target. Create the
+  # destination directories ourselves so mv cannot nest opcs in a directory.
+  [[ ! -L "$keg/opcs" && -f "$keg/opcs" && -s "$keg/opcs" && -x "$keg/opcs" ]] || {
+    echo "error: $2 archive requires a nonempty executable opcs regular file" >&2
     exit 1
   }
+  mkdir "$keg/bin" "$keg/.brew"
   mv "$keg/opcs" "$keg/bin/opcs"
   cp "$tmp/opcs.rb" "$keg/.brew/opcs.rb"
   file="$tmp/out/bottles/opcs-$version.$1.bottle.tar.gz"
@@ -135,6 +138,10 @@ bottle() {
   # shellcheck disable=SC2086 # the options are separate words
   COPYFILE_DISABLE=1 tar $owner --no-recursion -cf "$tmp/bottle.tar" -C "$tmp/$1" -T "$tmp/files"
   gzip -nc "$tmp/bottle.tar" >"$file"
+  if ! tar -xzOf "$file" "opcs/$version/bin/opcs" | cmp - "$keg/bin/opcs"; then
+    echo "error: $1 bottle does not contain the expected executable" >&2
+    exit 1
+  fi
   sum="$(shasum -a 256 <"$file" | cut -d ' ' -f 1)"
   [[ "$sum" =~ ^[0-9a-f]{64}$ ]] || { echo "error: cannot checksum $file" >&2; exit 1; }
   printf '    sha256 cellar: :any_skip_relocation, %-14s "%s"\n' "$1:" "$sum"

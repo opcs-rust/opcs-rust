@@ -547,7 +547,7 @@ if [ "$1" = subtree ]; then echo "$SPLIT"; exit 0; fi
 exec "$REAL_GIT" "$@"
 EOF
   chmod +x "$tmpdir/pages/tools/git"
-  # shellcheck disable=SC2031 # keep the subtree fixture local
+  # shellcheck disable=SC2030,SC2031 # keep the subtree fixture local
   export PATH="$tmpdir/pages/tools:$PATH"
   cd "$site"
   export SPLIT
@@ -647,6 +647,46 @@ cat "$tmpdir/good-sums" "$tmpdir/good-sums" >"$manifest"
 reject_homebrew "duplicate checksums"
 # A full manifest also has entries for other platforms.
 cat "$sums" "$tmpdir/good-sums" >"$manifest"
+
+# Use a valid manifest for each malformed input so we exercise relocation.
+bad_stage="$tmpdir/bad-stage"
+mkdir "$bad_stage"
+cp "$tmpdir/stage/opcs" "$bad_stage/tool"
+ln -s tool "$bad_stage/opcs"
+first="$tmpdir/dist/opcs-1.2.3-aarch64-apple-darwin.tar.gz"
+mv "$first" "$tmpdir/good-archive"
+cp "$manifest" "$tmpdir/full-sums"
+reject_stage() {
+  tar -C "$bad_stage" -czf "$first" .
+  (cd "$tmpdir/dist" && shasum -a 256 opcs-*.tar.gz) >"$manifest"
+  reject_homebrew "$1"
+}
+reject_stage "a relative symlink that breaks in bin/"
+rm "$bad_stage/opcs"
+mv "$bad_stage/tool" "$bad_stage/opcs"
+mkdir -p "$bad_stage/bin/opcs"
+reject_stage "a directory at bin/opcs"
+mv "$bad_stage/bin" "$bad_stage/.brew"
+reject_stage "a pre-existing .brew directory"
+mv "$tmpdir/good-archive" "$first"
+mv "$tmpdir/full-sums" "$manifest"
+
+# Even a compressor that reports success can produce an unusable bottle.
+(
+  mkdir "$tmpdir/compressor"
+  cat >"$tmpdir/compressor/gzip" <<'EOF'
+#!/bin/sh
+if [ "$1" = -nc ]; then echo broken; else exec "$REAL_GZIP" "$@"; fi
+EOF
+  chmod +x "$tmpdir/compressor/gzip"
+  REAL_GZIP="$(command -v gzip)"
+  export REAL_GZIP
+  # shellcheck disable=SC2031 # keep the compressor fixture local
+  export PATH="$tmpdir/compressor:$PATH"
+  reject_homebrew "a corrupt bottle"
+  assert_contains "$(cat "$tmpdir/brew-log")" "expected executable" "bottle readback"
+)
+
 "$root/bin/make-homebrew" 1.2.3 "$tmpdir/dist" "$tmpdir/homebrew" >/dev/null
 formula="$(cat "$tmpdir/homebrew/opcs.rb")"
 assert_contains "$formula" 'root_url "https://github.com/opcs-rust/homebrew-tap/releases/download/opcs-1.2.3"' "make-homebrew root_url"
