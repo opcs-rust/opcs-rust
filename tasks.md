@@ -204,6 +204,10 @@ submit them to `microsoft/winget-pkgs` as one pull request per version.
 
 ## Done
 
+- [x] Validate title codes and search words before reading a release.
+  On 29 December both invalid requests exited 2 with stdin still open
+  and no release data supplied.
+
 - [x] Require the exact website subtree commit before publishing. Verified
   initial export, repeat publication and fast-forward with local Git remotes
   on 29 December. An extra commit on the export branch now stops the push.

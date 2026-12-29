@@ -20,8 +20,11 @@ except for `opcs fake` without a seed (rule 7).
    `CODE<TAB>(not in release)` and makes the exit status 1. `--release <FILE>`
    is given once, before or after the codes or words. Search results follow
    spec/05 rule 5. Title lookups preserve argument order.
-6. Validate the arguments and any release input before streaming output
-   one record at a time. Usage errors (including non-UTF-8 arguments), parse errors, unreadable
+6. Validate the arguments before opening a release file. For `title` and
+   `search`, check the `--release` option first, then all requested codes
+   or the search query. Invalid requests must not consume release input.
+   Validate the entire file before streaming output one record at a time.
+   Usage errors (including non-UTF-8 arguments), parse errors, unreadable
    files, empty search queries, and unknown ids print a message to stderr
    and exit 2. `opcs --help` (or no arguments, or `--help` or `-h` after a
    command) prints usage to stdout, and `opcs --version` (or `-V`) prints

@@ -37,11 +37,12 @@ struct Fatal(String);
 
 type Outcome = Result<bool, Fatal>;
 
-fn parse_codes(args: &[String]) -> Result<Vec<Code>, Fatal> {
+fn parse_codes(args: &[impl AsRef<str>]) -> Result<Vec<Code>, Fatal> {
     if args.is_empty() {
         return Err(Fatal("expected at least one code".into()));
     }
     args.iter()
+        .map(AsRef::as_ref)
         .map(|a| Code::parse(a).map_err(|e| Fatal(format!("{a}: {e}"))))
         .collect()
 }
@@ -108,15 +109,15 @@ fn cmd_standard(out: &mut dyn Write, args: &[String]) -> Outcome {
     Ok(true)
 }
 
-/// Load the file named by `--release`, given once anywhere in `args`, and
-/// return the other arguments in order.
-fn load_release(args: &[String]) -> Result<(Classification, Vec<String>), Fatal> {
+/// Separate the path without opening a potentially blocking input until
+/// the command has validated its codes or query (spec/06 rule 6).
+fn release_args(args: &[String]) -> Result<(&str, Vec<&str>), Fatal> {
     let mut path = None;
     let mut others = Vec::new();
-    let mut rest = args.iter();
+    let mut rest = args.iter().map(String::as_str);
     while let Some(arg) = rest.next() {
         if arg != "--release" {
-            others.push(arg.clone());
+            others.push(arg);
         } else if path.is_some() {
             return Err(Fatal("--release is given once".into()));
         } else {
@@ -124,17 +125,21 @@ fn load_release(args: &[String]) -> Result<(Classification, Vec<String>), Fatal>
         }
     }
     let path = path.ok_or_else(|| Fatal("expected --release <FILE>".into()))?;
+    Ok((path, others))
+}
+
+fn load_release(path: &str) -> Result<Classification, Fatal> {
     let file = File::open(path).map_err(|e| Fatal(format!("{path}: {e}")))?;
-    let c = Classification::from_reader(BufReader::new(file))
-        .map_err(|e| Fatal(format!("{path}: {e}")))?;
-    Ok((c, others))
+    Classification::from_reader(BufReader::new(file)).map_err(|e| Fatal(format!("{path}: {e}")))
 }
 
 /// spec/06 rule 5.
 fn cmd_title(out: &mut dyn Write, args: &[String]) -> Outcome {
-    let (release, rest) = load_release(args)?;
+    let (path, rest) = release_args(args)?;
+    let codes = parse_codes(&rest)?;
+    let release = load_release(path)?;
     let mut all_found = true;
-    for code in parse_codes(&rest)? {
+    for code in codes {
         match release.title(code) {
             Some(t) => emit(out, &format!("{code}\t{t}\n"))?,
             None => {
@@ -148,10 +153,11 @@ fn cmd_title(out: &mut dyn Write, args: &[String]) -> Outcome {
 
 /// spec/06 rule 5.
 fn cmd_search(out: &mut dyn Write, args: &[String]) -> Outcome {
-    let (release, rest) = load_release(args)?;
+    let (path, rest) = release_args(args)?;
     if rest.iter().all(|word| word.trim().is_empty()) {
         return Err(Fatal("expected search words".into()));
     }
+    let release = load_release(path)?;
     for (code, t) in release.search(&rest.join(" ")) {
         emit(out, &format!("{code}\t{t}\n"))?;
     }
