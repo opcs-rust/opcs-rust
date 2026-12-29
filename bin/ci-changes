@@ -156,24 +156,19 @@ collect_paths() {
     stdin)
       cat
       ;;
-    worktree)
-      {
-        list_diff --name-only HEAD 2>/dev/null || true
-        list_diff --cached --name-only 2>/dev/null || true
-        git -c core.quotepath=off ls-files --others --exclude-standard 2>/dev/null || true
-      } | awk 'NF && !seen[$0]++'
-      ;;
-    base)
-      git cat-file -e "$base_ref^{commit}" 2>/dev/null || {
-        echo "ci-changes: unknown base revision '$base_ref'" >&2
-        exit 64
-      }
-      {
-        list_diff --name-only "$base_ref" HEAD 2>/dev/null || true
-        list_diff --name-only HEAD 2>/dev/null || true
-        list_diff --cached --name-only 2>/dev/null || true
-        git -c core.quotepath=off ls-files --others --exclude-standard 2>/dev/null || true
-      } | awk 'NF && !seen[$0]++'
+    worktree | base)
+      if [ "$source_mode" = base ]; then
+        git cat-file -e "$base_ref^{commit}" 2>/dev/null || {
+          echo "ci-changes: unknown base revision '$base_ref'" >&2
+          exit 64
+        }
+        list_diff --name-only "$base_ref" HEAD --
+      fi
+      # Classifying a path twice is harmless. Keep each Git status visible
+      # to set -e, including when Git produced only a partial list.
+      list_diff --name-only
+      list_diff --cached --name-only
+      git -c core.quotepath=off ls-files --others --exclude-standard
       ;;
   esac
 }

@@ -28,9 +28,18 @@ Existing workspace profiles are preserved unchanged:
 | `ci` | `false` | `0` | `60s` | nextest default |
 | `smoke` | `true` | `0` | — | `status-level = "fail"`, `final-status-level = "slow"` |
 
-When `CARGO_NEXTEST=0` is set or `cargo-nextest` is unavailable, `bin/ci-local` falls back to `cargo test --lib` (`--smoke`) or `cargo test` (`--fast` / `--full`).
+Plain `--smoke` runs library tests. With `--changed`, Rust edits run unit,
+integration and documentation tests for the selected packages even in
+smoke mode. When `CARGO_NEXTEST=0` is set or `cargo-nextest` is unavailable,
+use `cargo test --lib` for plain smoke and `cargo test` for the selected
+packages in the other modes.
 
 ## Change classification (`bin/ci-changes`)
+
+Include staged, unstaged and untracked paths. An explicit base adds the
+changes from that commit to HEAD. Without a base, use the last commit
+when the working tree is clean and HEAD has a parent. Errors listing or
+classifying paths must fail the run, including with `--list`.
 
 `bin/ci-changes [--stdin | --base REF] [--format=env|human]` reads paths from git unquoted (non-ASCII names included) and lists both sides of a rename, then classifies them into:
 
@@ -57,10 +66,10 @@ When `CARGO_NEXTEST=0` is set or `cargo-nextest` is unavailable, `bin/ci-local` 
 | `test-ci-local` (script + hook self-tests) | yes | when `scripts`/`ci` | yes | yes | `scripts` |
 | `rust-fmt` (`cargo fmt --all -- --check`) | yes | when `rust=true` | yes | yes | `test` |
 | `rust-clippy` (`cargo clippy ... --all-targets -- -D warnings`) | yes | when `rust=true` | yes | yes | `test` |
-| `rust-test-smoke` (`nextest --profile smoke --lib`, fallback `cargo test --lib`) | yes | when `rust=true` (`--smoke`) | — | — | — |
+| `rust-test-smoke` (`nextest --profile smoke`) | `--lib` | unit, integration and doctests when `rust=true` (`--smoke`) | — | — | — |
 | `rust-test` (`nextest --profile ci` + `cargo test --doc`) | deferred | when `rust=true` (`--fast`/`--full`) | yes | yes | `test`, `windows` (`cargo test --all`) |
 | `rust-doc` (`RUSTDOCFLAGS="-D warnings" cargo doc --no-deps`) | deferred | when `rust=true` (`--fast`/`--full`) | yes | yes | `test` |
-| `cross-test` (`opcs-core` integration tests + doctests) | deferred | when `cross=true`, unless `rust-test` includes them | in `rust-test` | in `rust-test` | `test` |
+| `cross-test` (`opcs-core` integration tests + doctests) | deferred | when `cross=true`, unless the whole workspace is tested | in `rust-test` | in `rust-test` | `test` |
 | `packages-check` (`bin/check-packages`, licence texts) | deferred | when `packages=true` | yes | yes | `test` |
 | `benches-check` (`benches`: `cargo check --all-targets`) | deferred | when `benches=true` | yes | yes | `tools` |
 | `fuzz-check` (`fuzz`: `cargo check --all-targets`) | deferred | when `fuzz=true` | yes | yes | `tools` |
@@ -80,7 +89,8 @@ and prints each selected compiler version. For every selection, put the
 toolchain's executables first on `PATH` and set `RUSTC` and `RUSTDOC` for
 Cargo's child processes. A standalone Rust installation or inherited
 compiler setting must not override the selection. Listing gates needs
-no toolchain.
+no toolchain. MSRV checks must fail if workspace discovery fails or
+omits the repository's root workspace.
 
 Note: `opcs-core` integration tests (`spec_citations`, `published_data`, `no_panic`) read files across `spec/`, `opcs-rust.github.io/`, and `skills/`. `--changed` runs them, as `cross-test`, when one of those files changes. `--smoke` without `--changed` defers them.
 

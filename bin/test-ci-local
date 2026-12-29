@@ -189,12 +189,17 @@ assert_eq "$matrix" "[\"$oldest\", \"$previous\"]" "CI msrv matrix"
 wrapper_repo="$tmpdir/versions"
 mkdir -p "$wrapper_repo/bin"
 cp "$root/bin/make-ci-minimum-supported-rust-version" "$root/bin/rust-toolchain.sh" \
-  "$root/bin/ci-local" "$root/bin/check-docs" "$root/bin/test-coverage" "$wrapper_repo/bin/"
+  "$root/bin/ci-local" "$root/bin/ci-changes" "$root/bin/check-docs" "$root/bin/test-coverage" "$wrapper_repo/bin/"
 printf 'rust-version = "1.99"\n' >"$wrapper_repo/Cargo.toml"
 printf 'channel = "1.101.0"\n' >"$wrapper_repo/rust-toolchain.toml"
 printf '#!/bin/sh\nexit 0\n' >"$wrapper_repo/bin/check-container"
 printf '#!/bin/sh\nexit 0\n' >"$wrapper_repo/bin/check-shell"
+printf '#!/bin/sh\nexit 0\n' >"$wrapper_repo/bin/check-packages"
 chmod +x "$wrapper_repo/bin/check-container" "$wrapper_repo/bin/check-shell"
+printf '/target/\n' >"$wrapper_repo/.gitignore"
+git -C "$wrapper_repo" init -q -b main
+git -C "$wrapper_repo" add .gitignore Cargo.toml rust-toolchain.toml bin
+git -C "$wrapper_repo" -c user.name=Test -c user.email=test@example.com commit -qm initial
 cat >"$fake_bin/rustup" <<'EOF'
 #!/bin/sh
 set -eu
@@ -227,19 +232,70 @@ if [ "$RUSTUP_TOOLCHAIN" = 1.101.0 ]; then
   [ "${RUSTC_WRAPPER-unset}" = "" ] && [ "${RUSTC_WORKSPACE_WRAPPER-unset}" = "" ] || exit 4
 fi
 echo "$1 $("$RUSTC" --version) $("$RUSTDOC" --version)" >>"$TRACE"
+echo "$*" >>"$ARGS_TRACE"
 EOF
   chmod +x "$tools/"*
 done
 (
   # shellcheck disable=SC2030,SC2031 # intentional subshell PATH isolation
   export PATH="$fake_bin:$PATH" CI_LOCAL_IN_SELF_TEST=1 CI_KEEP_CACHE=0 CARGO_NEXTEST=0
-  export TOOLS="$tmpdir/toolchains" TRACE="$tmpdir/rust-tools"
+  export TOOLS="$tmpdir/toolchains" TRACE="$tmpdir/rust-tools" ARGS_TRACE="$tmpdir/args"
   export RUSTUP_TOOLCHAIN=other RUSTC="$fake_bin/cargo" RUSTDOC="$fake_bin/cargo"
   "$wrapper_repo/bin/make-ci-minimum-supported-rust-version" >/dev/null
   export RUSTC_WRAPPER=kache RUSTC_WORKSPACE_WRAPPER=kache
   "$wrapper_repo/bin/ci-local" --smoke >/dev/null 2>&1
+  assert_contains "$(cat "$ARGS_TRACE")" "test --lib" "plain smoke keeps library scope"
   unset RUSTC_WRAPPER RUSTC_WORKSPACE_WRAPPER
   "$wrapper_repo/bin/test-coverage"
+
+  # An integration test edited on its own must run with either test runner.
+  cd "$wrapper_repo"
+  assert_eq "$(bin/ci-local --changed --list)" "" "clean initial commit"
+  mkdir -p opcs-fake/tests
+  touch opcs-fake/tests/main.rs
+  : >"$ARGS_TRACE"
+  bin/ci-local --changed >/dev/null 2>&1
+  assert_contains "$(cat "$ARGS_TRACE")" "test --all-features --workspace" "changed Cargo tests"
+  cp "$fake_bin/cargo" "$fake_bin/cargo-nextest"
+  : >"$ARGS_TRACE"
+  CARGO_NEXTEST=1 bin/ci-local --changed >/dev/null 2>&1
+  args="$(cat "$ARGS_TRACE")"
+  assert_contains "$args" "nextest run --profile smoke --all-features --workspace" "changed nextest tests"
+  assert_contains "$args" "test --doc --all-features --workspace" "changed doctests"
+  touch README.md
+  assert_not_contains "$(bin/ci-local --changed --list)" "cross-test" "workspace already tests README"
+  git add README.md opcs-fake/tests/main.rs
+  git -c user.name=Test -c user.email=test@example.com commit -qm tests
+  assert_contains "$(bin/ci-local --changed --list)" "rust-test-smoke" "clean checkout uses last commit"
+  mkdir -p opcs-cli/src
+  touch opcs-cli/src/main.rs
+  cli_list="$(bin/ci-local --changed --list)"
+  assert_contains "$cli_list" "cross-test" "CLI edits still need core integration tests"
+
+  # A partial path list must never be treated as a successful discovery.
+  mkdir "$tmpdir/discovery"
+  export PATH="$tmpdir/discovery:$PATH"
+  printf '#!/bin/sh\necho ./Cargo.toml\nexit 78\n' >"$tmpdir/discovery/find"
+  chmod +x "$tmpdir/discovery/find"
+  status=0
+  bin/make-ci-minimum-supported-rust-version >/dev/null 2>&1 || status=$?
+  assert_eq "$status" 78 "MSRV discovery failure"
+  printf '#!/bin/sh\nexit 0\n' >"$tmpdir/discovery/find"
+  if bin/make-ci-minimum-supported-rust-version >/dev/null 2>&1; then fail "MSRV accepted no workspaces"; fi
+
+  REAL_GIT="$(command -v git)"
+  export REAL_GIT
+  cat >"$tmpdir/discovery/git" <<'EOF'
+#!/bin/sh
+case " $* " in *" diff "*) exit 75 ;; esac
+exec "$REAL_GIT" "$@"
+EOF
+  chmod +x "$tmpdir/discovery/git"
+  for base in '' HEAD; do
+    status=0
+    bin/ci-local --list --changed ${base:+"$base"} >/dev/null 2>&1 || status=$?
+    assert_eq "$status" 75 "Git discovery failure with base '$base'"
+  done
 )
 versions="$(cat "$tmpdir/rust-tools")"
 for version in 1.99 1.100; do
@@ -252,6 +308,7 @@ for action in fmt clippy test llvm-cov; do
 done
 
 git -C "$docs_repo" init -q -b main
+echo '/target/' >>"$docs_repo/.git/info/exclude"
 git -C "$docs_repo" config user.name "Test User"
 git -C "$docs_repo" config user.email "test@example.com"
 printf '# Repo\n' >"$docs_repo/README.md"

@@ -174,6 +174,10 @@ submit them to `microsoft/winget-pkgs` as one pull request per version.
 
 ## Ongoing maintenance
 
+- [x] Run integration tests and doctests for Rust edits in `make test-changed`.
+  On 29 December, both Cargo and nextest caught a deliberately failing
+  integration test in an isolated checkout. Stop on Git or MSRV workspace
+  discovery errors and require the root workspace in both MSRV runs.
 - [x] Check the workspace MSRV and CI test matrix against the pinned Rust
   toolchain in `bin/test-ci-local`.
 - [x] Select the compiler and rustdoc alongside Cargo in local CI. With

@@ -30,13 +30,25 @@ for toolchain in "${msrv}" "${n1}"; do
 done
 
 # Every independent workspace root (a workspace, or a standalone package).
+# Capture the pipeline status before reading its output. A process
+# substitution can silently deliver a partial manifest list.
+manifests="$(find . \( -name target -o -name node_modules -o -name .git \) -prune -o -name Cargo.toml -print | sort)"
 roots=()
+found_root=false
 while IFS= read -r manifest; do
+  [[ -n "$manifest" ]] || continue
   root="$(dirname "${manifest}")"
   [[ "${root}" == *-fuzz || "${root}" == */fuzz ]] && continue   # libFuzzer targets need nightly
   workspace="$(cd "${root}" && rustup run "${msrv}" cargo locate-project --workspace --message-format plain)"
-  [[ "${workspace}" == "$(cd "${root}" && pwd)/Cargo.toml" ]] && roots+=("${root}")
-done < <(find . \( -name target -o -name node_modules -o -name .git \) -prune -o -name Cargo.toml -print | sort)
+  if [[ "$workspace" -ef "$manifest" ]]; then
+    roots+=("$root")
+    if [[ "$root" == . ]]; then found_root=true; fi
+  fi
+done <<<"$manifests"
+if [[ "$found_root" != true ]]; then
+  echo "MSRV workspace discovery missed the root Cargo.toml" >&2
+  exit 1
+fi
 
 failed=0
 for toolchain in "${msrv}" "${n1}"; do
