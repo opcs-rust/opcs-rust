@@ -238,8 +238,8 @@ echo "$*" >>"$ARGS_TRACE"
 EOF
   chmod +x "$tools/"*
 done
+# shellcheck disable=SC2030,SC2031 # intentional subshell env isolation
 (
-  # shellcheck disable=SC2030,SC2031 # intentional subshell PATH isolation
   export PATH="$fake_bin:$PATH" CI_LOCAL_IN_SELF_TEST=1 CI_KEEP_CACHE=0 CARGO_NEXTEST=0
   export TOOLS="$tmpdir/toolchains" TRACE="$tmpdir/rust-tools" ARGS_TRACE="$tmpdir/args"
   export RUSTUP_TOOLCHAIN=other RUSTC="$fake_bin/cargo" RUSTDOC="$fake_bin/cargo"
@@ -681,7 +681,7 @@ EOF
   chmod +x "$tmpdir/compressor/gzip"
   REAL_GZIP="$(command -v gzip)"
   export REAL_GZIP
-  # shellcheck disable=SC2031 # keep the compressor fixture local
+  # shellcheck disable=SC2030,SC2031 # keep the compressor fixture local
   export PATH="$tmpdir/compressor:$PATH"
   reject_homebrew "a corrupt bottle"
   assert_contains "$(cat "$tmpdir/brew-log")" "expected executable" "bottle readback"
