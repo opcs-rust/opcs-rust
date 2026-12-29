@@ -17,6 +17,11 @@ How the workspace is divided. Project behaviour, not part of the NCCS.
    and a `SHA256SUMS` file. The Linux binary is statically linked, and the
    Windows one includes the C runtime. Use the container build’s pinned
    musl package for both Linux binaries. The tests run on the tag first.
+   Before packaging each native binary, require `--version` to report
+   `opcs <version>` for the requested tag, `parse H22.9` to identify the
+   Lower Digestive Tract and `fake --count 2` to print two episodes.
+   Require exit status 0 as well as the expected output for all three
+   commands, including after installation with winget.
    Publish only after the native and container jobs succeed on all platforms,
    including both container scans. Collect the native archives separately
    from the container bundles. Require independent signature verification

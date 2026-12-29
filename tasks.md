@@ -82,6 +82,10 @@ on fresh hosted runners. See [container verification](container/README.md).
   Both repository and inherited Actions settings were absent on 28 December.
 - [x] Require all six native archives and both OCI bundles before publishing.
   Test each missing or empty archive and exclude stale versions.
+- [x] Before packaging and after winget installation, check the binary's
+  version against the release tag and require successful exit codes from
+  the version, parse and fake commands. Test native command failures even
+  when the CLI prints the expected text.
 - [x] Recheck all eight downloads after publication and on retries. Stop
   before writing winget manifests if the files or checksums differ.
 - [x] Check the four Homebrew inputs against the release manifest before

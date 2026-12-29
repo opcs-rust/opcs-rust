@@ -22,6 +22,42 @@ if ! grep -Fq 'pattern: native-*' "$release" ||
   fail "release must collect native archives separately from OCI bundles"
 fi
 
+# Run the native build step through its last check before packaging.
+# Stub the compiler and let a failing CLI emit otherwise valid output.
+native="$tmp/native"
+mkdir -p "$native/target/test/release"
+printf 'version = "1.2.3"\n' >"$native/Cargo.toml"
+cat >"$native/build" <<'STUB'
+rustup() { :; }
+cargo() { :; }
+STUB
+awk '
+  /^      - name: Build, check, and package$/ { build = 1 }
+  build && /^        run: \|$/ { run = 1; next }
+  run && /^          mkdir -p dist stage$/ { exit }
+  run { print substr($0, 11) }
+' "$root/.github/workflows/release.yml" >>"$native/build"
+cat >"$native/target/test/release/opcs" <<'STUB'
+#!/bin/sh
+case "$*" in
+  --version) echo "opcs ${VERSION:-1.2.3}" ;;
+  'parse H22.9') echo 'Lower Digestive Tract' ;;
+  'fake --count 2') printf 'A01.1\n%s\n' "${SECOND-A01.2}" ;;
+  *) exit 64 ;;
+esac
+if [ "$1" = "$FAIL_COMMAND" ]; then exit 2; fi
+STUB
+chmod +x "$native/target/test/release/opcs"
+check_native() {
+  (cd "$native" && TAG=v1.2.3 TARGET=test RUNNER_OS=Linux FAIL_COMMAND="$1" bash build)
+}
+check_native none || fail "native release rejected successful checks"
+for command in --version parse fake; do
+  if check_native "$command"; then fail "native release ignored a failed $command"; fi
+done
+if VERSION=1.2.2 check_native none; then fail "native release accepted a different version"; fi
+if SECOND='' check_native none; then fail "native release accepted an empty episode"; fi
+
 # Run the real driver in an isolated workspace. Replace only the prerequisites
 # for the independence scan, keeping its conditional, status and report intact.
 mkdir -p "$tmp/bin" "$tmp/container" "$tmp/home"
