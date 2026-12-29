@@ -204,6 +204,10 @@ submit them to `microsoft/winget-pkgs` as one pull request per version.
 
 ## Done
 
+- [x] Stop output on the first broken pipe, including a failed flush.
+  Verified that a missing final title still causes exit 1 when the reader
+  has already closed the pipe. Other write errors still cause exit 2.
+
 - [x] Validate title codes and search words before reading a release.
   On 29 December both invalid requests exited 2 with stdin still open
   and no release data supplied.

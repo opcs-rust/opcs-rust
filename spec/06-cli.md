@@ -30,8 +30,12 @@ except for `opcs fake` without a seed (rule 7).
    command) prints usage to stdout, and `opcs --version` (or `-V`) prints
    `opcs` and the version; both exit 0. If output cannot be written, such as
    to a full disk, a message goes to stderr and the exit status is 2. A reader
-   that closes the pipe early is not a failure. Nor is a stdout that was
-   already closed (`>&-`), which Rust's standard library does not report.
+   that closes the pipe early is not a failure. Stop formatting and writing
+   records on the first broken pipe, including one reported by a flush.
+   Preserve the command's exit status for the whole request, including
+   sequencing errors and missing titles beyond the last written record.
+   A stdout that was already closed (`>&-`) is tolerated because Rust's
+   standard library does not report it.
 7. `opcs fake [--count <N>] [--seed <N>]` prints synthetic episodes
    (spec/07), one per line, codes separated by spaces. `N` for `--count` is
    1–10000, default 1. Without `--seed`, each run picks a new random seed, so
