@@ -83,8 +83,10 @@ Cargo gates pass `--all-features`, so the facade's optional crates are checked.
 The script self-tests check that the workspace MSRV is two minor versions
 behind the stable compiler pinned in `rust-toolchain.toml` and that the
 GitHub Actions `msrv` matrix tests N-2 and N-1 (spec/08 rule 9).
-With rustup available, local Rust gates and coverage use the toolchain
-pinned in `rust-toolchain.toml`. The MSRV gate selects N-2 and N-1 in turn
+With rustup available, local Rust gates, coverage and `make test-benchmarks`
+use the toolchain pinned in `rust-toolchain.toml`. The benchmark test
+disables compiler wrappers and forwards filters to Criterion after
+`--test`. The MSRV gate selects N-2 and N-1 in turn
 and prints each selected compiler version. For every selection, put the
 toolchain's executables first on `PATH` and set `RUSTC` and `RUSTDOC` for
 Cargo's child processes. A standalone Rust installation or inherited

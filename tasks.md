@@ -178,6 +178,9 @@ submit them to `microsoft/winget-pkgs` as one pull request per version.
 
 ## Ongoing maintenance
 
+- [x] Run Criterion tests with the pinned compiler and the same wrapper
+  settings as coverage. Cargo's trace confirmed rustc 1.101.0 on 29 December.
+  All eight benchmark cases passed, including a run with inherited wrappers.
 - [x] Run integration tests and doctests for Rust edits in `make test-changed`.
   On 29 December, both Cargo and nextest caught a deliberately failing
   integration test in an isolated checkout. Stop on Git or MSRV workspace

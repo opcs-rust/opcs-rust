@@ -189,7 +189,8 @@ assert_eq "$matrix" "[\"$oldest\", \"$previous\"]" "CI msrv matrix"
 wrapper_repo="$tmpdir/versions"
 mkdir -p "$wrapper_repo/bin"
 cp "$root/bin/make-ci-minimum-supported-rust-version" "$root/bin/rust-toolchain.sh" \
-  "$root/bin/ci-local" "$root/bin/ci-changes" "$root/bin/check-docs" "$root/bin/test-coverage" "$wrapper_repo/bin/"
+  "$root/bin/ci-local" "$root/bin/ci-changes" "$root/bin/check-docs" \
+  "$root/bin/test-coverage" "$root/bin/test-benchmarks" "$wrapper_repo/bin/"
 printf 'rust-version = "1.99"\n' >"$wrapper_repo/Cargo.toml"
 printf 'channel = "1.101.0"\n' >"$wrapper_repo/rust-toolchain.toml"
 printf '#!/bin/sh\nexit 0\n' >"$wrapper_repo/bin/check-container"
@@ -230,6 +231,7 @@ dir="$(dirname "$0")"
 if [ "$RUSTUP_TOOLCHAIN" = 1.101.0 ]; then
   # Empty overrides disable wrappers from Cargo config. Unset variables do not.
   [ "${RUSTC_WRAPPER-unset}" = "" ] && [ "${RUSTC_WORKSPACE_WRAPPER-unset}" = "" ] || exit 4
+  [ "${CARGO_TARGET_AARCH64_APPLE_DARWIN_RUNNER:-}" != kache ] || exit 5
 fi
 echo "$1 $("$RUSTC" --version) $("$RUSTDOC" --version)" >>"$TRACE"
 echo "$*" >>"$ARGS_TRACE"
@@ -243,8 +245,11 @@ done
   export RUSTUP_TOOLCHAIN=other RUSTC="$fake_bin/cargo" RUSTDOC="$fake_bin/cargo"
   "$wrapper_repo/bin/make-ci-minimum-supported-rust-version" >/dev/null
   export RUSTC_WRAPPER=kache RUSTC_WORKSPACE_WRAPPER=kache
+  export CARGO_TARGET_AARCH64_APPLE_DARWIN_RUNNER=kache
   "$wrapper_repo/bin/ci-local" --smoke >/dev/null 2>&1
   assert_contains "$(cat "$ARGS_TRACE")" "test --lib" "plain smoke keeps library scope"
+  "$wrapper_repo/bin/test-benchmarks" parse
+  assert_contains "$(cat "$ARGS_TRACE")" "bench --manifest-path benches/Cargo.toml -- --test parse" "benchmark filter"
   unset RUSTC_WRAPPER RUSTC_WORKSPACE_WRAPPER
   "$wrapper_repo/bin/test-coverage"
 
@@ -303,7 +308,7 @@ for version in 1.99 1.100; do
     assert_contains "$versions" "$action rustc $version rustdoc $version" "MSRV tools for $action"
   done
 done
-for action in fmt clippy test llvm-cov; do
+for action in fmt clippy test bench llvm-cov; do
   assert_contains "$versions" "$action rustc 1.101.0 rustdoc 1.101.0" "pinned tools for $action"
 done
 

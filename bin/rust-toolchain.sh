@@ -21,3 +21,13 @@ select_workspace_rust() {
   [ -n "$channel" ] || { echo "Missing Rust toolchain pin in $1" >&2; return 1; }
   select_rust_toolchain "$channel"
 }
+
+# Standalone checks also run outside ci-local. Empty values override
+# compiler wrappers in Cargo config as well as in the environment.
+select_uncached_workspace_rust() {
+  export RUSTC_WRAPPER='' RUSTC_WORKSPACE_WRAPPER=''
+  case "${CARGO_TARGET_AARCH64_APPLE_DARWIN_RUNNER:-}" in
+    *kache*) unset CARGO_TARGET_AARCH64_APPLE_DARWIN_RUNNER ;;
+  esac
+  select_workspace_rust "$1"
+}
