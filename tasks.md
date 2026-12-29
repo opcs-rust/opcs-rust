@@ -140,7 +140,7 @@ submit them to `microsoft/winget-pkgs` as one pull request per version.
 
 - [ ] Get `opcs-rust.opcs` 0.4.0 accepted:
   [microsoft/winget-pkgs#515228](https://github.com/microsoft/winget-pkgs/pull/515228)
-  (initial `New-Package` PR; still open on 2026-12-28). The contributor
+  (initial `New-Package` PR, still open on 2026-12-29). The contributor
   licence agreement is signed and Microsoft's automated checks pass
   (`Validation-Completed`, `Azure-Pipeline-Passed`, `Needs-Attention`); a
   winget moderator's approval is next.
@@ -180,6 +180,13 @@ submit them to `microsoft/winget-pkgs` as one pull request per version.
   as Rust releases.
 
 ## Done
+
+- [x] Translate the theme and text-size choices in all five languages,
+  keep header menus and enlarged text within narrow screens, and preserve
+  the locale of the Chapters link on 404 pages. On 29 December, Chromium
+  and WebKit passed checks on the root and all 11 locales at 320–1280 CSS
+  pixels and up to 200% text. WebKit used the site's fallback share menu.
+  Native-speaker review remains open.
 
 - [x] Add an offline, opt-in check for release row formats and counts
   without printing any titles. Tested with synthetic rows only.

@@ -60,6 +60,7 @@
 
 	--radius: 0.5rem;
 	--content-width: 72rem;
+	--page-gutter: min(var(--space-5), 7.5vw);
 }
 
 @media (prefers-color-scheme: dark) {
@@ -176,7 +177,14 @@ a:hover {
 .container {
 	max-width: var(--content-width);
 	margin-inline: auto;
-	padding-inline: var(--space-5);
+	padding-inline: var(--page-gutter);
+}
+
+/* Long API names and headings must fit when the text size increases.
+   Leave code blocks and tables in their own scroll containers. */
+main :is(p, h1, h2, h3, li, .action-link, .tag),
+.footer {
+	overflow-wrap: anywhere;
 }
 
 section {
@@ -255,6 +263,8 @@ section + section {
 
 .header-right {
 	display: flex;
+	margin-inline-start: auto;
+	min-inline-size: 0;
 	align-items: center;
 	gap: var(--space-5);
 	flex-wrap: wrap;
@@ -278,19 +288,15 @@ section + section {
 
 .header-utilities {
 	display: flex;
+	position: relative;
+	margin-inline-start: auto;
 	/* Not centred: the share picker also holds its status line, so it is taller. */
 	align-items: flex-start;
-	gap: var(--space-2);
+	gap: min(var(--space-2), 2.5vw);
 }
 
-/* ---------- Theme / text-size / share pickers ---------- */
-
-.theme-picker,
-.locale-picker,
-.text-size-picker,
-.share-picker {
-	position: relative;
-}
+/* Anchor menus to the group so the first buttons can open a full-width
+   list even when the controls wrap onto a line of their own. */
 
 .theme-picker-button,
 .locale-picker-button,
@@ -299,8 +305,8 @@ section + section {
 	display: inline-flex;
 	align-items: center;
 	justify-content: center;
-	width: 2.25rem;
-	height: 2.25rem;
+	width: min(2.25rem, 15vw);
+	height: min(2.25rem, 15vw);
 	border-radius: var(--radius);
 	border: 1px solid var(--color-border);
 	background: transparent;
@@ -326,7 +332,12 @@ section + section {
 	top: calc(100% + var(--space-2));
 	inset-inline-end: 0;
 	z-index: 50;
-	min-width: 9rem;
+	inline-size: max-content;
+	min-inline-size: 100%;
+	max-inline-size: calc(100vw - 2 * var(--page-gutter));
+	max-block-size: 60dvh;
+	overflow: auto;
+	overflow-wrap: anywhere;
 	margin: 0;
 	padding: var(--space-2);
 	list-style: none;
@@ -522,7 +533,7 @@ section + section {
 	background: var(--color-surface-raised);
 	border: 1px solid var(--color-border);
 	border-radius: var(--radius);
-	padding: var(--space-5);
+	padding: var(--page-gutter);
 	height: 100%;
 }
 
@@ -548,7 +559,7 @@ section + section {
 
 .card-grid {
 	display: grid;
-	grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr));
+	grid-template-columns: repeat(auto-fit, minmax(min(15rem, 100%), 1fr));
 	gap: var(--space-4);
 }
 
@@ -627,7 +638,7 @@ pre.code-block {
 
 .alert {
 	border-radius: var(--radius);
-	padding: var(--space-4) var(--space-5);
+	padding: var(--space-4) var(--page-gutter);
 	border: 1px solid var(--color-border);
 	background: var(--color-info-bg);
 	color: var(--color-text);
@@ -710,10 +721,6 @@ pre.code-block {
 }
 
 /* ---------- Locale pages (locales/<code>/) ---------- */
-
-.locale-picker-option {
-	white-space: nowrap;
-}
 
 .translations {
 	font-size: 0.95rem;

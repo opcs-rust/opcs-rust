@@ -95,6 +95,8 @@ export type Ui = {
 	home: string;
 	chapters: string;
 	colorTheme: string;
+	themeLabels: Record<'light' | 'dark', string>;
+	sizeLabels: Record<'small' | 'medium' | 'large' | 'x-large', string>;
 	textSize: string;
 	language: string;
 	sharePage: string;
@@ -124,6 +126,8 @@ const enUs: Ui = {
 	home: 'Home',
 	chapters: 'Chapters',
 	colorTheme: 'Color theme',
+	themeLabels: { light: 'Light', dark: 'Dark' },
+	sizeLabels: { small: 'Small', medium: 'Medium', large: 'Large', 'x-large': 'Extra large' },
 	textSize: 'Text size',
 	language: 'Language',
 	sharePage: 'Share this page',
@@ -155,6 +159,8 @@ const zh: Ui = {
 	home: '首页',
 	chapters: '章节',
 	colorTheme: '颜色主题',
+	themeLabels: { light: '浅色', dark: '深色' },
+	sizeLabels: { small: '小', medium: '中', large: '大', 'x-large': '特大' },
 	textSize: '文字大小',
 	language: '语言',
 	sharePage: '分享此页面',
@@ -184,6 +190,8 @@ const hi: Ui = {
 	home: 'मुखपृष्ठ',
 	chapters: 'अध्याय',
 	colorTheme: 'रंग थीम',
+	themeLabels: { light: 'हल्की', dark: 'गहरी' },
+	sizeLabels: { small: 'छोटा', medium: 'मध्यम', large: 'बड़ा', 'x-large': 'बहुत बड़ा' },
 	textSize: 'पाठ का आकार',
 	language: 'भाषा',
 	sharePage: 'यह पृष्ठ साझा करें',
@@ -213,6 +221,8 @@ const cy: Ui = {
 	home: 'Hafan',
 	chapters: 'Penodau',
 	colorTheme: 'Thema lliw',
+	themeLabels: { light: 'Golau', dark: 'Tywyll' },
+	sizeLabels: { small: 'Bach', medium: 'Canolig', large: 'Mawr', 'x-large': 'Mawr iawn' },
 	textSize: 'Maint testun',
 	language: 'Iaith',
 	sharePage: "Rhannu'r dudalen hon",
@@ -242,6 +252,8 @@ const ar: Ui = {
 	home: 'الرئيسية',
 	chapters: 'الفصول',
 	colorTheme: 'سمة الألوان',
+	themeLabels: { light: 'فاتح', dark: 'داكن' },
+	sizeLabels: { small: 'صغير', medium: 'متوسط', large: 'كبير', 'x-large': 'كبير جدًا' },
 	textSize: 'حجم النص',
 	language: 'اللغة',
 	sharePage: 'شارك هذه الصفحة',

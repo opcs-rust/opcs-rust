@@ -74,3 +74,18 @@ test('reference tables have column and row headers on every page', () => {
 		}
 	}
 });
+
+test('theme and text-size options are translated on every page', () => {
+	const choices = (html) => [...html.matchAll(/<li class="(?:theme|text-size)-picker-option"[^>]*>(.*?)<\/li>/g)]
+		.map(([, label]) => label);
+	const english = choices(readFileSync('build/index.html', 'utf8'));
+	assert.equal(english.length, 6);
+	for (const file of readdirSync('build', { recursive: true })) {
+		if (!file.endsWith('.html') || file === '404.html') continue;
+		const labels = choices(readFileSync(`build/${file}`, 'utf8'));
+		assert.equal(new Set(labels).size, 6, file);
+		const locale = file.split(sep)[1] ?? 'en-us';
+		if (locale.startsWith('en-')) assert.deepEqual(labels, english, file);
+		else assert.ok(labels.every((label) => label.trim() && !english.includes(label)), file);
+	}
+});
