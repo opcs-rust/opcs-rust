@@ -3,6 +3,34 @@
 Pending work for the opcs-rust workspace. Check items off in the same change
 that completes them.
 
+## Handoff for 29 December 2026
+
+Resume on `review/release-file-check`. The 18 local commits from `6231294`
+through `44715c8` include the Orca table fixes, website translations and
+navigation, release checks, local CI fixes and CLI input and pipe handling.
+Local `main` is at `3c6bd6e`. The review branch has not been pushed.
+
+At `44715c8`, all 15 gates in `bin/ci-local --full` passed. The run covered
+63 Rust tests and six doctests with 99.52% line coverage. Only
+`release_file::check_trud` was skipped. All eight Criterion cases also
+passed separately.
+
+- [ ] Review `git diff main...review/release-file-check`. When authorized,
+  push the branch and open a PR against protected `main`. Wait for
+  `CI passed` before merging. The branch already includes
+  `review/orca-navigation`.
+- [ ] After merge and publication approval, export the website from clean,
+  updated `main` with `make publish`. Verify the localized menus, table
+  navigation and 404 chapter links on the live site.
+- For the [0.6.0 handoff](#060-handoff), keep the existing tag at
+  `8f65985`. The new CLI fixes belong to a future release. The signed
+  workflow still needs both signing settings and explicit publication
+  approval. The local rehearsal used a stand-in publisher. Hosted cold
+  restores and Windows installation remain unverified for this release.
+- [External review](#needs-external-input) and [winget approval](#windows-winget)
+  remain open. The [NHS clarification draft](docs/audits/2026-12-28-nccs.md)
+  is unsent.
+
 ## Needs external input
 
 - [ ] **Verify the release-file loader against a real OPCS-4 release.**
