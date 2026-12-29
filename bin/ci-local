@@ -23,8 +23,10 @@
 set -u
 
 # Avoid git hook env leaking into nested temp-repo tests.
-# shellcheck disable=SC2046 # git prints one variable name per line
-unset $(git rev-parse --local-env-vars) 2>/dev/null || true
+# Ignore personal/system Git config so unreadable includes cannot suppress unset.
+local_git_vars="$(GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_SYSTEM=/dev/null git rev-parse --local-env-vars)" || exit 1
+# shellcheck disable=SC2086 # git prints one variable name per line
+unset $local_git_vars
 
 root="$(cd "$(dirname "$0")/.." && pwd)"
 logs="$root/target/ci-local"

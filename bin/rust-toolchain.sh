@@ -24,10 +24,14 @@ select_workspace_rust() {
 
 # Standalone checks also run outside ci-local. Empty values override
 # compiler wrappers in Cargo config as well as in the environment.
-select_uncached_workspace_rust() {
+disable_rust_wrappers() {
   export RUSTC_WRAPPER='' RUSTC_WORKSPACE_WRAPPER=''
   case "${CARGO_TARGET_AARCH64_APPLE_DARWIN_RUNNER:-}" in
     *kache*) unset CARGO_TARGET_AARCH64_APPLE_DARWIN_RUNNER ;;
   esac
+}
+
+select_uncached_workspace_rust() {
+  disable_rust_wrappers
   select_workspace_rust "$1"
 }

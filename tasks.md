@@ -5,10 +5,18 @@ that completes them.
 
 ## Handoff for 29 December 2026
 
-Resume on `review/release-file-check`. The 18 local commits from `6231294`
-through `44715c8` include the Orca table fixes, website translations and
-navigation, release checks, local CI fixes and CLI input and pipe handling.
-Local `main` is at `3c6bd6e`. The review branch has not been pushed.
+Resume on `review/release-file-check`. The local commits from `6231294`
+onward include the Orca table fixes, website translations and navigation,
+release checks, local CI fixes, CLI input and pipe handling, and the
+follow-up review fixes (Git hook env-var isolation when personal Git config
+is unreadable, standalone MSRV wrapper disabling and pinned `rustc` in
+`bin/test-ci-local`, narrow-viewport picker tooltip wrapping, and synced
+agent skills). Local `main` is at `3c6bd6e`. The review branch has not been
+pushed.
+
+MSRV is already aligned with stable minus two: current stable Rust is
+`1.101.0` (`rust-toolchain.toml`), N-1 is `1.100`, and `rust-version` is
+`1.99` (`Cargo.toml`, `benches/Cargo.toml`, `.github/workflows/ci.yml`).
 
 At `44715c8`, all 15 gates in `bin/ci-local --full` passed. The run covered
 63 Rust tests and six doctests with 99.52% line coverage. Only

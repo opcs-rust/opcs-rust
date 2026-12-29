@@ -387,8 +387,11 @@ section + section {
 	top: calc(100% + var(--space-2));
 	inset-inline-end: 0;
 	z-index: 40;
+	inline-size: max-content;
+	max-inline-size: calc(100vw - 2 * var(--page-gutter));
 	padding: var(--space-1) var(--space-2);
-	white-space: nowrap;
+	white-space: normal;
+	overflow-wrap: anywhere;
 	font-size: 0.8rem;
 	background: var(--color-surface-raised);
 	border: 1px solid var(--color-border);

@@ -14,7 +14,7 @@ completes them). **`spec/` is normative**: change the spec first, then code that
 - `opcs-core/` - the logic: `code.rs` (spec/01), `chapter.rs` + `extended.rs` (spec/02), `sequence.rs`,
   `status.rs`, `laterality.rs` (spec/03), `standards.rs` + `standards_data.rs` (spec/04),
   `classification.rs` (spec/05). Integration tests: one binary, `opcs-core/tests/main.rs`, suites
-  in `opcs-core/tests/<name>/mod.rs` (`spec_citations`, `no_panic`, `published_data`).
+  in `opcs-core/tests/<name>/mod.rs` (`spec_citations`, `no_panic`, `published_data`, `release_file`).
 - `opcs-cli/` - the `opcs` binary (spec/06).
 - `opcs-fake/` - synthetic episodes (spec/07).
 - `opcs-rust.github.io/` - SvelteKit 3 + Svelte 5 + Lily Design System, 11 locales
@@ -61,4 +61,7 @@ make publish                                # website: subtree split to ../opcs-
 
 crates.io publishing happens only when the maintainer asks: `opcs-core`, `opcs-fake`, `opcs-cli`, then `opcs`.
 If a publish login is missing or fails, stop and report. Pushing the tag builds the binaries for
-macOS, Linux and Windows, and tests the winget manifests (spec/08). The full procedure is in `tasks.md`.
+macOS, Linux and Windows, and tests the winget manifests (spec/08). After publication, verify all
+eight downloaded archives with `bin/check-release VERSION DIR` (spec/08 rule 6) and build the
+Homebrew formula and bottles with `bin/make-homebrew VERSION DIR OUT` (spec/08 rule 10). The full
+procedure is in `tasks.md`.

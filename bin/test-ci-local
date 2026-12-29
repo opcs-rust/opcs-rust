@@ -3,10 +3,12 @@
 # bin/make-homebrew, and .githooks/pre-push.
 set -eu
 
-# shellcheck disable=SC2046 # git prints one variable name per line
-unset $(git rev-parse --local-env-vars) 2>/dev/null || true
-# Personal settings, such as commit signing, must not reach the test repos.
+# Personal settings, such as commit signing or unreadable includes, must not
+# reach the test repos or stop git rev-parse --local-env-vars from clearing hook env.
 export GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_SYSTEM=/dev/null
+local_git_vars="$(git rev-parse --local-env-vars)"
+# shellcheck disable=SC2086 # git prints one variable name per line
+unset $local_git_vars
 
 root="$(cd "$(dirname "$0")/.." && pwd)"
 tmpdir="$(mktemp -d "${TMPDIR:-/tmp}/test-ci-local.XXXXXX")"
@@ -228,11 +230,9 @@ if [ "$1" = locate-project ]; then echo "$PWD/Cargo.toml"; exit 0; fi
 dir="$(dirname "$0")"
 [ "$(command -v rustc)" = "$dir/rustc" ] && [ "$(command -v rustdoc)" = "$dir/rustdoc" ] || exit 2
 [ "$RUSTC" = "$dir/rustc" ] && [ "$RUSTDOC" = "$dir/rustdoc" ] || exit 3
-if [ "$RUSTUP_TOOLCHAIN" = 1.101.0 ]; then
-  # Empty overrides disable wrappers from Cargo config. Unset variables do not.
-  [ "${RUSTC_WRAPPER-unset}" = "" ] && [ "${RUSTC_WORKSPACE_WRAPPER-unset}" = "" ] || exit 4
-  [ "${CARGO_TARGET_AARCH64_APPLE_DARWIN_RUNNER:-}" != kache ] || exit 5
-fi
+# Empty overrides disable wrappers from Cargo config. Unset variables do not.
+[ "${RUSTC_WRAPPER-unset}" = "" ] && [ "${RUSTC_WORKSPACE_WRAPPER-unset}" = "" ] || exit 4
+[ "${CARGO_TARGET_AARCH64_APPLE_DARWIN_RUNNER:-}" != kache ] || exit 5
 echo "$1 $("$RUSTC" --version) $("$RUSTDOC" --version)" >>"$TRACE"
 echo "$*" >>"$ARGS_TRACE"
 EOF
@@ -243,9 +243,9 @@ done
   export PATH="$fake_bin:$PATH" CI_LOCAL_IN_SELF_TEST=1 CI_KEEP_CACHE=0 CARGO_NEXTEST=0
   export TOOLS="$tmpdir/toolchains" TRACE="$tmpdir/rust-tools" ARGS_TRACE="$tmpdir/args"
   export RUSTUP_TOOLCHAIN=other RUSTC="$fake_bin/cargo" RUSTDOC="$fake_bin/cargo"
-  "$wrapper_repo/bin/make-ci-minimum-supported-rust-version" >/dev/null
   export RUSTC_WRAPPER=kache RUSTC_WORKSPACE_WRAPPER=kache
   export CARGO_TARGET_AARCH64_APPLE_DARWIN_RUNNER=kache
+  "$wrapper_repo/bin/make-ci-minimum-supported-rust-version" >/dev/null
   "$wrapper_repo/bin/ci-local" --smoke >/dev/null 2>&1
   assert_contains "$(cat "$ARGS_TRACE")" "test --lib" "plain smoke keeps library scope"
   "$wrapper_repo/bin/test-benchmarks" parse
@@ -793,11 +793,14 @@ make_cc_copy "$cc_tmp"
 printf 'CVE-2026-0002\tHIGH\tmusl\n' >>"$cc_tmp/container/exceptions.tsv"
 expect_cc_fail "malformed exception row" "$cc_tmp"
 
-# ELF64 static-linkage verifier unit tests (compiled standalone via rustc).
+# ELF64 static-linkage verifier unit tests (compiled standalone via pinned rustc).
+# shellcheck source=bin/rust-toolchain.sh
+. "$root/bin/rust-toolchain.sh"
+select_workspace_rust "$root"
 for prerequisite in rustc openssl python3; do
   command -v "$prerequisite" >/dev/null 2>&1 || fail "required for ELF, signing and scanner tests: $prerequisite"
 done
-rustc --edition 2024 --test "$root/container/check_elf_static.rs" -o "$tmpdir/test-elf-static"
+"${RUSTC:-rustc}" --edition 2024 --test "$root/container/check_elf_static.rs" -o "$tmpdir/test-elf-static"
 "$tmpdir/test-elf-static" >/dev/null
 
 # Independent Ed25519 sign/verify and tamper detection on a synthetic OCI archive.

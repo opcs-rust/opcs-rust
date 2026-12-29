@@ -6,7 +6,7 @@ Normative specification for the cheap-first local verification runner, change cl
 
 1. **Cheap-first fail-fast smoke loop (`bin/ci-local --smoke`):** run sub-second formatting, doc, and script self-tests before invoking `cargo clippy` and `cargo nextest` library unit tests, stopping on the first failure (`--keep-going` overrides).
 2. **Change-aware narrowing (`bin/ci-changes` + `bin/ci-local --changed`):** classify changed files into `rust`, `crates`, `docs`, `site`, `scripts`, `ci`, `benches`, and `fuzz`. Script-only and CI-only edits, and documents that no test reads, skip Cargo completely (`rust=false`, `crates=""`, `cross=false`). Other docs-only and site-only edits run only the tests that read those files (`cross=true`). When only `opcs-cli/` changes, Cargo runs only `-p opcs-cli -p opcs` (the facade re-exports the CLI); when `opcs/`, `opcs-core/`, `opcs-fake/`, or root Cargo/toolchain configuration changes, Cargo runs the whole workspace.
-3. **Clean-room reproducibility:** `bin/ci-local` strips `kache` compiler/test wrappers and `kache/shims` from `PATH` by default (`CI_KEEP_CACHE=1` opts back in) and clears git hook local env vars so nested temp-repo tests remain isolated. Set compiler wrapper overrides to empty strings so Cargo cannot restore a cache from user configuration. Coverage always disables compiler wrappers to keep each source file under a single path.
+3. **Clean-room reproducibility:** `bin/ci-local` strips `kache` compiler/test wrappers and `kache/shims` from `PATH` by default (`CI_KEEP_CACHE=1` opts back in) and clears git hook local env vars (ignoring personal and system Git config when querying `--local-env-vars`) so nested temp-repo tests remain isolated. Set compiler wrapper overrides to empty strings so Cargo cannot restore a cache from user configuration. Coverage, benchmarks, and MSRV checks always disable compiler wrappers.
 4. **3-mirror `pre-push` deduplication:** `origin` pushes to three remotes (GitHub, GitLab, Codefloe). `.githooks/pre-push` writes a SHA-256 fingerprint of `(mode, scope, pushed commits, HEAD, working-tree diff, status)` to `$(git rev-parse --git-dir)/ci-local-pre-push.stamp` so mirrors 2 and 3 reuse the verified result without repeating the gate run.
 5. **Preserve all safety and quality guards:** `-D warnings`, `overflow-checks = true` in `[profile.release]`, `retries = 0` in all nextest profiles, and all workspace clippy lints remain strict.
 
@@ -83,10 +83,11 @@ Cargo gates pass `--all-features`, so the facade's optional crates are checked.
 The script self-tests check that the workspace MSRV is two minor versions
 behind the stable compiler pinned in `rust-toolchain.toml` and that the
 GitHub Actions `msrv` matrix tests N-2 and N-1 (spec/08 rule 9).
-With rustup available, local Rust gates, coverage and `make test-benchmarks`
-use the toolchain pinned in `rust-toolchain.toml`. The benchmark test
-disables compiler wrappers and forwards filters to Criterion after
-`--test`. The MSRV gate selects N-2 and N-1 in turn
+With rustup available, local Rust gates, script self-tests, coverage and
+`make test-benchmarks` use the toolchain pinned in `rust-toolchain.toml`.
+The benchmark, coverage and MSRV scripts disable compiler wrappers;
+`make test-benchmarks` forwards filters to Criterion after `--test`.
+The MSRV gate selects N-2 and N-1 in turn
 and prints each selected compiler version. For every selection, put the
 toolchain's executables first on `PATH` and set `RUSTC` and `RUSTDOC` for
 Cargo's child processes. A standalone Rust installation or inherited

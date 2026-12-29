@@ -86,4 +86,8 @@ Usage, parse and file errors exit 2. To run from a checkout, use
 ## Pitfalls
 
 - Only the principal category may use `.8` or `.9` (PRule 5). Use `Category::principal` to find it.
+- PGCS14 warns (and `opcs check` still exits 0) when a non-harvest/non-biopsy Chapter Y code
+  follows a Chapter Z code in a group, because the codes alone do not say which procedure the Y
+  code belongs to. Exit 0 alone does not certify compliance; confirm whether the Y and Z codes
+  refer to the same intervention (spec/03 rule 2).
 - Loading a different release changes title lookups only. Checks still use OPCS-4.11.

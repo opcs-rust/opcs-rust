@@ -12,6 +12,7 @@ ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "${ROOT}"
 # shellcheck source=bin/rust-toolchain.sh
 source ./bin/rust-toolchain.sh
+disable_rust_wrappers
 
 # Read the MSRV deterministically from the root Cargo.toml.
 msrv="$(sed -nE 's/^rust-version *= *"(1\.[0-9]+).*/\1/p' Cargo.toml | head -1)"
