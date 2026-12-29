@@ -9,7 +9,7 @@
 #   --base REF   diff REF..HEAD plus working tree and untracked files
 #
 # Formats (default: env):
-#   --format=env     POSIX sh assignments (rust, crates, cross, docs, site, scripts, ci, benches, fuzz)
+#   --format=env     POSIX sh assignments (rust, crates, cross, docs, packages, site, scripts, ci, benches, fuzz)
 #   --format=human   human-readable summary
 set -eu
 
@@ -67,6 +67,7 @@ need_opcs=false
 need_cli=false
 cross=false
 docs=false
+packages=false
 site=false
 scripts=false
 ci=false
@@ -76,6 +77,12 @@ fuzz=false
 classify_path() {
   p="${1#./}"
   [ -n "$p" ] || return 0
+  case "$p" in
+    LICENSE* | .gitignore | opcs/LICENSE* | opcs-core/LICENSE* | opcs-cli/LICENSE* | opcs-fake/LICENSE* | \
+      opcs/*.md | opcs-core/*.md | opcs-cli/*.md | opcs-fake/*.md)
+      packages=true
+      ;;
+  esac
   # Files that the doctests and opcs-core/tests read.
   case "$p" in
     opcs/*.md | opcs-core/*.md | opcs-cli/* | opcs-fake/*.md | README.md | CLAUDE.md | tasks.md | \
@@ -181,6 +188,7 @@ done <"$tmp_list"
 
 crates=""
 if [ "$rust" = true ]; then
+  packages=true
   if [ "$need_opcs" = true ]; then
     crates="-p opcs-core -p opcs-fake -p opcs-cli -p opcs"
   elif [ "$need_cli" = true ]; then
@@ -196,6 +204,7 @@ case "$format" in
     printf "crates='%s'\n" "$crates"
     printf "cross=%s\n" "$cross"
     printf "docs=%s\n" "$docs"
+    printf "packages=%s\n" "$packages"
     printf "site=%s\n" "$site"
     printf "scripts=%s\n" "$scripts"
     printf "ci=%s\n" "$ci"
@@ -207,6 +216,7 @@ case "$format" in
     printf 'crates: %s\n' "${crates:-none}"
     printf 'cross: %s\n' "$cross"
     printf 'docs: %s\n' "$docs"
+    printf 'packages: %s\n' "$packages"
     printf 'site: %s\n' "$site"
     printf 'scripts: %s\n' "$scripts"
     printf 'ci: %s\n' "$ci"

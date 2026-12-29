@@ -106,6 +106,7 @@ rust=true
 crates="-p opcs-core -p opcs-fake -p opcs-cli -p opcs"
 cross=false
 docs=true
+packages=true
 site=true
 scripts=true
 ci=true
@@ -160,12 +161,12 @@ if [ "$changed" = yes ]; then
   fi
 
   if [ "$list_only" = no ]; then
-    printf 'ci-local (%s, changed in %s): rust=%s crates="%s" cross=%s docs=%s site=%s scripts=%s ci=%s benches=%s fuzz=%s\n' \
-      "$mode" "$changed_scope" "$rust" "$crates" "$cross" "$docs" "$site" "$scripts" "$ci" "$benches" "$fuzz" >&2
+    printf 'ci-local (%s, changed in %s): rust=%s crates="%s" cross=%s docs=%s packages=%s site=%s scripts=%s ci=%s benches=%s fuzz=%s\n' \
+      "$mode" "$changed_scope" "$rust" "$crates" "$cross" "$docs" "$packages" "$site" "$scripts" "$ci" "$benches" "$fuzz" >&2
   fi
 fi
 
-if [ "$list_only" = no ] && { [ "$rust" = true ] || [ "$cross" = true ] || [ "$benches" = true ] || [ "$fuzz" = true ]; }; then
+if [ "$list_only" = no ] && { [ "$packages" = true ] || [ "$cross" = true ] || [ "$benches" = true ] || [ "$fuzz" = true ]; }; then
   # shellcheck source=bin/rust-toolchain.sh
   . "$root/bin/rust-toolchain.sh"
   select_workspace_rust "$root" || exit 1
@@ -284,7 +285,7 @@ if [ "$cross" = true ] && { [ "$rust" = false ] || [ "$cli_only" = yes ] || [ "$
   gate cross-test "$root" 'cargo test -p opcs-core --test main && cargo test --doc --workspace --all-features'
 fi
 
-if [ "$changed" = no ] && [ "$mode" != "--smoke" ] || { [ "$changed" = yes ] && { [ "$rust" = true ] || [ "$docs" = true ]; }; }; then
+if [ "$packages" = true ] && { [ "$changed" = yes ] || [ "$mode" != "--smoke" ]; }; then
   gate packages-check "$root" 'sh bin/check-packages'
 fi
 

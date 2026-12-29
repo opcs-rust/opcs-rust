@@ -185,6 +185,11 @@ submit them to `microsoft/winget-pkgs` as one pull request per version.
 
 ## Done
 
+- [x] Derive the package licence checklist from `Cargo.toml`. Tested a
+  missing BSD text in an isolated checkout on 29 December. All four
+  packages failed the check until the file was restored. Unrelated
+  documentation edits now skip the Cargo package listing.
+
 - [x] Translate the theme and text-size choices in all five languages,
   keep header menus and enlarged text within narrow screens, and preserve
   the locale of the Chapters link on 404 pages. On 29 December, Chromium

@@ -38,6 +38,9 @@ When `CARGO_NEXTEST=0` is set or `cargo-nextest` is unavailable, `bin/ci-local` 
 - `crates`: `"-p opcs-core -p opcs-fake -p opcs-cli -p opcs"` when `opcs/`, `opcs-core/`, `opcs-fake/`, or root workspace files change; `"-p opcs-cli -p opcs"` when only `opcs-cli/` changes; `""` when `rust=false`.
 - `cross`: `true` for files that the doctests or `opcs-core/tests` read: crate `*.md`, `README.md`, `CLAUDE.md`, `tasks.md`, `spec/*`, `skills/*`, `opcs-cli/*`, and the website's `src/` and `locales/`.
 - `docs`: `true` for `*.md`, `spec/*`, `skills/*`, `container/*.md`, `llms.txt`, `llms.json`, `LICENSE*` (root and crates), `LICENSES/*`, `.gitignore`.
+- `packages`: `true` for Rust edits, root or crate licence files, crate
+  Markdown and `.gitignore`. Unrelated documentation changes skip Cargo's
+  package listing.
 - `site`: `true` for `opcs-rust.github.io/*`.
 - `scripts`: `true` for `bin/*`, `.githooks/*`, `Makefile`, `Containerfile`, `.containerignore`, `container/*` (non-Markdown).
 - `ci`: `true` for `.github/*`.
@@ -58,7 +61,7 @@ When `CARGO_NEXTEST=0` is set or `cargo-nextest` is unavailable, `bin/ci-local` 
 | `rust-test` (`nextest --profile ci` + `cargo test --doc`) | deferred | when `rust=true` (`--fast`/`--full`) | yes | yes | `test`, `windows` (`cargo test --all`) |
 | `rust-doc` (`RUSTDOCFLAGS="-D warnings" cargo doc --no-deps`) | deferred | when `rust=true` (`--fast`/`--full`) | yes | yes | `test` |
 | `cross-test` (`opcs-core` integration tests + doctests) | deferred | when `cross=true`, unless `rust-test` includes them | in `rust-test` | in `rust-test` | `test` |
-| `packages-check` (`bin/check-packages`, licence texts) | deferred | when `rust`/`docs` | yes | yes | `test` |
+| `packages-check` (`bin/check-packages`, licence texts) | deferred | when `packages=true` | yes | yes | `test` |
 | `benches-check` (`benches`: `cargo check --all-targets`) | deferred | when `benches=true` | yes | yes | `tools` |
 | `fuzz-check` (`fuzz`: `cargo check --all-targets`) | deferred | when `fuzz=true` | yes | yes | `tools` |
 | `site-check` (`opcs-rust.github.io`: `pnpm run check`, `pnpm run test`) | deferred | when `site=true` | yes | yes | `site` |

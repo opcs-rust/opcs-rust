@@ -47,13 +47,14 @@ assert_not_contains() {
 }
 
 # 1. Test bin/ci-changes classification via --stdin and --format=env|human.
-rust="" crates="" cross="" docs="" site="" scripts="" ci="" benches="" fuzz=""
+rust="" crates="" cross="" docs="" packages="" site="" scripts="" ci="" benches="" fuzz=""
 classify_stdin() {
   printf '%s\n' "$@" | "$root/bin/ci-changes" --stdin --format=env
 }
 
 eval "$(classify_stdin 'opcs/src/code.rs')"
 assert_eq "$rust" "true" "opcs/ rust"
+assert_eq "$packages" "true" "Rust changes check packages"
 assert_eq "$crates" "-p opcs-core -p opcs-fake -p opcs-cli -p opcs" "opcs/ crates"
 
 eval "$(classify_stdin 'opcs-fake/src/lib.rs')"
@@ -101,6 +102,10 @@ assert_eq "$cross" "true" "crate README is a doctest"
 eval "$(classify_stdin 'opcs/LICENSE-MIT' 'opcs-core/LICENSES')"
 assert_eq "$rust" "false" "crate licence rust"
 assert_eq "$docs" "true" "crate licence docs"
+assert_eq "$packages" "true" "crate licence package check"
+
+eval "$(classify_stdin 'LICENSES/bsd-3-clause/index.md')"
+assert_eq "$packages" "true" "workspace licence package check"
 
 eval "$(classify_stdin 'bin/ci-local')"
 assert_eq "$rust" "false" "scripts-only rust"
@@ -156,7 +161,7 @@ mkdir -p "$docs_repo/bin" "$docs_repo/spec" "$fake_bin"
 cp "$root/bin/ci-changes" "$docs_repo/bin/ci-changes"
 cp "$root/bin/ci-local" "$docs_repo/bin/ci-local"
 cp "$root/bin/check-docs" "$docs_repo/bin/check-docs"
-printf '#!/bin/sh\nexit 0\n' >"$docs_repo/bin/check-packages"
+cp "$root/bin/check-packages" "$docs_repo/bin/"
 printf '#!/bin/sh\nexit 0\n' >"$docs_repo/bin/check-container"
 printf '#!/bin/sh\nexit 0\n' >"$docs_repo/bin/check-shell"
 chmod +x "$docs_repo/bin/"*
@@ -261,6 +266,7 @@ assert_not_contains "$docs_list" "rust-fmt" "docs-only list skips rust-fmt"
 assert_not_contains "$docs_list" "rust-clippy" "docs-only list skips rust-clippy"
 assert_not_contains "$docs_list" "rust-test-smoke" "docs-only list skips rust-test-smoke"
 assert_not_contains "$docs_list" "cross-test" "docs that no test reads skip cross-test"
+assert_not_contains "$docs_list" "packages-check" "unrelated docs skip package listing"
 
 # shellcheck disable=SC2031 # intentional subshell PATH isolation
 if ! (cd "$docs_repo" && PATH="$fake_bin:$PATH" ./bin/ci-local --changed >/dev/null 2>&1); then
@@ -275,6 +281,41 @@ fi
 
 printf '# Updated\n' >"$docs_repo/README.md"
 assert_contains "$(cd "$docs_repo" && ./bin/ci-local --changed --list)" "cross-test" "README change lists cross-test"
+touch "$docs_repo/LICENSE-MIT"
+assert_contains "$(cd "$docs_repo" && ./bin/ci-local --changed --list)" "packages-check" "licence change checks packages"
+
+# A licence deleted from the workspace disappears from every package listing.
+# The declaration in Cargo.toml must still require it (spec/08 rule 7).
+(
+  cd "$docs_repo"
+  # shellcheck disable=SC2031 # use the original PATH outside the toolchain test
+  export PATH="$docs_repo/bin:$PATH"
+  printf '[workspace.package]\nlicense = "MIT OR BSD-3-Clause"\n' >Cargo.toml
+  mkdir -p LICENSES/mit LICENSES/bsd-3-clause
+  bsd=LICENSES/bsd-3-clause/index.md
+  for file in LICENSE.md LICENSE-APACHE LICENSE-MIT LICENSES/mit/index.md "$bsd"; do
+    echo "sample $file" >"$file"
+  done
+  for crate in opcs opcs-core opcs-cli opcs-fake; do
+    mkdir "$crate"
+    cp -R LICENSE* "$crate/"
+  done
+  cat >bin/cargo <<'EOF'
+#!/bin/sh
+set -eu
+[ "$1 $2 $3 $4" = "package --list --allow-dirty -p" ] || exit 2
+cd "$5"
+find LICENSE* -type f
+EOF
+  chmod +x bin/cargo
+  bin/check-packages || fail "complete licences rejected"
+  echo 'different' >"opcs/$bsd"
+  if bin/check-packages 2>/dev/null; then fail "changed crate licence accepted"; fi
+  for file in "$bsd" ./*/"$bsd"; do : >"$file"; done
+  if bin/check-packages 2>/dev/null; then fail "empty workspace licence accepted"; fi
+  rm "$bsd" ./*/"$bsd"
+  if bin/check-packages 2>/dev/null; then fail "missing licence accepted"; fi
+)
 
 # Non-ASCII paths must not be C-quoted, and a move out of opcs/ must count.
 paths_repo="$tmpdir/paths-repo"

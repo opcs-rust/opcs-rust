@@ -4,12 +4,32 @@
 set -eu
 cd "$(dirname "$0")/.."
 
+# A glob of the files still present would silently drop a deleted licence.
+if ! texts="$(LC_ALL=C awk -F '"' '
+  /^\[/ { workspace = ($0 == "[workspace.package]") }
+  workspace && /^license *= *"/ {
+    declarations++
+    n = split($2, ids, " OR ")
+    for (i = 1; i <= n; i++) {
+      if (ids[i] !~ /^[A-Za-z0-9.-]+$/) exit 1
+      print "LICENSES/" tolower(ids[i]) "/index.md"
+    }
+  }
+  END { if (declarations != 1 || !n) exit 1 }
+' Cargo.toml)"; then
+  echo "error: expected a workspace licence expression of SPDX identifiers joined by OR" >&2
+  exit 1
+fi
+
 bad=0
 for crate in opcs opcs-core opcs-cli opcs-fake; do
   list="$(cargo package --list --allow-dirty -p "$crate")"
-  for file in LICENSE.md LICENSE-MIT LICENSE-APACHE LICENSES/*/index.md; do
+  for file in LICENSE.md LICENSE-MIT LICENSE-APACHE $texts; do
     if ! printf '%s\n' "$list" | grep -qxF "$file"; then
       echo "error: the $crate package lacks $file" >&2
+      bad=1
+    elif [ ! -s "$file" ] || ! cmp -s "$file" "$crate/$file"; then
+      echo "error: $crate/$file is empty, missing or differs from $file" >&2
       bad=1
     fi
   done

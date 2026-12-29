@@ -37,7 +37,11 @@ How the workspace is divided. Project behaviour, not part of the NCCS.
    manifest to match the one prepared for publication before generating
    winget manifests. Actions are pinned to commit hashes.
 7. Each published crate includes the texts of the licences it offers.
-   `bin/check-packages` verifies this.
+   `bin/check-packages` derives the required `LICENSES/<id>/index.md`
+   paths from the workspace's OR-separated licence identifiers in
+   `Cargo.toml`, using lowercase directory names. Require each text,
+   `LICENSE.md`, `LICENSE-MIT` and `LICENSE-APACHE` in Cargo's package
+   listing. Each file must be nonempty and match the workspace copy.
 8. The winget package is `opcs-rust.opcs`, with the name and moniker `opcs`, so
    that `winget install opcs` finds it. `bin/make-winget` writes its
    manifests from `SHA256SUMS`, and the release workflow validates them and
