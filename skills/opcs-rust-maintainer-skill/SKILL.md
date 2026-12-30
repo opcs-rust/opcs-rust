@@ -61,7 +61,9 @@ make publish                                # website: subtree split to ../opcs-
 
 crates.io publishing happens only when the maintainer asks: `opcs-core`, `opcs-fake`, `opcs-cli`, then `opcs`.
 If a publish login is missing or fails, stop and report. Pushing the tag builds the binaries for
-macOS, Linux and Windows, and tests the winget manifests (spec/08). After publication, verify all
+macOS, Linux and Windows, tests the winget manifests, Chocolatey package (`bin/make-choco`,
+spec/08 rule 12), and Scoop manifest (`bin/make-scoop`, spec/08 rule 13), and pushes to
+Chocolatey / Scoop when `CHOCOLATEY_API_KEY` / `SCOOP_BUCKET_TOKEN` are configured. After publication, verify all
 eight downloaded archives with `bin/check-release VERSION DIR` (spec/08 rule 6) and build the
 Homebrew formula and bottles with `bin/make-homebrew VERSION DIR OUT` (spec/08 rule 10). The full
 procedure is in `tasks.md`.

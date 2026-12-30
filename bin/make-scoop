@@ -1,0 +1,83 @@
+#!/bin/sh
+# Write the Scoop manifest for a release (spec/08 rule 13), from the checksums
+# of its published Windows archives. Needs no network.
+#
+# Usage: bin/make-scoop VERSION SHA256SUMS OUT
+#
+#   bin/make-scoop 0.6.1 SHA256SUMS target/scoop
+#
+# The manifest goes to OUT/bucket/opcs.json, the path it has in
+# https://github.com/opcs-rust/scoop-bucket.
+set -eu
+
+[ $# -eq 3 ] || {
+  echo "usage: bin/make-scoop VERSION SHA256SUMS OUT" >&2
+  exit 64
+}
+version="$1"
+sums="$2"
+out="$3"
+repo="https://github.com/opcs-rust/opcs-rust"
+file="$out/bucket/opcs.json"
+
+# Print the lowercase SHA-256 checksum of an archive, requiring exactly one
+# 64-digit hexadecimal entry in SHA256SUMS.
+checksum() {
+  if ! sum="$(LC_ALL=C awk -v name="$1" '
+    $2 == name {
+      count++
+      if (NF != 2 || length($1) != 64 || $1 ~ /[^0-9a-fA-F]/) bad = 1
+      digest = tolower($1)
+    }
+    END { if (bad || count != 1) exit 1; print digest }
+  ' "$sums")"; then
+    echo "error: $sums has no single SHA-256 checksum for $1" >&2
+    exit 1
+  fi
+  printf '%s\n' "$sum"
+}
+
+x64="opcs-$version-x86_64-pc-windows-msvc.zip"
+arm64="opcs-$version-aarch64-pc-windows-msvc.zip"
+x64_sum="$(checksum "$x64")"
+arm64_sum="$(checksum "$arm64")"
+
+mkdir -p "$out/bucket"
+
+cat >"$file" <<EOF
+{
+  "version": "$version",
+  "description": "Parse, check, and fake OPCS-4 procedure codes (ships no classification content)",
+  "homepage": "https://opcs-rust.github.io/",
+  "license": "MIT OR Apache-2.0 OR BSD-3-Clause OR GPL-2.0-only OR GPL-3.0-only OR OGL-UK-3.0 OR CC-BY-SA-4.0",
+  "architecture": {
+    "64bit": {
+      "url": "$repo/releases/download/v$version/$x64",
+      "hash": "$x64_sum"
+    },
+    "arm64": {
+      "url": "$repo/releases/download/v$version/$arm64",
+      "hash": "$arm64_sum"
+    }
+  },
+  "bin": "opcs.exe",
+  "checkver": {
+    "github": "$repo"
+  },
+  "autoupdate": {
+    "architecture": {
+      "64bit": {
+        "url": "$repo/releases/download/v\$version/opcs-\$version-x86_64-pc-windows-msvc.zip"
+      },
+      "arm64": {
+        "url": "$repo/releases/download/v\$version/opcs-\$version-aarch64-pc-windows-msvc.zip"
+      }
+    },
+    "hash": {
+      "url": "\$baseurl/SHA256SUMS"
+    }
+  }
+}
+EOF
+
+printf '%s\n' "$file"

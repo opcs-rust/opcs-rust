@@ -85,3 +85,20 @@ How the workspace is divided. Project behaviour, not part of the NCCS.
     `1aca580c99dd89b45fde9fb3adbd85852506b1c8d70f0cb80db3a5a684e9eca3`.
     Stop on a failed download or checksum mismatch. Install the verified
     file with mode 0644 so apt can read it, and use it only for this source.
+12. The Chocolatey package is `opcs`, so that `choco install opcs` installs it
+    on Windows (x64 and arm64). `bin/make-choco` writes its `.nuspec`,
+    install script, verification file and licence text from `SHA256SUMS`.
+    Before writing files, require exactly one 64-digit hexadecimal digest per
+    Windows archive. The release workflow packs the `.nupkg`, installs from
+    it on Windows x64 and arm64, runs the same CLI checks as rule 6,
+    uninstalls it, and pushes the `.nupkg` to the Chocolatey Community
+    Repository when `CHOCOLATEY_API_KEY` is configured.
+13. The Scoop manifest is `bucket/opcs.json`, in the bucket repository
+    `opcs-rust/scoop-bucket`, so that `scoop bucket add opcs-rust https://github.com/opcs-rust/scoop-bucket`
+    and `scoop install opcs-rust/opcs` install `opcs` on Windows (x64 and
+    arm64). `bin/make-scoop` writes `bucket/opcs.json` from `SHA256SUMS`.
+    Before writing files, require exactly one 64-digit hexadecimal digest per
+    Windows archive. The release workflow installs from the generated
+    manifest on Windows x64 and arm64, runs the same CLI checks as rule 6,
+    uninstalls it, and updates `opcs-rust/scoop-bucket` when
+    `SCOOP_BUCKET_TOKEN` is configured.

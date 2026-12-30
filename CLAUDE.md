@@ -27,6 +27,8 @@ Index of Standards, and a release-file loader. Plus the website.
 - Licence texts in every crate package: `bin/check-packages`; Markdown
   hygiene: `bin/check-docs`
 - Winget manifests for a release: `bin/make-winget` (spec/08 rule 8)
+- Chocolatey package source for a release: `bin/make-choco` (spec/08 rule 12)
+- Scoop manifest for a release: `bin/make-scoop` (spec/08 rule 13)
 - Check all eight downloaded archives with `bin/check-release VERSION DIR`
   (spec/08 rule 6). Build the Homebrew formula and bottles with
   `bin/make-homebrew VERSION DIR OUT` (spec/08 rule 10). Both commands
