@@ -293,6 +293,22 @@ jobs:
         with:
           name: winget
           path: winget
+      - name: Write the Chocolatey package source
+        run: |
+          set -euo pipefail
+          bin/make-choco "${TAG#v}" dist/SHA256SUMS choco
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: choco
+          path: choco
+      - name: Write the Scoop manifest
+        run: |
+          set -euo pipefail
+          bin/make-scoop "${TAG#v}" dist/SHA256SUMS scoop
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: scoop
+          path: scoop
 
   # Install the published archives as winget will, before the manifests are
   # submitted to microsoft/winget-pkgs.
@@ -349,3 +365,159 @@ jobs:
           winget uninstall --manifest "winget/manifests/o/opcs-rust/opcs/$version" `
             --disable-interactivity --accept-source-agreements
           if (Get-Command opcs -ErrorAction SilentlyContinue) { throw 'opcs is still installed' }
+
+  # Pack and test the Chocolatey package on Windows x64 and arm64 (spec/08 rule 12).
+  choco:
+    name: choco ${{ matrix.arch }}
+    needs: release
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { os: windows-latest, arch: x64 }
+          - { os: windows-11-arm, arch: arm64 }
+    runs-on: ${{ matrix.os }}
+    defaults:
+      run:
+        shell: pwsh
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: choco
+          path: choco
+      - name: Pack and install locally
+        run: |
+          $PSNativeCommandUseErrorActionPreference = $true
+          $version = $env:TAG.TrimStart('v')
+          New-Item -ItemType Directory -Force -Path choco-pkg | Out-Null
+          choco pack choco/opcs.nuspec --outputdirectory choco-pkg --no-progress
+          choco install opcs --version $version --source "$PWD/choco-pkg" --yes --no-progress
+      - name: Run opcs, then uninstall it
+        run: |
+          $version = $env:TAG.TrimStart('v')
+          $reported = @(opcs --version)
+          if ($LASTEXITCODE -ne 0 -or $reported.Count -ne 1 -or $reported[0] -cne "opcs $version") { throw 'wrong version' }
+          $parsed = @(opcs parse H22.9)
+          if ($LASTEXITCODE -ne 0 -or $parsed.Count -ne 1 -or $parsed[0] -notmatch 'Lower Digestive Tract') { throw 'parse failed' }
+          opcs check Z94.2 M10.4
+          if ($LASTEXITCODE -ne 1) { throw "check exited $LASTEXITCODE, not 1" }
+          $episodes = @(opcs fake --count 2)
+          if ($LASTEXITCODE -ne 0 -or $episodes.Count -ne 2 -or @($episodes -match '^\s*$').Count -ne 0) { throw 'fake failed' }
+          $PSNativeCommandUseErrorActionPreference = $true
+          choco uninstall opcs --yes --no-progress
+          if (Get-Command opcs -ErrorAction SilentlyContinue) { throw 'opcs is still installed' }
+      - name: Upload tested nupkg
+        if: matrix.arch == 'x64'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: choco-nupkg
+          path: choco-pkg/*.nupkg
+          if-no-files-found: error
+
+  # Publish the tested Chocolatey package when CHOCOLATEY_API_KEY is configured.
+  choco-publish:
+    name: choco publish
+    needs: [release, choco]
+    runs-on: windows-latest
+    defaults:
+      run:
+        shell: pwsh
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: choco-nupkg
+          path: choco-pkg
+      - name: Push to Chocolatey Community Repository
+        env:
+          CHOCOLATEY_API_KEY: ${{ secrets.CHOCOLATEY_API_KEY }}
+        run: |
+          if ([string]::IsNullOrWhiteSpace($env:CHOCOLATEY_API_KEY)) {
+            Write-Host 'CHOCOLATEY_API_KEY is not configured; skipping push (download choco-nupkg artifact to push manually).'
+            exit 0
+          }
+          $PSNativeCommandUseErrorActionPreference = $true
+          $version = $env:TAG.TrimStart('v')
+          $nupkg = "choco-pkg/opcs.$version.nupkg"
+          if (-not (Test-Path $nupkg)) { throw "missing $nupkg" }
+          choco push $nupkg --source https://push.chocolatey.org/ --api-key $env:CHOCOLATEY_API_KEY --no-progress
+
+  # Install the published archives via Scoop on Windows x64 and arm64 (spec/08 rule 13).
+  scoop:
+    name: scoop ${{ matrix.arch }}
+    needs: release
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { os: windows-latest, arch: x64, scoop_arch: 64bit }
+          - { os: windows-11-arm, arch: arm64, scoop_arch: arm64 }
+    runs-on: ${{ matrix.os }}
+    defaults:
+      run:
+        shell: pwsh
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: scoop
+          path: scoop
+      - name: Set up Scoop and install locally
+        env:
+          SCOOP_ARCH: ${{ matrix.scoop_arch }}
+        run: |
+          $PSNativeCommandUseErrorActionPreference = $true
+          if (-not (Get-Command scoop -ErrorAction SilentlyContinue)) {
+            Invoke-RestMethod -Uri https://get.scoop.sh -OutFile install-scoop.ps1
+            .\install-scoop.ps1 -RunAsAdmin
+          }
+          $shims = Join-Path $HOME 'scoop\shims'
+          $env:PATH = "$shims;$env:PATH"
+          $shims >> $env:GITHUB_PATH
+          scoop install --arch $env:SCOOP_ARCH "$PWD/scoop/bucket/opcs.json"
+      - name: Run opcs, then uninstall it
+        run: |
+          $version = $env:TAG.TrimStart('v')
+          $reported = @(opcs --version)
+          if ($LASTEXITCODE -ne 0 -or $reported.Count -ne 1 -or $reported[0] -cne "opcs $version") { throw 'wrong version' }
+          $parsed = @(opcs parse H22.9)
+          if ($LASTEXITCODE -ne 0 -or $parsed.Count -ne 1 -or $parsed[0] -notmatch 'Lower Digestive Tract') { throw 'parse failed' }
+          opcs check Z94.2 M10.4
+          if ($LASTEXITCODE -ne 1) { throw "check exited $LASTEXITCODE, not 1" }
+          $episodes = @(opcs fake --count 2)
+          if ($LASTEXITCODE -ne 0 -or $episodes.Count -ne 2 -or @($episodes -match '^\s*$').Count -ne 0) { throw 'fake failed' }
+          $PSNativeCommandUseErrorActionPreference = $true
+          scoop uninstall opcs
+          if (Get-Command opcs -ErrorAction SilentlyContinue) { throw 'opcs is still installed' }
+
+  # Push the tested Scoop manifest to opcs-rust/scoop-bucket when SCOOP_BUCKET_TOKEN is set.
+  scoop-publish:
+    name: scoop publish
+    needs: [release, scoop]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: scoop
+          path: scoop
+      - name: Push manifest to opcs-rust/scoop-bucket
+        env:
+          SCOOP_BUCKET_TOKEN: ${{ secrets.SCOOP_BUCKET_TOKEN }}
+        run: |
+          set -euo pipefail
+          if [ -z "$SCOOP_BUCKET_TOKEN" ]; then
+            echo "SCOOP_BUCKET_TOKEN is not configured; skipping push (download scoop artifact to update opcs-rust/scoop-bucket manually)."
+            exit 0
+          fi
+          version="${TAG#v}"
+          git clone "https://x-access-token:${SCOOP_BUCKET_TOKEN}@github.com/opcs-rust/scoop-bucket.git" bucket-repo
+          mkdir -p bucket-repo/bucket
+          cp scoop/bucket/opcs.json bucket-repo/bucket/opcs.json
+          cd bucket-repo
+          if git diff --quiet bucket/opcs.json; then
+            echo "opcs $version is already up to date in opcs-rust/scoop-bucket"
+            exit 0
+          fi
+          git config user.name "opcs-rust release"
+          git config user.email "release@opcs-rust.github.io"
+          git add bucket/opcs.json
+          git commit -m "opcs $version"
+          git push origin HEAD:main

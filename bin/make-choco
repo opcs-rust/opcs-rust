@@ -1,0 +1,129 @@
+#!/bin/sh
+# Write the Chocolatey package source for a release (spec/08 rule 12), from the
+# checksums of its published Windows archives. Needs no network.
+#
+# Usage: bin/make-choco VERSION SHA256SUMS OUT
+#
+#   bin/make-choco 0.6.1 SHA256SUMS target/choco
+#
+# The files go to OUT (opcs.nuspec and tools/*), ready for `choco pack`.
+set -eu
+
+[ $# -eq 3 ] || {
+  echo "usage: bin/make-choco VERSION SHA256SUMS OUT" >&2
+  exit 64
+}
+version="$1"
+sums="$2"
+out="$3"
+repo="https://github.com/opcs-rust/opcs-rust"
+root="$(CDPATH='' cd -- "$(dirname -- "$0")/.." && pwd)"
+
+# Print the lowercase SHA-256 checksum of an archive, requiring exactly one
+# 64-digit hexadecimal entry in SHA256SUMS.
+checksum() {
+  if ! sum="$(LC_ALL=C awk -v name="$1" '
+    $2 == name {
+      count++
+      if (NF != 2 || length($1) != 64 || $1 ~ /[^0-9a-fA-F]/) bad = 1
+      digest = tolower($1)
+    }
+    END { if (bad || count != 1) exit 1; print digest }
+  ' "$sums")"; then
+    echo "error: $sums has no single SHA-256 checksum for $1" >&2
+    exit 1
+  fi
+  printf '%s\n' "$sum"
+}
+
+x64="opcs-$version-x86_64-pc-windows-msvc.zip"
+arm64="opcs-$version-aarch64-pc-windows-msvc.zip"
+x64_sum="$(checksum "$x64")"
+arm64_sum="$(checksum "$arm64")"
+x64_url="$repo/releases/download/v$version/$x64"
+arm64_url="$repo/releases/download/v$version/$arm64"
+
+if [ ! -s "$root/LICENSE.md" ]; then
+  echo "error: missing $root/LICENSE.md" >&2
+  exit 1
+fi
+
+mkdir -p "$out/tools"
+
+cat >"$out/opcs.nuspec" <<EOF
+<?xml version="1.0" encoding="utf-8"?>
+<package xmlns="http://schemas.microsoft.com/packaging/2015/06/nuspec.xsd">
+  <metadata>
+    <id>opcs</id>
+    <version>$version</version>
+    <packageSourceUrl>$repo</packageSourceUrl>
+    <owners>opcs-rust</owners>
+    <title>opcs</title>
+    <authors>Joel Parker Henderson</authors>
+    <projectUrl>https://opcs-rust.github.io/</projectUrl>
+    <licenseUrl>$repo/blob/v$version/LICENSE.md</licenseUrl>
+    <requireLicenseAcceptance>false</requireLicenseAcceptance>
+    <projectSourceUrl>$repo</projectSourceUrl>
+    <docsUrl>https://opcs-rust.github.io/</docsUrl>
+    <bugTrackerUrl>$repo/issues</bugTrackerUrl>
+    <tags>opcs opcs-4 nhs healthcare clinical-coding cli</tags>
+    <summary>Parse, check, and fake OPCS-4 procedure codes</summary>
+    <description>Parse and check OPCS-4 codes, list chapters and standards, query your own release file, and generate synthetic episodes. It ships no classification content.
+
+Independent work, not affiliated with or endorsed by NHS England.</description>
+    <releaseNotes>$repo/releases/tag/v$version</releaseNotes>
+  </metadata>
+  <files>
+    <file src="tools\**" target="tools" />
+  </files>
+</package>
+EOF
+
+cat >"$out/tools/chocolateyinstall.ps1" <<EOF
+\$ErrorActionPreference = 'Stop'
+
+\$toolsDir = Split-Path -Parent \$MyInvocation.MyCommand.Definition
+\$osArch = [System.Runtime.InteropServices.RuntimeInformation]::OSArchitecture
+
+if (\$osArch -eq [System.Runtime.InteropServices.Architecture]::Arm64) {
+  \$url = '$arm64_url'
+  \$checksum = '$arm64_sum'
+} elseif (\$osArch -eq [System.Runtime.InteropServices.Architecture]::X64) {
+  \$url = '$x64_url'
+  \$checksum = '$x64_sum'
+} else {
+  throw "Unsupported Windows architecture: \$osArch (expected X64 or Arm64)"
+}
+
+\$packageArgs = @{
+  PackageName   = \$env:ChocolateyPackageName
+  UnzipLocation = \$toolsDir
+  Url           = \$url
+  Checksum      = \$checksum
+  ChecksumType  = 'sha256'
+}
+
+Install-ChocolateyZipPackage @packageArgs
+EOF
+
+cat >"$out/tools/VERIFICATION.txt" <<EOF
+VERIFICATION
+Verification is intended to assist the Chocolatey moderators and community
+in verifying that this package's contents are trustworthy.
+
+The opcs $version Windows binaries are downloaded directly from the official
+GitHub release for tag v$version:
+
+  x64:   $x64_url
+         SHA-256: $x64_sum
+
+  arm64: $arm64_url
+         SHA-256: $arm64_sum
+
+Checksums match the release manifest at:
+  $repo/releases/download/v$version/SHA256SUMS
+EOF
+
+cp "$root/LICENSE.md" "$out/tools/LICENSE.txt"
+
+printf '%s\n' "$out"

@@ -3,7 +3,7 @@
 Notable changes to the `opcs` crates, newest first. All four crates share one
 version. While it is `0.x`, a minor release may break compatibility.
 
-## Unreleased
+## 0.6.1 (2026-12-30)
 
 - `opcs title` and `opcs search` report invalid codes or empty queries
   before opening the release file, so invalid requests no longer wait for

@@ -26,8 +26,8 @@ is complete on GitHub `main`:
   merging `85fa682` (the duplicate `fuzz/Cargo.toml` MSRV commit) into
   `main` via PR and fast-forwarding GitLab and Codefloe to GitHub `main`.
 - [External review](#needs-external-input) and [winget approval](#windows-winget)
-  remain open. The [NHS clarification draft](docs/audits/2026-12-28-nccs.md)
-  is unsent.
+  remain open. The NHS England clarification email for Chapter J (`J79`)
+  and retired code `H07.3` (`information.standards@nhs.net`) is unsent.
 
 ## Needs external input
 
@@ -39,6 +39,12 @@ is complete on GitHub `main`:
   spec/05-release-file.md: tab-separated, code with or without the dot,
   3-character rows as category headings. Fix spec/05 first if it differs.
   Never commit the file (`.gitignore` blocks `/data/` and `OPCS4*.txt`).
+- [ ] **Ask NHS England (`information.standards@nhs.net`) to clarify two
+  NCCS OPCS-4 (2026) v13.1 vs OPCS-4.11 Tabular List differences:**
+  (1) Chapter J heading (printed p. 78) ends at J78, whereas PGCS23
+  (pp. 57–59) uses J79.1/J79.9 and the Tabular List includes J79;
+  (2) the Tabular List marks H07.3 retired, whereas PRule 6 (p. 24)
+  lists H07.5 but omits H07.3.
 - [ ] **Native-speaker review of the website translations**, especially the
   Welsh (cy-gb, cy-001) and Hindi (hi-in, hi-001) medical terms, plus
   zh-cn/zh-001 and ar-eg/ar-001. Content: `opcs-rust.github.io/locales/`;
@@ -53,13 +59,13 @@ is complete on GitHub `main`:
   before Z for the same intervention. Keep a warning and exit 0 when
   the intervention is ambiguous. Test harvest, biopsy and ordinary
   ordering separately (spec/03 rule 2).
-- [x] Restore the [December 22 audit](docs/audits/2026-12-22.md) from
-  `ac63e2a^` alongside the follow-up tasks below.
+- [x] Restore the December 22 audit from
+  `ac63e2a^` alongside the follow-up tasks below (archived in Git history).
 - [x] Fix retries that could replace published files or miss absent archives,
   and reject malformed winget digests. Both issues from `a7bdc4b` were
   fixed in `2286a25` (2026-12-25).
 
-## [December 26 audit](docs/audits/2026-12-26.md)
+## December 26 audit
 
 ### P0 (completed 2026-12-27, covered by `bin/test-container-gates`)
 
@@ -189,6 +195,29 @@ submit them to `microsoft/winget-pkgs` as one pull request per version.
   "awaiting Microsoft's review" notes (`git grep 515228`, in every locale),
   and run `make publish`.
 
+## Windows (Chocolatey)
+
+- [x] Added `bin/make-choco` (spec/08 rule 12), self-tests in `bin/test-ci-local`,
+  and Windows x64/arm64 pack/install/verify/uninstall + optional push jobs
+  in `.github/workflows/release.yml`.
+- [ ] Configure `CHOCOLATEY_API_KEY` in GitHub Actions secrets (from
+  https://community.chocolatey.org/account) so `release.yml` pushes
+  `opcs.<version>.nupkg` automatically to the Chocolatey Community Repository
+  (or download the `choco-nupkg` artifact and run `choco push`). Once
+  approved on CCR, document `choco install opcs` across READMEs and all 11
+  locales.
+
+## Windows (Scoop)
+
+- [x] Added `bin/make-scoop` (spec/08 rule 13), self-tests in `bin/test-ci-local`,
+  and Windows x64/arm64 install/verify/uninstall + optional bucket push jobs
+  in `.github/workflows/release.yml`.
+- [ ] Create `opcs-rust/scoop-bucket` and configure `SCOOP_BUCKET_TOKEN` in
+  GitHub Actions secrets so `release.yml` updates `bucket/opcs.json`
+  automatically on each release (or download the `scoop` artifact and push
+  `bucket/opcs.json`). Once live, document `scoop bucket add opcs-rust` and
+  `scoop install opcs-rust/opcs` across READMEs and all 11 locales.
+
 ## Debian and Ubuntu
 
 - [x] Publish `../apt` as the public repository `opcs-rust/apt`: bumped to
@@ -262,10 +291,11 @@ submit them to `microsoft/winget-pkgs` as one pull request per version.
   without printing any titles. Tested with synthetic rows only.
 
 - [x] Rechecked the Chapter J range and H07.3 against NCCS 2026 v13.1
-  and the OPCS-4.11 Tabular List. Recommend asking NHS England for
-  clarification. [Evidence and unsent draft](docs/audits/2026-12-28-nccs.md).
+  and the OPCS-4.11 Tabular List. Recommend asking NHS England
+  (`information.standards@nhs.net`) for clarification (tracked under
+  [Needs external input](#needs-external-input)).
 
-- [x] [Tested with Orca and Chromium](docs/audits/2026-12-28.md) and added
+- [x] Tested with Orca and Chromium and added
   row headers to chapter, sequencing and crate tables. The rendered site
   tests also compare the visible chapters with JSON-LD in all 11 locales.
 
@@ -286,7 +316,7 @@ submit them to `microsoft/winget-pkgs` as one pull request per version.
 - [x] Released 0.5.0 to crates.io, GitHub and the Homebrew tap, published the
   website, and tested the local Debian packages on Debian and Ubuntu for
   amd64 and arm64 (2026-12-25).
-- [x] Addressed the [December 25 audit](docs/audits/2026-12-25.md). Fixed
+- [x] Addressed the December 25 audit. Fixed
   release retries and winget checksums, release ordering and category
   lookups, padded keys, Rust toolchain selection and website metadata and
   navigation. Updated the Rust window to 1.99 through 1.101 (2026-12-25).
