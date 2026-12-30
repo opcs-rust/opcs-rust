@@ -22,9 +22,9 @@ is complete on GitHub `main`:
   archives and both OCI signatures offline, published and verified Homebrew
   `opcs-0.6.0` bottles and formula, and confirmed the weekly rescan passes
   on both published `v0.6.0` OCI digests (see [0.6.0 handoff](#060-handoff)).
-- [ ] Reconcile GitLab and Codefloe mirrors: both currently advertise
-  `refs/heads/main` at `85fa682` (non-fast-forward from GitHub `main`; not
-  force-pushed per `AGENTS.md` rule 4).
+- [x] Reconciled GitLab and Codefloe mirrors without force-pushing by
+  merging `85fa682` (the duplicate `fuzz/Cargo.toml` MSRV commit) into
+  `main` via PR and fast-forwarding GitLab and Codefloe to GitHub `main`.
 - [External review](#needs-external-input) and [winget approval](#windows-winget)
   remain open. The [NHS clarification draft](docs/audits/2026-12-28-nccs.md)
   is unsent.
