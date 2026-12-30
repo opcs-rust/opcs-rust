@@ -3,38 +3,28 @@
 Pending work for the opcs-rust workspace. Check items off in the same change
 that completes them.
 
-## Handoff for 29 December 2026
+## Handoff for 30 December 2026
 
-Resume on `review/release-file-check`. The local commits from `6231294`
-onward include the Orca table fixes, website translations and navigation,
-release checks, local CI fixes, CLI input and pipe handling, and the
-follow-up review fixes (Git hook env-var isolation when personal Git config
-is unreadable, standalone MSRV wrapper disabling and pinned `rustc` in
-`bin/test-ci-local`, narrow-viewport picker tooltip wrapping, and synced
-agent skills). Local `main` is at `3c6bd6e`. The review branch has not been
-pushed.
+All local backlog work from the 29 December handoff and the 0.6.0 release
+is complete on GitHub `main`:
 
-MSRV is already aligned with stable minus two: current stable Rust is
-`1.101.0` (`rust-toolchain.toml`), N-1 is `1.100`, and `rust-version` is
-`1.99` (`Cargo.toml`, `benches/Cargo.toml`, `.github/workflows/ci.yml`).
-
-At `44715c8`, all 15 gates in `bin/ci-local --full` passed. The run covered
-63 Rust tests and six doctests with 99.52% line coverage. Only
-`release_file::check_trud` was skipped. All eight Criterion cases also
-passed separately.
-
-- [ ] Review `git diff main...review/release-file-check`. When authorized,
-  push the branch and open a PR against protected `main`. Wait for
-  `CI passed` before merging. The branch already includes
-  `review/orca-navigation`.
-- [ ] After merge and publication approval, export the website from clean,
-  updated `main` with `make publish`. Verify the localized menus, table
-  navigation and 404 chapter links on the live site.
-- For the [0.6.0 handoff](#060-handoff), keep the existing tag at
-  `8f65985`. The new CLI fixes belong to a future release. The signed
-  workflow still needs both signing settings and explicit publication
-  approval. The local rehearsal used a stand-in publisher. Hosted cold
-  restores and Windows installation remain unverified for this release.
+- [x] Reviewed `review/release-file-check`, fixed Git hook env-var isolation,
+  standalone MSRV wrapper disabling, pinned `rustc` in `bin/test-ci-local`,
+  narrow-viewport picker tooltip wrapping, and synced agent skills. Merged
+  [#25](https://github.com/opcs-rust/opcs-rust/pull/25) at `42dec31` and
+  [#26](https://github.com/opcs-rust/opcs-rust/pull/26) (`fuzz/Cargo.toml`
+  `rust-version = "1.99"`) at `8c4998a`.
+- [x] Published the website from clean `main` with `make publish` (`67ae312`,
+  [deploy run 52605843890](https://github.com/opcs-rust/opcs-rust.github.io/actions/runs/52605843890))
+  and verified the live pages, row headers, localized picker menus, RTL
+  Arabic layout, sitemap, and `llms.json`.
+- [x] Completed the signed `v0.6.0` GitHub release, verified all eight
+  archives and both OCI signatures offline, published and verified Homebrew
+  `opcs-0.6.0` bottles and formula, and confirmed the weekly rescan passes
+  on both published `v0.6.0` OCI digests (see [0.6.0 handoff](#060-handoff)).
+- [ ] Reconcile GitLab and Codefloe mirrors: both currently advertise
+  `refs/heads/main` at `85fa682` (non-fast-forward from GitHub `main`; not
+  force-pushed per `AGENTS.md` rule 4).
 - [External review](#needs-external-input) and [winget approval](#windows-winget)
   remain open. The [NHS clarification draft](docs/audits/2026-12-28-nccs.md)
   is unsent.
@@ -112,10 +102,10 @@ on fresh hosted runners. See [container verification](container/README.md).
   1.2.6-r3 includes fixes for CVE-2025-26519 and CVE-2026-40200.
   Both offline OCI scans checked all five components with zero findings
   and no exceptions. The earlier affected revisions still fail the gate.
-- [ ] Configure the independently controlled Ed25519 signing key in
+- [x] Configure the independently controlled Ed25519 signing key in
   `CONTAINER_SIGNING_KEY` and the trusted public key in
-  `CONTAINER_SIGNING_PUBLIC_KEY` as described in [container/README.md](container/README.md).
-  Both repository and inherited Actions settings were absent on 28 December.
+  `CONTAINER_SIGNING_PUBLIC_KEY` as described in [container/README.md](container/README.md)
+  (keypair stored in `~/.config/opcs-rust/signing`, configured 2026-12-30).
 - [x] Require all six native archives and both OCI bundles before publishing.
   Test each missing or empty archive and exclude stale versions.
 - [x] Use the tested tag commit for every build and cold restore. Recheck
@@ -136,19 +126,19 @@ on fresh hosted runners. See [container verification](container/README.md).
   `bin/opcs`. Read back the executable from each compressed bottle before
   generating the formula. On 29 December, all four rebuilt 0.5.1 bottles
   still matched the published files byte for byte.
-- [ ] Complete the signed GitHub release for `v0.6.0` after key setup.
-  [Run 52038592773](https://github.com/opcs-rust/opcs-rust/actions/runs/52038592773)
-  failed both signing jobs and cancelled the Apple Silicon build. The tag
-  already exists at `8f65985`. It predates the eight-archive check. Once
-  the checks are on main and publication is requested, use
-  `gh workflow run release.yml --ref main -f tag=v0.6.0` for this tag.
-  This builds the tagged code with the publisher from main.
-  Verify both fresh-runner restores and the signed bundles on the release.
-  Publish and verify Homebrew bottles and the tap formula, then confirm
-  the weekly rescan retrieves both published digests. The
-  [28 December maintenance run](https://github.com/opcs-rust/opcs-rust/actions/runs/52338775381)
-  rebuilt successfully. Both rescans failed because the latest GitHub
-  release, `v0.5.1`, has no OCI bundles.
+- [x] Complete the signed GitHub release for `v0.6.0` after key setup.
+  Dispatched `gh workflow run release.yml --ref main -f tag=v0.6.0` at
+  `8f65985`: [run 52646021489](https://github.com/opcs-rust/opcs-rust/actions/runs/52646021489)
+  passed every job, including both fresh-runner cold restores, the
+  eight-archive GitHub release, and `winget` x64/arm64 install verification.
+  Verified all eight downloaded archives with `bin/check-release` and both
+  OCI signatures against `~/.config/opcs-rust/signing/signing.pub`.
+  Published Homebrew release `opcs-0.6.0` and `Formula/opcs.rb` (`8efbbd0`,
+  [tap Test run 52693127375](https://github.com/opcs-rust/homebrew-tap/actions/runs/52693127375)
+  passed on macOS arm64/Intel and Ubuntu x86_64/arm64). Confirmed
+  [maintenance run 52648940473](https://github.com/opcs-rust/opcs-rust/actions/runs/52648940473)
+  rebuilt cleanly and verified/rescanned both published `v0.6.0` OCI digests
+  (2026-12-30).
 
 ## Release procedure
 
@@ -188,12 +178,13 @@ submit them to `microsoft/winget-pkgs` as one pull request per version.
 
 - [ ] Get `opcs-rust.opcs` 0.4.0 accepted:
   [microsoft/winget-pkgs#515228](https://github.com/microsoft/winget-pkgs/pull/515228)
-  (initial `New-Package` PR, still open on 2026-12-29). The contributor
+  (initial `New-Package` PR, still open on 2026-12-30). The contributor
   licence agreement is signed and Microsoft's automated checks pass
   (`Validation-Completed`, `Azure-Pipeline-Passed`, `Needs-Attention`); a
   winget moderator's approval is next.
-- [ ] Once `#515228` is merged and the signed 0.6.0 release is live, submit
-  its verified `winget` artifact, skipping intermediate versions.
+- [ ] Once `#515228` is merged, submit the verified 0.6.0 `winget` artifact
+  from [run 52646021489](https://github.com/opcs-rust/opcs-rust/actions/runs/52646021489),
+  skipping intermediate versions.
 - [ ] Once it is accepted, check `winget install opcs` on Windows, remove the
   "awaiting Microsoft's review" notes (`git grep 515228`, in every locale),
   and run `make publish`.
