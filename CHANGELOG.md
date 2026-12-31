@@ -3,6 +3,13 @@
 Notable changes to the `opcs` crates, newest first. All four crates share one
 version. While it is `0.x`, a minor release may break compatibility.
 
+## Unreleased
+
+- Linux builds use Alpine musl 1.2.6-r5, which fixes OVE-20261229-0001 in
+  `getifaddrs` and `if_nameindex`. `opcs` does no networking. Alpine no longer
+  serves r3, which 0.6.1 links.
+- `opcs --help` lists `opcs help`.
+
 ## 0.6.1 (2026-12-30)
 
 - `opcs title` and `opcs search` report invalid codes or empty queries

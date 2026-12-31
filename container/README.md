@@ -115,8 +115,10 @@ container/base-debian-mmdebstrap.sh --dry-run
   (`.github/dependabot.yml`); `.github/workflows/container-maintenance.yml`
   rebuilds, runs hardened tests, rescans with fresh vulnerability data, and
   runs `bin/container propose-updates --check` every week. That job fails
-  when the builder digest or a Rust checksum is out of date. Update the musl,
-  Trivy and Grype pins by hand: the check does not cover them.
+  when the builder digest, a Rust checksum, musl, Trivy or Grype is out of
+  date. `--write` updates the first two. Update the others by hand, verifying
+  the new archives. Alpine removes a replaced package, so a stale
+  `MUSL_VERSION` stops the Linux release and container builds.
 - **Coverage** requires both Trivy and Grype. On Linux use
   `bin/container install-trivy DIR` and `bin/container install-grype DIR`,
   then add DIR to PATH. Trivy checks Cargo packages and the scratch image.

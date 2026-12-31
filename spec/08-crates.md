@@ -92,7 +92,8 @@ How the workspace is divided. Project behaviour, not part of the NCCS.
     Windows archive. The release workflow packs the `.nupkg`, installs from
     it on Windows x64 and arm64, runs the same CLI checks as rule 6,
     uninstalls it, and pushes the `.nupkg` to the Chocolatey Community
-    Repository when `CHOCOLATEY_API_KEY` is configured.
+    Repository when `CHOCOLATEY_API_KEY` is configured. A rerun does not push a version that
+    Chocolatey already has.
 13. The Scoop manifest is `bucket/opcs.json`, for the bucket repository
     `opcs-rust/scoop-bucket`. That repository does not exist yet (`tasks.md`).
     Once it does, `scoop bucket add opcs-rust https://github.com/opcs-rust/scoop-bucket`

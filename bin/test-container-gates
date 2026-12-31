@@ -52,6 +52,7 @@ release_step() {
 }
 release_step "Identify the tagged source" >"$tmp/identify"
 release_step "Publish the archives and their checksums" >"$tmp/publish"
+# shellcheck disable=SC2030,SC2031 # intentional subshell env isolation
 (
   # Isolate Git config before querying local env vars so unreadable personal
   # includes cannot leave hook variables such as GIT_DIR set.
@@ -149,6 +150,7 @@ done
 scoop="$tmp/scoop-publish"
 mkdir -p "$scoop/work/scoop/bucket"
 release_step "Push manifest to opcs-rust/scoop-bucket" >"$scoop/step"
+# shellcheck disable=SC2030,SC2031 # intentional subshell env isolation
 (
   export GIT_CONFIG_SYSTEM=/dev/null GIT_CONFIG_GLOBAL="$scoop/gitconfig" GIT_ALLOW_PROTOCOL=file
   local_git_vars="$(git rev-parse --local-env-vars)"
@@ -188,6 +190,32 @@ release_step "Push manifest to opcs-rust/scoop-bucket" >"$scoop/step"
   grep -Fxq password=secret-token "$scoop/log" || scoop_fail "credential helper gave no token"
 )
 
+# A release rerun must not push a version that Chocolatey has (spec/08 rule 12).
+choco="$tmp/choco-publish"
+mkdir -p "$choco/stub" "$choco/choco-pkg"
+release_step "Push to Chocolatey Community Repository" >"$choco/step"
+# shellcheck disable=SC2016 # the stubs expand these when they run
+printf '#!/bin/sh\nprintf %%s "$HTTP_CODE"\n[ "$HTTP_CODE" != 000 ]\n' >"$choco/stub/curl"
+printf '#!/bin/sh\necho "$*" >>pushed\n' >"$choco/stub/choco"
+chmod +x "$choco/stub/curl" "$choco/stub/choco"
+touch "$choco/choco-pkg/opcs.1.2.3.nupkg"
+push_choco() {
+  rm -f "$choco/pushed"
+  status=0
+  (cd "$choco" && PATH="$choco/stub:$PATH" HTTP_CODE="$1" CHOCOLATEY_API_KEY="$2" TAG="$3" bash step) >"$choco/log" 2>&1 || status=$?
+}
+push_choco 404 key v1.2.3
+if [ "$status" -ne 0 ] || [ ! -f "$choco/pushed" ]; then fail "new Chocolatey version was not pushed"; fi
+push_choco 200 key v1.2.3
+if [ "$status" -ne 0 ] || [ -f "$choco/pushed" ]; then fail "Chocolatey rerun pushed an existing version"; fi
+push_choco 000 key v1.2.3
+[ -f "$choco/pushed" ] || fail "unreachable Chocolatey query stopped the push"
+push_choco 404 '' v1.2.3
+if [ "$status" -ne 0 ] || [ -f "$choco/pushed" ]; then fail "push without an API key"; fi
+grep -q '^::warning::' "$choco/log" || fail "skipped Chocolatey push raised no warning"
+push_choco 404 key v1.2.4
+if [ "$status" -eq 0 ] || [ -f "$choco/pushed" ]; then fail "missing Chocolatey package accepted"; fi
+
 # Stale pins must fail the update check, and a bad download must never reach
 # pins.env (spec/containerization-with-podman).
 up="$tmp/updates"
@@ -196,11 +224,31 @@ cp "$root/bin/container" "$up/bin/"
 cp "$root/container/pins.env" "$up/container/"
 cp "$root/Containerfile" "$root/rust-toolchain.toml" "$up/"
 cp "$up/container/pins.env" "$up/pins.orig"
+apk_index() {
+  mkdir -p "$up/$1"
+  printf 'P:musl-dev\nV:%s\n\n' "$1" >"$up/$1/APKINDEX"
+  tar -C "$up/$1" -czf "$up/$1.tar.gz" APKINDEX
+}
+apk_index "$(sed -n 's/^MUSL_VERSION=//p' "$up/pins.orig")"
+apk_index 99.0-r0
 cat >"$up/stub/curl" <<'STUB'
 #!/bin/sh
-for url; do :; done
+out=""
+url=""
+while [ $# -gt 0 ]; do
+  case "$1" in
+    -o) out="$2"; shift ;;
+    http*) url="$1" ;;
+  esac
+  shift
+done
 pin() { sed -n "s/^$1=//p" "$PINS"; }
 case "$url" in
+  */APKINDEX.tar.gz)
+    [ "$MUSL" != fail ] || exit 22
+    cp "$UP/${MUSL:-$(pin MUSL_VERSION)}.tar.gz" "$out" ;;
+  */trivy/releases/latest) echo "https://github.com/x/releases/tag/v${TRIVY:-$(pin TRIVY_VERSION)}" ;;
+  */grype/releases/latest) echo "https://github.com/x/releases/tag/v${GRYPE:-$(pin GRYPE_VERSION)}" ;;
   */manifests/*) printf 'docker-content-digest: %s\r\n' "${DIGEST:-$(pin BUILDER_IMAGE_DIGEST)}" ;;
   *.sha256)
     case "$SUMS" in
@@ -217,12 +265,26 @@ STUB
 chmod +x "$up/stub/curl"
 propose() {
   status=0
-  PINS="$up/pins.orig" PATH="$up/stub:$PATH" "$up/bin/container" propose-updates "$1" >"$up/log" 2>&1 || status=$?
+  UP="$up" PINS="$up/pins.orig" PATH="$up/stub:$PATH" "$up/bin/container" propose-updates "$1" >"$up/log" 2>&1 || status=$?
 }
 newer="sha256:$(printf '%064d' 7)"
-export SUMS=ok DIGEST=''
+export SUMS=ok DIGEST='' MUSL='' TRIVY='' GRYPE=''
 propose --check
 [ "$status" -eq 0 ] || fail "update check rejected current pins (exit $status)"
+# These three are reported, and updated by hand.
+for pin in MUSL TRIVY GRYPE; do
+  export "$pin=99.0-r0"
+  propose --check
+  [ "$status" -eq 3 ] || fail "update check passed a stale $pin pin (exit $status)"
+  propose --write
+  [ "$status" -eq 0 ] || fail "--write failed on a stale $pin pin (exit $status)"
+  cmp -s "$up/pins.orig" "$up/container/pins.env" || fail "--write changed the $pin pin"
+  export "$pin="
+done
+MUSL=fail
+propose --check
+if [ "$status" -eq 0 ] || [ "$status" -eq 3 ]; then fail "update check ignored a failed index download"; fi
+MUSL=''
 DIGEST="$newer"
 propose --check
 [ "$status" -eq 3 ] || fail "update check passed a stale pin (exit $status)"
@@ -236,7 +298,7 @@ SUMS=ok
 propose --write
 [ "$status" -eq 0 ] || fail "--write failed (exit $status)"
 grep -Fxq "BUILDER_IMAGE_DIGEST=$newer" "$up/container/pins.env" || fail "--write kept the old digest"
-unset SUMS DIGEST
+unset SUMS DIGEST MUSL TRIVY GRYPE
 
 # Run the real driver in an isolated workspace. Replace only the prerequisites
 # for the independence scan, keeping its conditional, status and report intact.

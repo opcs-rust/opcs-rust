@@ -430,18 +430,27 @@ jobs:
           name: choco-nupkg
           path: choco-pkg
       - name: Push to Chocolatey Community Repository
+        shell: bash
         env:
           CHOCOLATEY_API_KEY: ${{ secrets.CHOCOLATEY_API_KEY }}
         run: |
-          if ([string]::IsNullOrWhiteSpace($env:CHOCOLATEY_API_KEY)) {
-            Write-Host 'CHOCOLATEY_API_KEY is not configured; skipping push (download choco-nupkg artifact to push manually).'
+          set -euo pipefail
+          if [ -z "$CHOCOLATEY_API_KEY" ]; then
+            echo "::warning::CHOCOLATEY_API_KEY is not configured, so nothing was pushed. Push the choco-nupkg artifact by hand."
             exit 0
-          }
-          $PSNativeCommandUseErrorActionPreference = $true
-          $version = $env:TAG.TrimStart('v')
-          $nupkg = "choco-pkg/opcs.$version.nupkg"
-          if (-not (Test-Path $nupkg)) { throw "missing $nupkg" }
-          choco push $nupkg --source https://push.chocolatey.org/ --api-key $env:CHOCOLATEY_API_KEY --no-progress
+          fi
+          version="${TAG#v}"
+          nupkg="choco-pkg/opcs.$version.nupkg"
+          [ -f "$nupkg" ] || { echo "error: missing $nupkg" >&2; exit 1; }
+          # A published version can't be replaced, so a release rerun skips it.
+          # If the query fails, push anyway: Chocolatey refuses a duplicate.
+          url="https://community.chocolatey.org/api/v2/Packages(Id='opcs',Version='$version')"
+          code="$(curl -sS -o /dev/null -w '%{http_code}' "$url" || true)"
+          if [ "$code" = 200 ]; then
+            echo "::notice::opcs $version is already on Chocolatey; not pushing it again."
+            exit 0
+          fi
+          choco push "$nupkg" --source https://push.chocolatey.org/ --api-key "$CHOCOLATEY_API_KEY" --no-progress
 
   # Install the published archives via Scoop on Windows x64 and arm64 (spec/08 rule 13).
   scoop:

@@ -1072,6 +1072,40 @@ cmd_propose_updates() {
   new_sarm_gnu="$(fetch_sha "rust-std-${rust_ver}-aarch64-unknown-linux-gnu.tar.xz")"
   new_sarm_musl="$(fetch_sha "rust-std-${rust_ver}-aarch64-unknown-linux-musl.tar.xz")"
 
+  # musl and the scanners are reported only: verify the new archives and update
+  # those pins by hand (container/README.md).
+  work_dir="$(mktemp -d)"
+  trap 'rm -rf "$work_dir"' EXIT HUP INT TERM
+  index_url="$(pin_get ALPINE_MIRROR)/v$(pin_get ALPINE_VERSION)/main/x86_64/APKINDEX.tar.gz"
+  curl -fsSL -o "$work_dir/index.tar.gz" "$index_url" || { echo "error: could not fetch $index_url" >&2; exit 1; }
+  gzip -dc "$work_dir/index.tar.gz" >"$work_dir/index.tar"
+  tar --ignore-zeros -xf "$work_dir/index.tar" -C "$work_dir" APKINDEX
+  new_musl="$(awk '$0 == "P:musl-dev" { found = 1 } found && /^V:/ { print substr($0, 3); exit }' "$work_dir/APKINDEX")"
+  [ -n "$new_musl" ] || { echo "error: no musl-dev in $index_url" >&2; exit 1; }
+  latest_release() {
+    location="$(curl -fsS -o /dev/null -w '%{redirect_url}' "https://github.com/$1/releases/latest")" || {
+      echo "error: could not fetch the latest release of $1" >&2
+      return 1
+    }
+    case "$location" in
+      */releases/tag/v?*) printf '%s\n' "${location##*/v}" ;;
+      *) echo "error: no latest release for $1" >&2; return 1 ;;
+    esac
+  }
+  new_trivy="$(latest_release aquasecurity/trivy)"
+  new_grype="$(latest_release anchore/grype)"
+
+  manual=0
+  check_manual() {
+    if [ "$2" != "$3" ]; then
+      echo "update by hand: $1 $2 -> $3"
+      manual=1
+    fi
+  }
+  check_manual MUSL_VERSION "$(pin_get MUSL_VERSION)" "$new_musl"
+  check_manual TRIVY_VERSION "$(pin_get TRIVY_VERSION)" "$new_trivy"
+  check_manual GRYPE_VERSION "$(pin_get GRYPE_VERSION)" "$new_grype"
+
   changes=0
   check_change() {
     key="$1"
@@ -1093,12 +1127,13 @@ cmd_propose_updates() {
   check_change RUST_STD_AARCH64_GNU_SHA256 "$(pin_get RUST_STD_AARCH64_GNU_SHA256)" "$new_sarm_gnu"
   check_change RUST_STD_AARCH64_MUSL_SHA256 "$(pin_get RUST_STD_AARCH64_MUSL_SHA256)" "$new_sarm_musl"
 
-  if [ "$changes" -eq 0 ]; then
+  if [ "$changes" -eq 0 ] && [ "$manual" -eq 0 ]; then
     echo "pins are up to date"
     return 0
   fi
 
   if [ "$mode" = "write" ]; then
+    [ "$changes" -eq 1 ] || return 0
     python3 - "$pins_file" "$root/Containerfile" "$builder_name" "$cur_digest" "$new_digest" \
       "$rust_ver" "$new_rx86" "$new_cx86" "$new_sx86_gnu" "$new_sx86_musl" \
       "$new_rarm" "$new_carm" "$new_sarm_gnu" "$new_sarm_musl" <<'PY'
@@ -1377,7 +1412,7 @@ commands:
   publish [options]         Verify bundle and push to OCI registry (requires CONTAINER_PUBLISH_CONFIRM=1)
   install-grype <dir>       Install pinned Linux Grype
   install-trivy <dir>       Install SHA-256-pinned Trivy release binary from GitHub releases
-  propose-updates [mode]    Check (exit 3 if out of date) or write the builder digest and Rust checksums
+  propose-updates [mode]    Check all pins (exit 3 if out of date) or write the builder digest and Rust ones
   independence              Run the 4-step offline/no-Docker/no-Google independence suite
   ci                        Run full CI container verification pipeline
 EOF

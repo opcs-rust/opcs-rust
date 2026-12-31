@@ -42,6 +42,12 @@ Report: [docs/audits/2026-12-31.md](docs/audits/2026-12-31.md).
 - [ ] F3: create the Scoop bucket (see [Windows (Scoop)](#windows-scoop)). Until
   then spec/08 rule 13 says it does not exist.
 - [ ] F9: commit the corrected install commands in `opcs-rust/apt`'s README.
+- [x] Move musl to 1.2.6-r5: Alpine removed r3, which broke the Linux release
+  and container builds. The weekly check now covers musl, Trivy and Grype.
+- [x] Skip the Chocolatey push when a release rerun finds the version there.
+- [ ] Decide whether to release 0.6.2: the published 0.6.1 Linux binaries and
+  containers link musl 1.2.6-r3 (OVE-20261229-0001). The weekly rescan of the
+  0.6.1 bundles may start to fail.
 - [ ] Check the pinned Scoop installer and WinGet module in the next release
   run; they cannot be run outside Windows.
 
