@@ -26,8 +26,8 @@ except for `opcs fake` without a seed (rule 7).
    Validate the entire file before streaming output one record at a time.
    Usage errors (including non-UTF-8 arguments), parse errors, unreadable
    files, empty search queries, and unknown ids print a message to stderr
-   and exit 2. `opcs --help` (or no arguments, or `--help` or `-h` after a
-   command) prints usage to stdout, and `opcs --version` (or `-V`) prints
+   and exit 2. `opcs --help` (or `opcs -h`, `opcs help`, no arguments, or
+   `--help` or `-h` after a command) prints usage to stdout, and `opcs --version` (or `-V`) prints
    `opcs` and the version; both exit 0. If output cannot be written, such as
    to a full disk, a message goes to stderr and the exit status is 2. A reader
    that closes the pipe early is not a failure. Stop formatting and writing

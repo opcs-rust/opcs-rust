@@ -56,6 +56,7 @@ Gosodwch y gorchymyn `opcs` gyda rheolwr pecynnau, neu lawrlwythwch ef o [dudale
 ```sh
 brew install opcs-rust/tap/opcs   # macOS a Linux
 winget install opcs               # Windows
+choco install opcs                # Windows
 cargo install opcs-cli            # unrhyw blatfform, gyda Rust
 ```
 
@@ -76,7 +77,7 @@ Ar Debian neu Ubuntu (amd64 ac arm64), gosodwch o'r [ystorfa apt](https://github
 )
 ```
 
-Mae'r pecyn winget [yn aros am adolygiad Microsoft](https://github.com/microsoft/winget-pkgs/pull/515228). Nes iddo gael ei dderbyn, defnyddiwch yr archif Windows o dudalen y rhyddhadau.
+Mae'r pecyn winget [yn aros am adolygiad Microsoft](https://github.com/microsoft/winget-pkgs/pull/515228). Nes iddo gael ei dderbyn, defnyddiwch Chocolatey neu'r archif Windows o dudalen y rhyddhadau.
 
 ## Data ffug a'r llinell orchymyn
 

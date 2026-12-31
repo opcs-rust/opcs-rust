@@ -5,7 +5,7 @@
 FROM scratch AS rustcache
 
 # Fedora Linux 45 (human-readable version: registry.fedoraproject.org/fedora:45)
-FROM --platform=$BUILDPLATFORM registry.fedoraproject.org/fedora@sha256:e8f557c53f9cf21c1d1ee7a48630a1ab719ce43e3d3685b3c09ece33954eae8e AS builder
+FROM --platform=$BUILDPLATFORM registry.fedoraproject.org/fedora@sha256:a9fff024d83be7e39627b060c3cc7884501576eb46d6ac33357b8ebe71dba8a3 AS builder
 ARG TARGETARCH
 ARG RUST_DIST_BASE_URL=https://static.rust-lang.org/dist
 WORKDIR /build

@@ -41,6 +41,7 @@ Install it with one of these:
 ```sh
 brew install opcs-rust/tap/opcs   # macOS and Linux
 winget install opcs               # Windows
+choco install opcs                # Windows
 cargo install opcs-cli            # any platform, with Rust
 ```
 
@@ -63,7 +64,7 @@ On Debian or Ubuntu (amd64 and arm64), install from the
 ```
 
 The winget package (`opcs-rust.opcs`) is awaiting Microsoft's review: https://github.com/microsoft/winget-pkgs/pull/515228.
-Until it is accepted, use the Windows archive from https://github.com/opcs-rust/opcs-rust/releases.
+Until it is accepted, use Chocolatey or the Windows archive from https://github.com/opcs-rust/opcs-rust/releases.
 
 ```sh
 opcs parse O29.1 H22.9          # O29.1<TAB>O29<TAB>W Other Bones and Joints

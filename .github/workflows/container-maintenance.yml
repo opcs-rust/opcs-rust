@@ -11,8 +11,26 @@ permissions:
   contents: read
 
 jobs:
+  pins:
+    name: Check for digest and toolchain updates
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      # A separate job, so an out-of-date pin is not mistaken for a failed scan.
+      - name: Fail when a pin is out of date
+        run: |
+          set -euo pipefail
+          status=0
+          bin/container propose-updates --check || status=$?
+          if [ "$status" = 3 ]; then
+            echo "::error::Container pins are out of date. Run bin/container propose-updates --write and open a pull request."
+          fi
+          exit "$status"
+
   maintain:
-    name: Rebuild, rescan, and check digests
+    name: Rebuild and rescan
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -49,9 +67,6 @@ jobs:
           bin/container sbom
           bin/container provenance
           bin/container scan
-      - name: Check for digest and toolchain updates
-        run: bin/container propose-updates --check
-
 
   rescan:
     name: Rescan published ${{ matrix.arch }} digest

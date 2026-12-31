@@ -29,6 +29,22 @@ is complete on GitHub `main`:
   remain open. The NHS England clarification email for Chapter J (`J79`)
   and retired code `H07.3` (`information.standards@nhs.net`) is unsent.
 
+## December 31 audit
+
+Report: [docs/audits/2026-12-31.md](docs/audits/2026-12-31.md).
+
+- [x] F1, F2, F4, F5: the macOS version gate, the first Scoop publication, the
+  weekly pin check and failed checksum downloads, each with a test in
+  `bin/test-container-gates`.
+- [x] F6, F7, F10–F14: lock files and `--locked`, README versions in
+  `bin/check-docs`, spec timings, the Scoop token, pinned Windows installers,
+  the offline-step comment and `opcs help`.
+- [ ] F3: create the Scoop bucket (see [Windows (Scoop)](#windows-scoop)). Until
+  then spec/08 rule 13 says it does not exist.
+- [ ] F9: commit the corrected install commands in `opcs-rust/apt`'s README.
+- [ ] Check the pinned Scoop installer and WinGet module in the next release
+  run; they cannot be run outside Windows.
+
 ## Needs external input
 
 - [ ] **Verify the release-file loader against a real OPCS-4 release.**
@@ -148,7 +164,9 @@ on fresh hosted runners. See [container verification](container/README.md).
 
 ## Release procedure
 
-Only publish when asked. Bump the version first, then
+Only publish when asked. Bump the version first, refresh the `benches/` and
+`fuzz/` lock files, and run `make test-benchmarks` and the three fuzz targets
+(see `README.md`). Then
 publish `opcs-core`, `opcs-fake`, `opcs-cli` and `opcs`, in that order. For a
 same-day release, use `CARGO_RESOLVER_INCOMPATIBLE_PUBLISH_AGE=allow` for every
 crate after the first, so Cargo can resolve the new libraries within the two-day
@@ -188,8 +206,8 @@ submit them to `microsoft/winget-pkgs` as one pull request per version.
   licence agreement is signed and Microsoft's automated checks pass
   (`Validation-Completed`, `Azure-Pipeline-Passed`, `Needs-Attention`); a
   winget moderator's approval is next.
-- [ ] Once `#515228` is merged, submit the verified 0.6.0 `winget` artifact
-  from [run 52646021489](https://github.com/opcs-rust/opcs-rust/actions/runs/52646021489),
+- [ ] Once `#515228` is merged, submit the verified 0.6.1 `winget` artifact
+  from [run 52793529941](https://github.com/opcs-rust/opcs-rust/actions/runs/52793529941),
   skipping intermediate versions.
 - [ ] Once it is accepted, check `winget install opcs` on Windows, remove the
   "awaiting Microsoft's review" notes (`git grep 515228`, in every locale),
@@ -200,12 +218,11 @@ submit them to `microsoft/winget-pkgs` as one pull request per version.
 - [x] Added `bin/make-choco` (spec/08 rule 12), self-tests in `bin/test-ci-local`,
   and Windows x64/arm64 pack/install/verify/uninstall + optional push jobs
   in `.github/workflows/release.yml`.
-- [ ] Configure `CHOCOLATEY_API_KEY` in GitHub Actions secrets (from
-  https://community.chocolatey.org/account) so `release.yml` pushes
-  `opcs.<version>.nupkg` automatically to the Chocolatey Community Repository
-  (or download the `choco-nupkg` artifact and run `choco push`). Once
-  approved on CCR, document `choco install opcs` across READMEs and all 11
-  locales.
+- [x] Configured `CHOCOLATEY_API_KEY`. Chocolatey approved `opcs` 0.6.1
+  (2026-12-30), and the READMEs, agent maps, skill and all 11 locales give
+  `choco install opcs` (2026-12-31).
+- [ ] Check `choco install opcs` on Windows from the community repository, and
+  run `make publish` once the change is on `main`.
 
 ## Windows (Scoop)
 
@@ -220,6 +237,7 @@ submit them to `microsoft/winget-pkgs` as one pull request per version.
 
 ## Debian and Ubuntu
 
+- [ ] Publish 0.6.1 to the apt repository, which still serves 0.6.0-1.
 - [x] Publish `../apt` as the public repository `opcs-rust/apt`: bumped to
   0.6.0, signed with OpenPGP key `82BF111F447042D14B08AF68D2724C1A0E3153FD`,
   pushed `docs/`, enabled GitHub Pages at `https://opcs-rust.github.io/apt`,

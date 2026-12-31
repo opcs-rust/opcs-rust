@@ -56,6 +56,7 @@ assert_eq!(findings[0].rule, Rule::SubsidiaryInPrimaryPosition);
 ```sh
 brew install opcs-rust/tap/opcs   # macOS و Linux
 winget install opcs               # Windows
+choco install opcs                # Windows
 cargo install opcs-cli            # أي منصة، مع Rust
 ```
 
@@ -76,7 +77,7 @@ cargo install opcs-cli            # أي منصة، مع Rust
 )
 ```
 
-حزمة winget [في انتظار مراجعة Microsoft](https://github.com/microsoft/winget-pkgs/pull/515228). إلى أن تُقبل، استخدم أرشيف Windows من صفحة الإصدارات.
+حزمة winget [في انتظار مراجعة Microsoft](https://github.com/microsoft/winget-pkgs/pull/515228). إلى أن تُقبل، استخدم Chocolatey أو أرشيف Windows من صفحة الإصدارات.
 
 ## البيانات الوهمية وسطر الأوامر
 

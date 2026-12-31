@@ -1044,12 +1044,24 @@ cmd_propose_updates() {
   new_digest="$(curl -fsSI -H 'Accept: application/vnd.oci.image.index.v1+json, application/vnd.docker.distribution.manifest.list.v2+json' \
     "https://${builder_host}/v2/${builder_repo}/manifests/${builder_ver}" \
     | awk 'tolower($1) == "docker-content-digest:" { gsub(/\r/, "", $2); print $2; exit }')"
-  [ -n "$new_digest" ] || { echo "error: could not fetch digest for ${builder_name}:${builder_ver}" >&2; exit 1; }
+  case "$new_digest" in
+    sha256:?*) ;;
+    *) echo "error: could not fetch digest for ${builder_name}:${builder_ver}" >&2; exit 1 ;;
+  esac
 
   rust_ver="$(sed -nE 's/^channel[[:space:]]*=[[:space:]]*"([^"]+)".*/\1/p' "$root/rust-toolchain.toml" | head -n 1)"
   dist_url="$(pin_get RUST_DIST_URL)"
+  # No pipeline: sh has no pipefail, and a failed download must stop the script
+  # before anything is written.
   fetch_sha() {
-    curl -fsSL "${dist_url}/${1}.sha256" | awk '{print $1; exit}'
+    body="$(curl -fsSL "${dist_url}/${1}.sha256")" || {
+      echo "error: could not fetch the checksum of $1" >&2
+      return 1
+    }
+    sha="${body%% *}"
+    case "$sha" in *[!0-9a-f]*) sha="" ;; esac
+    [ "${#sha}" -eq 64 ] || { echo "error: not a SHA-256 checksum for $1" >&2; return 1; }
+    printf '%s\n' "$sha"
   }
   new_rx86="$(fetch_sha "rustc-${rust_ver}-x86_64-unknown-linux-gnu.tar.xz")"
   new_cx86="$(fetch_sha "cargo-${rust_ver}-x86_64-unknown-linux-gnu.tar.xz")"
@@ -1125,7 +1137,10 @@ with open(cf_path, "w", encoding="utf-8") as f:
     f.write(cf)
 PY
     echo "updated container/pins.env and Containerfile"
+    return 0
   fi
+  # --check: tell the caller that a pin is out of date.
+  return 3
 }
 
 cmd_independence() {
@@ -1204,7 +1219,8 @@ EOF
     record_step "step1-no-docker-google" "PASS" "local engine: registries.conf blocked Docker/Google + --add-host + --authfile enforced"
   fi
 
-  # Step 2: Cache pinned inputs, block ALL registries, rebuild offline with --no-cache.
+  # Step 2: Cache pinned inputs, then rebuild offline with --no-cache. --pull=never
+  # and --network=none cut off every registry; registries.conf also names three.
   cmd_cache --platform "linux/$arch"
   offline_reg="$ind_dir/blocked-all.conf"
   cat >"$offline_reg" <<'EOF'
@@ -1361,7 +1377,7 @@ commands:
   publish [options]         Verify bundle and push to OCI registry (requires CONTAINER_PUBLISH_CONFIRM=1)
   install-grype <dir>       Install pinned Linux Grype
   install-trivy <dir>       Install SHA-256-pinned Trivy release binary from GitHub releases
-  propose-updates [mode]    Check or write updated builder digest and Rust archive checksums
+  propose-updates [mode]    Check (exit 3 if out of date) or write the builder digest and Rust checksums
   independence              Run the 4-step offline/no-Docker/no-Google independence suite
   ci                        Run full CI container verification pipeline
 EOF

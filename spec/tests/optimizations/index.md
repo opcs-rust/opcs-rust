@@ -4,7 +4,7 @@ Normative specification for the cheap-first local verification runner, change cl
 
 ## Goals
 
-1. **Cheap-first fail-fast smoke loop (`bin/ci-local --smoke`):** run sub-second formatting, doc, and script self-tests before invoking `cargo clippy` and `cargo nextest` library unit tests, stopping on the first failure (`--keep-going` overrides).
+1. **Cheap-first fail-fast smoke loop (`bin/ci-local --smoke`):** run formatting, doc, and script self-tests before invoking `cargo clippy` and `cargo nextest` library unit tests, stopping on the first failure (`--keep-going` overrides).
 2. **Change-aware narrowing (`bin/ci-changes` + `bin/ci-local --changed`):** classify changed files into `rust`, `crates`, `docs`, `site`, `scripts`, `ci`, `benches`, and `fuzz`. Script-only and CI-only edits, and documents that no test reads, skip Cargo completely (`rust=false`, `crates=""`, `cross=false`). Other docs-only and site-only edits run only the tests that read those files (`cross=true`). When only `opcs-cli/` changes, Cargo runs only `-p opcs-cli -p opcs` (the facade re-exports the CLI); when `opcs/`, `opcs-core/`, `opcs-fake/`, or root Cargo/toolchain configuration changes, Cargo runs the whole workspace.
 3. **Clean-room reproducibility:** `bin/ci-local` strips `kache` compiler/test wrappers and `kache/shims` from `PATH` by default (`CI_KEEP_CACHE=1` opts back in) and clears git hook local env vars (ignoring personal and system Git config when querying `--local-env-vars`) so nested temp-repo tests remain isolated. Set compiler wrapper overrides to empty strings so Cargo cannot restore a cache from user configuration. Coverage, benchmarks, and MSRV checks always disable compiler wrappers.
 4. **3-mirror `pre-push` deduplication:** `origin` pushes to three remotes (GitHub, GitLab, Codefloe). `.githooks/pre-push` writes a SHA-256 fingerprint of `(mode, scope, pushed commits, HEAD, working-tree diff, status)` to `$(git rev-parse --git-dir)/ci-local-pre-push.stamp` so mirrors 2 and 3 reuse the verified result without repeating the gate run.
@@ -71,13 +71,17 @@ classifying paths must fail the run, including with `--list`.
 | `rust-doc` (`RUSTDOCFLAGS="-D warnings" cargo doc --no-deps`) | deferred | when `rust=true` (`--fast`/`--full`) | yes | yes | `test` |
 | `cross-test` (`opcs-core` integration tests + doctests) | deferred | when `cross=true`, unless the whole workspace is tested | in `rust-test` | in `rust-test` | `test` |
 | `packages-check` (`bin/check-packages`, licence texts) | deferred | when `packages=true` | yes | yes | `test` |
-| `benches-check` (`benches`: `cargo check --all-targets`) | deferred | when `benches=true` | yes | yes | `tools` |
-| `fuzz-check` (`fuzz`: `cargo check --all-targets`) | deferred | when `fuzz=true` | yes | yes | `tools` |
+| `benches-check` (`benches`: `cargo check --all-targets --locked`) | deferred | when `benches=true` | yes | yes | `tools` |
+| `fuzz-check` (`fuzz`: `cargo check --all-targets --locked`) | deferred | when `fuzz=true` | yes | yes | `tools` |
 | `site-check` (`opcs-rust.github.io`: `pnpm run check`, `pnpm run test`) | deferred | when `site=true` | yes | yes | `site` |
 | `site-build` (`opcs-rust.github.io`: `pnpm run build`) | deferred | when `site=true` (`--full`) | deferred | yes | `site` |
 | `rust-coverage` (`bin/test-coverage`, 99% line floor) | deferred | when `rust=true` (`--full`) | deferred | yes | `test` |
 | `rust-msrv` (`bin/make-ci-minimum-supported-rust-version`, N-2/N-1) | deferred | when `rust=true` (`--full`) | deferred | yes | `msrv` (`1.99`, `1.100`) |
 | `make test-benchmarks` (`bin/test-benchmarks`, Criterion `--test`) | manual | — | manual | manual | — |
+
+The benchmarks and fuzz targets are compiled in CI but run by hand, before a
+release (`tasks.md`). CI also runs `bin/test-container-gates` on macOS, whose
+bash 3.2 runs the release workflow's steps there.
 
 Cargo gates pass `--all-features`, so the facade's optional crates are checked.
 The script self-tests check that the workspace MSRV is two minor versions
@@ -113,6 +117,10 @@ Install once per clone with `bin/install-hooks` (or `make install-hooks`), which
 - `CI_PRE_PUSH_STAMP`: overrides the stamp path (defaults to `$(git rev-parse --git-dir)/ci-local-pre-push.stamp`).
 
 ## Measured timings
+
+These are a historical record from when the runner was added (December 2026),
+not current figures. The suites have grown since: on 30 December 2026 the
+script self-tests took 17 s in CI, and there were 39 unit tests.
 
 Measured with `/usr/bin/time -p` on Apple Silicon (`aarch64-apple-darwin`, Rust `1.100.1`, `cargo-nextest 0.9.149`, Node `26.8.1`) with a warm target directory.
 

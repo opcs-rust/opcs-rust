@@ -22,6 +22,7 @@ The `opcs` command:
 ```sh
 brew install opcs-rust/tap/opcs   # macOS and Linux
 winget install opcs               # Windows
+choco install opcs                # Windows
 cargo install opcs-cli            # any platform, with Rust
 ```
 
@@ -47,7 +48,7 @@ Archives for macOS, Linux and Windows are also on the
 [releases page](https://github.com/opcs-rust/opcs-rust/releases).
 
 The winget package is [awaiting Microsoft's review](https://github.com/microsoft/winget-pkgs/pull/515228).
-Until it is accepted, use the Windows archive.
+Until it is accepted, use Chocolatey or the Windows archive.
 
 With rootless Podman, build and run the minimal `FROM scratch` OCI image
 (see [container/README.md](container/README.md)):

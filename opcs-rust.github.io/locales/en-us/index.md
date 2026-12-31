@@ -56,6 +56,7 @@ Install the `opcs` command with a package manager, or download it from the [rele
 ```sh
 brew install opcs-rust/tap/opcs   # macOS and Linux
 winget install opcs               # Windows
+choco install opcs                # Windows
 cargo install opcs-cli            # any platform, with Rust
 ```
 
@@ -76,7 +77,7 @@ On Debian or Ubuntu (amd64 and arm64), install from the [apt repository](https:/
 )
 ```
 
-The winget package is [awaiting Microsoft's review](https://github.com/microsoft/winget-pkgs/pull/515228). Until it is accepted, use the Windows archive from the releases page.
+The winget package is [awaiting Microsoft's review](https://github.com/microsoft/winget-pkgs/pull/515228). Until it is accepted, use Chocolatey or the Windows archive from the releases page.
 
 ## Fake data and the command line
 

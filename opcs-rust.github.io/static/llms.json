@@ -22,11 +22,16 @@
       "fingerprint": "82BF111F447042D14B08AF68D2724C1A0E3153FD",
       "command": "(\n  set -e\n  key=$(mktemp)\n  trap 'rm -f \"$key\"' EXIT\n  curl -fsSL https://opcs-rust.github.io/apt/opcs-archive-keyring.gpg -o \"$key\"\n  echo \"1aca580c99dd89b45fde9fb3adbd85852506b1c8d70f0cb80db3a5a684e9eca3  $key\" | sha256sum -c -\n  sudo install -m 0644 \"$key\" /usr/share/keyrings/opcs-archive-keyring.gpg\n  echo \"deb [signed-by=/usr/share/keyrings/opcs-archive-keyring.gpg] https://opcs-rust.github.io/apt stable main\" |\n    sudo tee /etc/apt/sources.list.d/opcs.list\n  sudo apt update\n  sudo apt install opcs\n)"
     },
+    "chocolatey": {
+      "platforms": ["Windows"],
+      "command": "choco install opcs",
+      "package": "opcs"
+    },
     "winget": {
       "platforms": ["Windows"],
       "command": "winget install opcs",
       "package": "opcs-rust.opcs",
-      "status": "Awaiting Microsoft's review: https://github.com/microsoft/winget-pkgs/pull/515228. Until it is accepted, use the Windows archive."
+      "status": "Awaiting Microsoft's review: https://github.com/microsoft/winget-pkgs/pull/515228. Until it is accepted, use Chocolatey or the Windows archive."
     },
     "cargo": {
       "platforms": ["any, with Rust"],

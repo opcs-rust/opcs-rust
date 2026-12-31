@@ -130,14 +130,113 @@ if [ "$1" = "$FAIL_COMMAND" ]; then exit 2; fi
 STUB
 chmod +x "$native/target/test/release/opcs"
 check_native() {
-  (cd "$native" && TAG=v1.2.3 TARGET=test RUNNER_OS=Linux FAIL_COMMAND="$1" bash build)
+  (cd "$native" && TAG=v1.2.3 TARGET=test RUNNER_OS=Linux FAIL_COMMAND="$1" "$shell" build)
 }
-check_native none || fail "native release rejected successful checks"
-for command in --version parse fake; do
-  if check_native "$command"; then fail "native release ignored a failed $command"; fi
+# macOS runners execute these steps with bash 3.2, which does not stop at a
+# failed [[ ]] under set -e. Use the system bash as well as the one on PATH.
+for shell in bash /bin/bash; do
+  command -v "$shell" >/dev/null 2>&1 || continue
+  check_native none || fail "$shell: native release rejected successful checks"
+  for command in --version parse fake; do
+    if check_native "$command"; then fail "$shell: native release ignored a failed $command"; fi
+  done
+  # Subshells: POSIX sh may keep an assignment that precedes a function call.
+  if (export VERSION=1.2.2; check_native none); then fail "$shell: native release accepted a different version"; fi
+  if (export SECOND=''; check_native none); then fail "$shell: native release accepted an empty episode"; fi
 done
-if VERSION=1.2.2 check_native none; then fail "native release accepted a different version"; fi
-if SECOND='' check_native none; then fail "native release accepted an empty episode"; fi
+
+# Run the Scoop push step against a local bucket (spec/08 rule 13).
+scoop="$tmp/scoop-publish"
+mkdir -p "$scoop/work/scoop/bucket"
+release_step "Push manifest to opcs-rust/scoop-bucket" >"$scoop/step"
+(
+  export GIT_CONFIG_SYSTEM=/dev/null GIT_CONFIG_GLOBAL="$scoop/gitconfig" GIT_ALLOW_PROTOCOL=file
+  local_git_vars="$(git rev-parse --local-env-vars)"
+  # shellcheck disable=SC2086 # git prints one variable name per line
+  unset $local_git_vars
+  for url in https://github.com/ https://x-access-token:secret-token@github.com/; do
+    git config --file "$GIT_CONFIG_GLOBAL" --add "url.$scoop/bucket.git.insteadOf" "${url}opcs-rust/scoop-bucket.git"
+  done
+  git init -q --bare -b main "$scoop/bucket.git"
+  push_manifest() {
+    printf '{"version": "%s"}\n' "$1" >"$scoop/work/scoop/bucket/opcs.json"
+    rm -rf "$scoop/work/bucket-repo"
+    (cd "$scoop/work" && SCOOP_BUCKET_TOKEN="$2" TAG="v$1" bash "$scoop/step") >"$scoop/log" 2>&1
+  }
+  published() { git --git-dir="$scoop/bucket.git" show main:bucket/opcs.json 2>/dev/null; }
+  scoop_fail() {
+    echo "FAIL: $*" >&2
+    cat "$scoop/log" >&2
+    exit 1
+  }
+  push_manifest 1.2.3 secret-token || scoop_fail "first Scoop publication failed"
+  [ "$(published)" = '{"version": "1.2.3"}' ] || scoop_fail "first Scoop publication pushed nothing"
+  if grep -Fq secret-token "$scoop/work/bucket-repo/.git/config"; then scoop_fail "Scoop token stored in .git/config"; fi
+  first="$(git --git-dir="$scoop/bucket.git" rev-parse main)"
+  push_manifest 1.2.3 secret-token || scoop_fail "repeated Scoop publication failed"
+  [ "$(git --git-dir="$scoop/bucket.git" rev-parse main)" = "$first" ] || scoop_fail "unchanged manifest was committed again"
+  push_manifest 1.2.4 secret-token || scoop_fail "Scoop update failed"
+  [ "$(published)" = '{"version": "1.2.4"}' ] || scoop_fail "Scoop update pushed nothing"
+  push_manifest 1.2.5 '' || scoop_fail "missing token failed the step"
+  grep -q '^::warning::' "$scoop/log" || scoop_fail "skipped publication raised no warning"
+  # The helper must hand git the token from the environment.
+  helper=''
+  eval "$(grep '^helper=' "$scoop/step")"
+  printf 'protocol=https\nhost=github.com\n\n' |
+    SCOOP_BUCKET_TOKEN=secret-token git -c credential.helper= -c credential.helper="$helper" credential fill >"$scoop/log" 2>&1 ||
+    scoop_fail "credential helper failed"
+  grep -Fxq password=secret-token "$scoop/log" || scoop_fail "credential helper gave no token"
+)
+
+# Stale pins must fail the update check, and a bad download must never reach
+# pins.env (spec/containerization-with-podman).
+up="$tmp/updates"
+mkdir -p "$up/bin" "$up/stub" "$up/container"
+cp "$root/bin/container" "$up/bin/"
+cp "$root/container/pins.env" "$up/container/"
+cp "$root/Containerfile" "$root/rust-toolchain.toml" "$up/"
+cp "$up/container/pins.env" "$up/pins.orig"
+cat >"$up/stub/curl" <<'STUB'
+#!/bin/sh
+for url; do :; done
+pin() { sed -n "s/^$1=//p" "$PINS"; }
+case "$url" in
+  */manifests/*) printf 'docker-content-digest: %s\r\n' "${DIGEST:-$(pin BUILDER_IMAGE_DIGEST)}" ;;
+  *.sha256)
+    case "$SUMS" in
+      fail) exit 22 ;;
+      garbage) echo '<html>not a checksum</html>'; exit 0 ;;
+    esac
+    case "$url" in *x86_64*) arch=X86_64 ;; *) arch=AARCH64 ;; esac
+    case "$url" in *-musl.*) libc=MUSL ;; *) libc=GNU ;; esac
+    case "$url" in */rustc-*) tool=RUSTC ;; */cargo-*) tool=CARGO ;; *) tool=RUST_STD ;; esac
+    echo "$(pin "${tool}_${arch}_${libc}_SHA256")  archive" ;;
+  *) exit 64 ;;
+esac
+STUB
+chmod +x "$up/stub/curl"
+propose() {
+  status=0
+  PINS="$up/pins.orig" PATH="$up/stub:$PATH" "$up/bin/container" propose-updates "$1" >"$up/log" 2>&1 || status=$?
+}
+newer="sha256:$(printf '%064d' 7)"
+export SUMS=ok DIGEST=''
+propose --check
+[ "$status" -eq 0 ] || fail "update check rejected current pins (exit $status)"
+DIGEST="$newer"
+propose --check
+[ "$status" -eq 3 ] || fail "update check passed a stale pin (exit $status)"
+for SUMS in fail garbage; do
+  propose --write
+  [ "$status" -ne 0 ] || fail "--write accepted a $SUMS download"
+  cmp -s "$up/pins.orig" "$up/container/pins.env" || fail "--write changed pins.env after a $SUMS download"
+  cp "$up/pins.orig" "$up/container/pins.env"
+done
+SUMS=ok
+propose --write
+[ "$status" -eq 0 ] || fail "--write failed (exit $status)"
+grep -Fxq "BUILDER_IMAGE_DIGEST=$newer" "$up/container/pins.env" || fail "--write kept the old digest"
+unset SUMS DIGEST
 
 # Run the real driver in an isolated workspace. Replace only the prerequisites
 # for the independence scan, keeping its conditional, status and report intact.

@@ -114,7 +114,9 @@ container/base-debian-mmdebstrap.sh --dry-run
 - **Update automation:** Dependabot checks `Containerfile` monthly
   (`.github/dependabot.yml`); `.github/workflows/container-maintenance.yml`
   rebuilds, runs hardened tests, rescans with fresh vulnerability data, and
-  runs `bin/container propose-updates --check` every week.
+  runs `bin/container propose-updates --check` every week. That job fails
+  when the builder digest or a Rust checksum is out of date. Update the musl,
+  Trivy and Grype pins by hand: the check does not cover them.
 - **Coverage** requires both Trivy and Grype. On Linux use
   `bin/container install-trivy DIR` and `bin/container install-grype DIR`,
   then add DIR to PATH. Trivy checks Cargo packages and the scratch image.

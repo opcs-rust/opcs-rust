@@ -93,12 +93,15 @@ How the workspace is divided. Project behaviour, not part of the NCCS.
     it on Windows x64 and arm64, runs the same CLI checks as rule 6,
     uninstalls it, and pushes the `.nupkg` to the Chocolatey Community
     Repository when `CHOCOLATEY_API_KEY` is configured.
-13. The Scoop manifest is `bucket/opcs.json`, in the bucket repository
-    `opcs-rust/scoop-bucket`, so that `scoop bucket add opcs-rust https://github.com/opcs-rust/scoop-bucket`
-    and `scoop install opcs-rust/opcs` install `opcs` on Windows (x64 and
+13. The Scoop manifest is `bucket/opcs.json`, for the bucket repository
+    `opcs-rust/scoop-bucket`. That repository does not exist yet (`tasks.md`).
+    Once it does, `scoop bucket add opcs-rust https://github.com/opcs-rust/scoop-bucket`
+    and `scoop install opcs-rust/opcs` are to install `opcs` on Windows (x64 and
     arm64). `bin/make-scoop` writes `bucket/opcs.json` from `SHA256SUMS`.
     Before writing files, require exactly one 64-digit hexadecimal digest per
     Windows archive. The release workflow installs from the generated
     manifest on Windows x64 and arm64, runs the same CLI checks as rule 6,
     uninstalls it, and updates `opcs-rust/scoop-bucket` when
-    `SCOOP_BUCKET_TOKEN` is configured.
+    `SCOOP_BUCKET_TOKEN` is configured, including the first publication
+    into an empty bucket. Keep the token out of the clone URL and the
+    repository configuration. Without a token, raise a workflow warning.

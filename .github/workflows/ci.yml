@@ -65,10 +65,21 @@ jobs:
         with:
           persist-credentials: false
       - run: rustup toolchain install
-      - run: cargo check --all-targets
+      # --locked: a release must not leave these committed lock files behind.
+      - run: cargo check --all-targets --locked
         working-directory: benches
-      - run: cargo check --all-targets
+      - run: cargo check --all-targets --locked
         working-directory: fuzz
+
+  macos:
+    name: macOS release gates
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      # release.yml's bash steps run under bash 3.2 on macOS.
+      - run: sh bin/test-container-gates
 
   msrv:
     name: Rust ${{ matrix.rust }}
@@ -150,7 +161,7 @@ jobs:
   passed:
     name: CI passed
     if: always()
-    needs: [test, windows, scripts, tools, msrv, site, container]
+    needs: [test, windows, scripts, tools, macos, msrv, site, container]
     runs-on: ubuntu-latest
     steps:
       - run: exit 1
