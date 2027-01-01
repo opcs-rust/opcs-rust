@@ -95,10 +95,10 @@ How the workspace is divided. Project behaviour, not part of the NCCS.
     Repository when `CHOCOLATEY_API_KEY` is configured. A rerun does not push a version that
     Chocolatey already has.
 13. The Scoop manifest is `bucket/opcs.json`, for the bucket repository
-    `opcs-rust/scoop-bucket`. That repository does not exist yet (`tasks.md`).
-    Once it does, `scoop bucket add opcs-rust https://github.com/opcs-rust/scoop-bucket`
-    and `scoop install opcs-rust/opcs` are to install `opcs` on Windows (x64 and
-    arm64). `bin/make-scoop` writes `bucket/opcs.json` from `SHA256SUMS`.
+    [`opcs-rust/scoop-bucket`](https://github.com/opcs-rust/scoop-bucket).
+    `scoop bucket add opcs-rust https://github.com/opcs-rust/scoop-bucket` and
+    `scoop install opcs-rust/opcs` install `opcs` on Windows (x64 and arm64).
+    `bin/make-scoop` writes `bucket/opcs.json` from `SHA256SUMS`.
     Before writing files, require exactly one 64-digit hexadecimal digest per
     Windows archive. The release workflow installs from the generated
     manifest on Windows x64 and arm64, runs the same CLI checks as rule 6,

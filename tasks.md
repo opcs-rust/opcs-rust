@@ -39,17 +39,20 @@ Report: [docs/audits/2026-12-31.md](docs/audits/2026-12-31.md).
 - [x] F6, F7, F10–F14: lock files and `--locked`, README versions in
   `bin/check-docs`, spec timings, the Scoop token, pinned Windows installers,
   the offline-step comment and `opcs help`.
-- [ ] F3: create the Scoop bucket (see [Windows (Scoop)](#windows-scoop)). Until
-  then spec/08 rule 13 says it does not exist.
-- [ ] F9: commit the corrected install commands in `opcs-rust/apt`'s README.
+- [x] F3: created `opcs-rust/scoop-bucket` with the 0.6.1 manifest from release
+  run 52793529941. Automatic updates still need a token (see
+  [Windows (Scoop)](#windows-scoop)).
+- [x] F9: `opcs-rust/apt`'s README checks the keyring digest (`2ef9334`).
 - [x] Move musl to 1.2.6-r5: Alpine removed r3, which broke the Linux release
   and container builds. The weekly check now covers musl, Trivy and Grype.
 - [x] Skip the Chocolatey push when a release rerun finds the version there.
 - [ ] Decide whether to release 0.6.2: the published 0.6.1 Linux binaries and
   containers link musl 1.2.6-r3 (OVE-20261229-0001). The weekly rescan of the
   0.6.1 bundles may start to fail.
-- [ ] Check the pinned Scoop installer and WinGet module in the next release
-  run; they cannot be run outside Windows.
+- [x] Ran the pinned Scoop installer and WinGet module on Windows x64 and arm64
+  ([run 53131859224](https://github.com/opcs-rust/opcs-rust/actions/runs/53131859224),
+  from a temporary branch). Both installed and ran 0.6.1; Scoop installed it
+  from the new bucket.
 
 ## Needs external input
 
@@ -235,11 +238,14 @@ submit them to `microsoft/winget-pkgs` as one pull request per version.
 - [x] Added `bin/make-scoop` (spec/08 rule 13), self-tests in `bin/test-ci-local`,
   and Windows x64/arm64 install/verify/uninstall + optional bucket push jobs
   in `.github/workflows/release.yml`.
-- [ ] Create `opcs-rust/scoop-bucket` and configure `SCOOP_BUCKET_TOKEN` in
-  GitHub Actions secrets so `release.yml` updates `bucket/opcs.json`
-  automatically on each release (or download the `scoop` artifact and push
-  `bucket/opcs.json`). Once live, document `scoop bucket add opcs-rust` and
-  `scoop install opcs-rust/opcs` across READMEs and all 11 locales.
+- [x] Created `opcs-rust/scoop-bucket` with the 0.6.1 manifest (2027-01-01).
+- [ ] Configure `SCOOP_BUCKET_TOKEN` in GitHub Actions secrets (a fine-grained
+  token with read and write access to the contents of
+  `opcs-rust/scoop-bucket` only), so `release.yml` updates
+  `bucket/opcs.json` on each release. Until then, download the `scoop`
+  artifact and push it by hand. Once the token is set, document
+  `scoop bucket add` and `scoop install opcs-rust/opcs` across READMEs and all
+  11 locales.
 
 ## Debian and Ubuntu
 
