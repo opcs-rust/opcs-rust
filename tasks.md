@@ -216,10 +216,11 @@ submit them to `microsoft/winget-pkgs` as one pull request per version.
 - [x] Submitted 0.6.2, from [run 53174401021](https://github.com/opcs-rust/opcs-rust/actions/runs/53174401021),
   skipping intermediate versions:
   [microsoft/winget-pkgs#524924](https://github.com/microsoft/winget-pkgs/pull/524924).
-- [ ] Get `#524924` accepted.
-- [ ] Once it is accepted, check `winget install opcs` on Windows, remove the
-  "awaiting Microsoft's review" notes (`git grep 515228`, in every locale),
-  and run `make publish`.
+- [ ] Get `#524924` (0.6.2) accepted.
+- [ ] Check `winget install opcs` on Windows, then replace the "awaiting
+  Microsoft's review" notes (`git grep 515228`, in every locale) and run
+  `make publish`. The notes are out of date, including on the published
+  website, since 0.4.0 was accepted.
 
 ## Windows (Chocolatey)
 
@@ -229,8 +230,8 @@ submit them to `microsoft/winget-pkgs` as one pull request per version.
 - [x] Configured `CHOCOLATEY_API_KEY`. Chocolatey approved `opcs` 0.6.1
   (2026-12-30), and the READMEs, agent maps, skill and all 11 locales give
   `choco install opcs` (2026-12-31).
-- [ ] Check `choco install opcs` on Windows from the community repository, and
-  run `make publish` once the change is on `main`.
+- [ ] Once Chocolatey approves 0.6.2 (pushed 2027-01-01), check
+  `choco install opcs` on Windows from the community repository.
 
 ## Windows (Scoop)
 
