@@ -46,9 +46,8 @@ Report: [docs/audits/2026-12-31.md](docs/audits/2026-12-31.md).
 - [x] Move musl to 1.2.6-r5: Alpine removed r3, which broke the Linux release
   and container builds. The weekly check now covers musl, Trivy and Grype.
 - [x] Skip the Chocolatey push when a release rerun finds the version there.
-- [ ] Decide whether to release 0.6.2: the published 0.6.1 Linux binaries and
-  containers link musl 1.2.6-r3 (OVE-20261229-0001). The weekly rescan of the
-  0.6.1 bundles may start to fail.
+- [x] Release 0.6.2: the 0.6.1 Linux binaries and containers link musl
+  1.2.6-r3 (OVE-20261229-0001).
 - [x] Ran the pinned Scoop installer and WinGet module on Windows x64 and arm64
   ([run 53131859224](https://github.com/opcs-rust/opcs-rust/actions/runs/53131859224),
   from a temporary branch). Both installed and ran 0.6.1; Scoop installed it
