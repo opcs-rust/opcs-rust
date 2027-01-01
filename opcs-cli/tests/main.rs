@@ -213,10 +213,10 @@ fn invalid_argument_encoding_is_a_usage_error() {
 
 #[test]
 fn usage_rule_6() {
-    assert_eq!(opcs(&[]).0, 0);
     let usage = opcs(&["--help"]);
     assert_eq!(usage.0, 0);
     assert!(usage.1.starts_with("usage: opcs"));
+    assert_eq!(opcs(&[]), usage);
     for command in [
         "parse", "check", "chapters", "standard", "title", "search", "fake",
     ] {

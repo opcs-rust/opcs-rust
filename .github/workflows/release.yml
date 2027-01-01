@@ -101,7 +101,8 @@ jobs:
           fi
           # Check the producer's status even if it printed the expected text.
           reported="$("$bin" --version)"
-          [[ "$reported" == "opcs $version" ]]
+          # [ ], not [[ ]]: the bash 3.2 on macOS does not stop at a failed [[ ]].
+          [ "$reported" = "opcs $version" ]
           parsed="$("$bin" parse H22.9)"
           grep -Fq "Lower Digestive Tract" <<<"$parsed"
           "$bin" fake --count 2 | awk '!NF { bad = 1 } END { exit (bad || NR != 2) }'
@@ -333,7 +334,8 @@ jobs:
       - name: Set up winget
         run: |
           $PSNativeCommandUseErrorActionPreference = $true
-          Install-PSResource -Name Microsoft.WinGet.Client -Repository PSGallery -TrustRepository
+          # A fixed version, so that a new upload can't change what runs here.
+          Install-PSResource -Name Microsoft.WinGet.Client -Version 1.30.320 -Repository PSGallery -TrustRepository
           Repair-WinGetPackageManager -Latest
           winget --version
           winget settings --enable LocalManifestFiles
@@ -428,18 +430,27 @@ jobs:
           name: choco-nupkg
           path: choco-pkg
       - name: Push to Chocolatey Community Repository
+        shell: bash
         env:
           CHOCOLATEY_API_KEY: ${{ secrets.CHOCOLATEY_API_KEY }}
         run: |
-          if ([string]::IsNullOrWhiteSpace($env:CHOCOLATEY_API_KEY)) {
-            Write-Host 'CHOCOLATEY_API_KEY is not configured; skipping push (download choco-nupkg artifact to push manually).'
+          set -euo pipefail
+          if [ -z "$CHOCOLATEY_API_KEY" ]; then
+            echo "::warning::CHOCOLATEY_API_KEY is not configured, so nothing was pushed. Push the choco-nupkg artifact by hand."
             exit 0
-          }
-          $PSNativeCommandUseErrorActionPreference = $true
-          $version = $env:TAG.TrimStart('v')
-          $nupkg = "choco-pkg/opcs.$version.nupkg"
-          if (-not (Test-Path $nupkg)) { throw "missing $nupkg" }
-          choco push $nupkg --source https://push.chocolatey.org/ --api-key $env:CHOCOLATEY_API_KEY --no-progress
+          fi
+          version="${TAG#v}"
+          nupkg="choco-pkg/opcs.$version.nupkg"
+          [ -f "$nupkg" ] || { echo "error: missing $nupkg" >&2; exit 1; }
+          # A published version can't be replaced, so a release rerun skips it.
+          # If the query fails, push anyway: Chocolatey refuses a duplicate.
+          url="https://community.chocolatey.org/api/v2/Packages(Id='opcs',Version='$version')"
+          code="$(curl -sS -o /dev/null -w '%{http_code}' "$url" || true)"
+          if [ "$code" = 200 ]; then
+            echo "::notice::opcs $version is already on Chocolatey; not pushing it again."
+            exit 0
+          fi
+          choco push "$nupkg" --source https://push.chocolatey.org/ --api-key "$CHOCOLATEY_API_KEY" --no-progress
 
   # Install the published archives via Scoop on Windows x64 and arm64 (spec/08 rule 13).
   scoop:
@@ -466,7 +477,11 @@ jobs:
         run: |
           $PSNativeCommandUseErrorActionPreference = $true
           if (-not (Get-Command scoop -ErrorAction SilentlyContinue)) {
-            Invoke-RestMethod -Uri https://get.scoop.sh -OutFile install-scoop.ps1
+            # A fixed installer commit and checksum. It still fetches current Scoop.
+            $installer = 'https://raw.githubusercontent.com/ScoopInstaller/Install/e983215f03f87e63e341337fe106fb5fc9c35bd1/install.ps1'
+            Invoke-RestMethod -Uri $installer -OutFile install-scoop.ps1
+            $sha256 = (Get-FileHash install-scoop.ps1 -Algorithm SHA256).Hash
+            if ($sha256 -ne '4d2e09ddc6deba5268dc8125f5234c16327cc3f39b104172e91fe3838ac9c639') { throw "unexpected Scoop installer checksum $sha256" }
             .\install-scoop.ps1 -RunAsAdmin
           }
           $shims = Join-Path $HOME 'scoop\shims'
@@ -504,20 +519,25 @@ jobs:
         run: |
           set -euo pipefail
           if [ -z "$SCOOP_BUCKET_TOKEN" ]; then
-            echo "SCOOP_BUCKET_TOKEN is not configured; skipping push (download scoop artifact to update opcs-rust/scoop-bucket manually)."
+            echo "::warning::SCOOP_BUCKET_TOKEN is not configured, so the Scoop bucket was not updated. Download the scoop artifact to update opcs-rust/scoop-bucket by hand."
             exit 0
           fi
           version="${TAG#v}"
-          git clone "https://x-access-token:${SCOOP_BUCKET_TOKEN}@github.com/opcs-rust/scoop-bucket.git" bucket-repo
+          # git reads the token from the environment, so it stays out of the URL
+          # and out of .git/config.
+          helper='!f() { echo username=x-access-token; echo "password=$SCOOP_BUCKET_TOKEN"; }; f'
+          git -c credential.helper= -c credential.helper="$helper" \
+            clone https://github.com/opcs-rust/scoop-bucket.git bucket-repo
           mkdir -p bucket-repo/bucket
           cp scoop/bucket/opcs.json bucket-repo/bucket/opcs.json
           cd bucket-repo
-          if git diff --quiet bucket/opcs.json; then
+          # Stage first: git diff ignores an untracked file, as on first publication.
+          git add bucket/opcs.json
+          if git diff --cached --quiet; then
             echo "opcs $version is already up to date in opcs-rust/scoop-bucket"
             exit 0
           fi
           git config user.name "opcs-rust release"
           git config user.email "release@opcs-rust.github.io"
-          git add bucket/opcs.json
           git commit -m "opcs $version"
-          git push origin HEAD:main
+          git -c credential.helper= -c credential.helper="$helper" push origin HEAD:main

@@ -2,13 +2,14 @@
 
 The `opcs` command-line tool for OPCS-4 (spec/06-cli.md).
 
-Version 0.6.0 targets OPCS-4.11. Version 0.1.0 targets OPCS-4.10.
+Version 0.6.2 targets OPCS-4.11. Version 0.1.0 targets OPCS-4.10.
 
 ## Install
 
 ```sh
 brew install opcs-rust/tap/opcs   # macOS and Linux
 winget install opcs               # Windows
+choco install opcs                # Windows
 cargo install opcs-cli            # any platform, with Rust
 ```
 
@@ -35,7 +36,7 @@ Archives for macOS, Linux and Windows are also on the
 
 winget finds the package once
 [Microsoft has accepted it](https://github.com/microsoft/winget-pkgs/pull/515228).
-Until then, use the Windows archive.
+Until then, use Chocolatey or the Windows archive.
 
 ## Use
 

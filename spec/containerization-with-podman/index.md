@@ -94,6 +94,11 @@ available locally and in continuous integration (CI).
 
 ## Verification requirements
 
+`propose-updates --check` exits 3 when a pin is out of date, and the scheduled
+job fails. This covers the builder digest, the Rust archives, musl, Trivy and
+Grype. `--write` updates the first two, and changes no file unless every value
+was downloaded and has the form of a digest.
+
 Record the build interval, source revision, actual tool archives and image
 configuration digest at build time. Bind metadata to those inputs and the
 verified archive. Inventory the target Cargo tree, Rust standard library and

@@ -135,7 +135,7 @@ println!("{}", findings[0]);
 	<section aria-labelledby="quick-start-heading">
 		<div class="container">
 			<h2 id="quick-start-heading">Quick start</h2>
-			<p>Version 0.6.1 targets OPCS-4.11. Version 0.1.0 targets OPCS-4.10.</p>
+			<p>Version 0.6.2 targets OPCS-4.11. Version 0.1.0 targets OPCS-4.10.</p>
 			<!-- svelte-ignore a11y_no_noninteractive_tabindex -->
 			<pre tabindex="0"><code>cargo add opcs</code></pre>
 			<!-- svelte-ignore a11y_no_noninteractive_tabindex -->
@@ -153,6 +153,7 @@ println!("{}", findings[0]);
 			<!-- svelte-ignore a11y_no_noninteractive_tabindex -->
 			<pre tabindex="0"><code>brew install opcs-rust/tap/opcs   # macOS and Linux
 winget install opcs               # Windows
+choco install opcs                # Windows
 cargo install opcs-cli            # any platform, with Rust</code></pre>
 			<p>
 				On Debian or Ubuntu (amd64 and arm64), install from the
@@ -174,7 +175,7 @@ cargo install opcs-cli            # any platform, with Rust</code></pre>
 			<p>
 				The winget package is
 				<a href="https://github.com/microsoft/winget-pkgs/pull/515228" rel="external">awaiting Microsoft's review</a>. Until it is accepted,
-				use the Windows archive from the releases page.
+				use Chocolatey or the Windows archive from the releases page.
 			</p>
 		</div>
 	</section>

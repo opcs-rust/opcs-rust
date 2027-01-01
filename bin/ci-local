@@ -291,13 +291,13 @@ fi
 # Stage 3: standalone packages and website.
 if [ "$mode" != "--smoke" ] || { [ "$changed" = yes ] && [ "$benches" = true ]; }; then
   if [ "$benches" = true ] || [ "$rust" = true ] || [ "$changed" = no ]; then
-    gate benches-check "$root/benches" 'cargo check --all-targets'
+    gate benches-check "$root/benches" 'cargo check --all-targets --locked'
   fi
 fi
 
 if [ "$mode" != "--smoke" ] || { [ "$changed" = yes ] && [ "$fuzz" = true ]; }; then
   if [ "$fuzz" = true ] || [ "$rust" = true ] || [ "$changed" = no ]; then
-    gate fuzz-check "$root/fuzz" 'cargo check --all-targets'
+    gate fuzz-check "$root/fuzz" 'cargo check --all-targets --locked'
   fi
 fi
 

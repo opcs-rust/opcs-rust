@@ -29,6 +29,30 @@ is complete on GitHub `main`:
   remain open. The NHS England clarification email for Chapter J (`J79`)
   and retired code `H07.3` (`information.standards@nhs.net`) is unsent.
 
+## December 31 audit
+
+Report: [docs/audits/2026-12-31.md](docs/audits/2026-12-31.md).
+
+- [x] F1, F2, F4, F5: the macOS version gate, the first Scoop publication, the
+  weekly pin check and failed checksum downloads, each with a test in
+  `bin/test-container-gates`.
+- [x] F6, F7, F10–F14: lock files and `--locked`, README versions in
+  `bin/check-docs`, spec timings, the Scoop token, pinned Windows installers,
+  the offline-step comment and `opcs help`.
+- [x] F3: created `opcs-rust/scoop-bucket` with the 0.6.1 manifest from release
+  run 52793529941. Automatic updates still need a token (see
+  [Windows (Scoop)](#windows-scoop)).
+- [x] F9: `opcs-rust/apt`'s README checks the keyring digest (`2ef9334`).
+- [x] Move musl to 1.2.6-r5: Alpine removed r3, which broke the Linux release
+  and container builds. The weekly check now covers musl, Trivy and Grype.
+- [x] Skip the Chocolatey push when a release rerun finds the version there.
+- [x] Release 0.6.2: the 0.6.1 Linux binaries and containers link musl
+  1.2.6-r3 (OVE-20261229-0001).
+- [x] Ran the pinned Scoop installer and WinGet module on Windows x64 and arm64
+  ([run 53131859224](https://github.com/opcs-rust/opcs-rust/actions/runs/53131859224),
+  from a temporary branch). Both installed and ran 0.6.1; Scoop installed it
+  from the new bucket.
+
 ## Needs external input
 
 - [ ] **Verify the release-file loader against a real OPCS-4 release.**
@@ -148,7 +172,9 @@ on fresh hosted runners. See [container verification](container/README.md).
 
 ## Release procedure
 
-Only publish when asked. Bump the version first, then
+Only publish when asked. Bump the version first, refresh the `benches/` and
+`fuzz/` lock files, and run `make test-benchmarks` and the three fuzz targets
+(see `README.md`). Then
 publish `opcs-core`, `opcs-fake`, `opcs-cli` and `opcs`, in that order. For a
 same-day release, use `CARGO_RESOLVER_INCOMPATIBLE_PUBLISH_AGE=allow` for every
 crate after the first, so Cargo can resolve the new libraries within the two-day
@@ -188,8 +214,8 @@ submit them to `microsoft/winget-pkgs` as one pull request per version.
   licence agreement is signed and Microsoft's automated checks pass
   (`Validation-Completed`, `Azure-Pipeline-Passed`, `Needs-Attention`); a
   winget moderator's approval is next.
-- [ ] Once `#515228` is merged, submit the verified 0.6.0 `winget` artifact
-  from [run 52646021489](https://github.com/opcs-rust/opcs-rust/actions/runs/52646021489),
+- [ ] Once `#515228` is merged, submit the verified 0.6.1 `winget` artifact
+  from [run 52793529941](https://github.com/opcs-rust/opcs-rust/actions/runs/52793529941),
   skipping intermediate versions.
 - [ ] Once it is accepted, check `winget install opcs` on Windows, remove the
   "awaiting Microsoft's review" notes (`git grep 515228`, in every locale),
@@ -200,26 +226,29 @@ submit them to `microsoft/winget-pkgs` as one pull request per version.
 - [x] Added `bin/make-choco` (spec/08 rule 12), self-tests in `bin/test-ci-local`,
   and Windows x64/arm64 pack/install/verify/uninstall + optional push jobs
   in `.github/workflows/release.yml`.
-- [ ] Configure `CHOCOLATEY_API_KEY` in GitHub Actions secrets (from
-  https://community.chocolatey.org/account) so `release.yml` pushes
-  `opcs.<version>.nupkg` automatically to the Chocolatey Community Repository
-  (or download the `choco-nupkg` artifact and run `choco push`). Once
-  approved on CCR, document `choco install opcs` across READMEs and all 11
-  locales.
+- [x] Configured `CHOCOLATEY_API_KEY`. Chocolatey approved `opcs` 0.6.1
+  (2026-12-30), and the READMEs, agent maps, skill and all 11 locales give
+  `choco install opcs` (2026-12-31).
+- [ ] Check `choco install opcs` on Windows from the community repository, and
+  run `make publish` once the change is on `main`.
 
 ## Windows (Scoop)
 
 - [x] Added `bin/make-scoop` (spec/08 rule 13), self-tests in `bin/test-ci-local`,
   and Windows x64/arm64 install/verify/uninstall + optional bucket push jobs
   in `.github/workflows/release.yml`.
-- [ ] Create `opcs-rust/scoop-bucket` and configure `SCOOP_BUCKET_TOKEN` in
-  GitHub Actions secrets so `release.yml` updates `bucket/opcs.json`
-  automatically on each release (or download the `scoop` artifact and push
-  `bucket/opcs.json`). Once live, document `scoop bucket add opcs-rust` and
-  `scoop install opcs-rust/opcs` across READMEs and all 11 locales.
+- [x] Created `opcs-rust/scoop-bucket` with the 0.6.1 manifest (2027-01-01).
+- [ ] Configure `SCOOP_BUCKET_TOKEN` in GitHub Actions secrets (a fine-grained
+  token with read and write access to the contents of
+  `opcs-rust/scoop-bucket` only), so `release.yml` updates
+  `bucket/opcs.json` on each release. Until then, download the `scoop`
+  artifact and push it by hand. Once the token is set, document
+  `scoop bucket add` and `scoop install opcs-rust/opcs` across READMEs and all
+  11 locales.
 
 ## Debian and Ubuntu
 
+- [ ] Publish 0.6.1 to the apt repository, which still serves 0.6.0-1.
 - [x] Publish `../apt` as the public repository `opcs-rust/apt`: bumped to
   0.6.0, signed with OpenPGP key `82BF111F447042D14B08AF68D2724C1A0E3153FD`,
   pushed `docs/`, enabled GitHub Pages at `https://opcs-rust.github.io/apt`,

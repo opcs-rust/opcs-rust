@@ -29,7 +29,7 @@ commands:
   fake [--count <N>] [--seed <N>]       synthetic episodes, one per line
                                         (--seed gives the same ones again)
 
-  --help                                this text, also after a command
+  --help, help                          this text; --help also after a command
   --version                             the version
 ";
 

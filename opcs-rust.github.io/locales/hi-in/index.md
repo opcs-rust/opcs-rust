@@ -31,7 +31,7 @@ OPCS-4, यानी OPCS हस्तक्षेपों और प्रक�
 
 ## त्वरित शुरुआत
 
-संस्करण 0.6.1 में OPCS-4.11 का उपयोग होता है। संस्करण 0.1.0 में OPCS-4.10 का उपयोग होता है।
+संस्करण 0.6.2 में OPCS-4.11 का उपयोग होता है। संस्करण 0.1.0 में OPCS-4.10 का उपयोग होता है।
 
 ```sh
 cargo add opcs
@@ -56,6 +56,7 @@ assert_eq!(findings[0].rule, Rule::SubsidiaryInPrimaryPosition);
 ```sh
 brew install opcs-rust/tap/opcs   # macOS और Linux
 winget install opcs               # Windows
+choco install opcs                # Windows
 cargo install opcs-cli            # कोई भी प्लेटफ़ॉर्म, Rust के साथ
 ```
 
@@ -76,7 +77,7 @@ Debian या Ubuntu (amd64 और arm64) पर [apt रिपॉज़िट�
 )
 ```
 
-winget पैकेज [Microsoft की समीक्षा की प्रतीक्षा में है](https://github.com/microsoft/winget-pkgs/pull/515228)। स्वीकृत होने तक, रिलीज़ पेज से Windows आर्काइव का उपयोग करें।
+winget पैकेज [Microsoft की समीक्षा की प्रतीक्षा में है](https://github.com/microsoft/winget-pkgs/pull/515228)। स्वीकृत होने तक, Chocolatey या रिलीज़ पेज के Windows आर्काइव का उपयोग करें।
 
 ## नकली डेटा और कमांड लाइन
 

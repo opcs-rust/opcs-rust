@@ -347,6 +347,16 @@ assert_contains "$(cd "$docs_repo" && ./bin/ci-local --changed --list)" "cross-t
 touch "$docs_repo/LICENSE-MIT"
 assert_contains "$(cd "$docs_repo" && ./bin/ci-local --changed --list)" "packages-check" "licence change checks packages"
 
+# A README must not lag the workspace version.
+version_repo="$tmpdir/version-repo"
+mkdir -p "$version_repo/bin"
+cp "$root/bin/check-docs" "$version_repo/bin/"
+printf '[workspace.package]\nversion = "1.2.3"\n' >"$version_repo/Cargo.toml"
+printf 'Version 1.2.2 targets OPCS-4.11.\n' >"$version_repo/README.md"
+if "$version_repo/bin/check-docs" >/dev/null 2>&1; then fail "docs-check accepted a stale version"; fi
+printf 'Version 1.2.3 targets OPCS-4.11.\n' >"$version_repo/README.md"
+"$version_repo/bin/check-docs" >/dev/null || fail "docs-check rejected the current version"
+
 # A licence deleted from the workspace disappears from every package listing.
 # The declaration in Cargo.toml must still require it (spec/08 rule 7).
 (

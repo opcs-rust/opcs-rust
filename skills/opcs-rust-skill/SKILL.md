@@ -5,7 +5,7 @@ description: Help someone use opcs-rust, a zero-dependency Rust workspace for OP
 
 # opcs-rust-skill - using the opcs crate and CLI
 
-Version 0.6.1, MSRV 1.99, no external dependencies, no `unsafe`, no panics on any input.
+Version 0.6.2, MSRV 1.99, no external dependencies, no `unsafe`, no panics on any input.
 It ships **no OPCS-4 content** (Tabular List, Alphabetical Index): get the release from
 NHS England TRUD under its own terms and load it at run time. Facts it does carry (chapter
 titles and ranges, retired/paused codes, the 171-entry Index of Standards) are transcribed
@@ -41,6 +41,7 @@ Install it with one of these:
 ```sh
 brew install opcs-rust/tap/opcs   # macOS and Linux
 winget install opcs               # Windows
+choco install opcs                # Windows
 cargo install opcs-cli            # any platform, with Rust
 ```
 
@@ -63,7 +64,7 @@ On Debian or Ubuntu (amd64 and arm64), install from the
 ```
 
 The winget package (`opcs-rust.opcs`) is awaiting Microsoft's review: https://github.com/microsoft/winget-pkgs/pull/515228.
-Until it is accepted, use the Windows archive from https://github.com/opcs-rust/opcs-rust/releases.
+Until it is accepted, use Chocolatey or the Windows archive from https://github.com/opcs-rust/opcs-rust/releases.
 
 ```sh
 opcs parse O29.1 H22.9          # O29.1<TAB>O29<TAB>W Other Bones and Joints
