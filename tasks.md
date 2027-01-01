@@ -47,7 +47,9 @@ Report: [docs/audits/2026-12-31.md](docs/audits/2026-12-31.md).
   and container builds. The weekly check now covers musl, Trivy and Grype.
 - [x] Skip the Chocolatey push when a release rerun finds the version there.
 - [x] Release 0.6.2: the 0.6.1 Linux binaries and containers link musl
-  1.2.6-r3 (OVE-20261229-0001).
+  1.2.6-r3 (OVE-20261229-0001). Published to crates.io, GitHub, Homebrew, apt,
+  the Scoop bucket and the website, and pushed to Chocolatey for moderation
+  (2027-01-01).
 - [x] Ran the pinned Scoop installer and WinGet module on Windows x64 and arm64
   ([run 53131859224](https://github.com/opcs-rust/opcs-rust/actions/runs/53131859224),
   from a temporary branch). Both installed and ran 0.6.1; Scoop installed it
@@ -208,15 +210,13 @@ submit them to `microsoft/winget-pkgs` as one pull request per version.
 
 ## Windows (winget)
 
-- [ ] Get `opcs-rust.opcs` 0.4.0 accepted:
+- [x] `opcs-rust.opcs` 0.4.0 accepted:
   [microsoft/winget-pkgs#515228](https://github.com/microsoft/winget-pkgs/pull/515228)
-  (initial `New-Package` PR, still open on 2026-12-30). The contributor
-  licence agreement is signed and Microsoft's automated checks pass
-  (`Validation-Completed`, `Azure-Pipeline-Passed`, `Needs-Attention`); a
-  winget moderator's approval is next.
-- [ ] Once `#515228` is merged, submit the verified 0.6.1 `winget` artifact
-  from [run 52793529941](https://github.com/opcs-rust/opcs-rust/actions/runs/52793529941),
-  skipping intermediate versions.
+  merged 2027-01-01.
+- [x] Submitted 0.6.2, from [run 53174401021](https://github.com/opcs-rust/opcs-rust/actions/runs/53174401021),
+  skipping intermediate versions:
+  [microsoft/winget-pkgs#524924](https://github.com/microsoft/winget-pkgs/pull/524924).
+- [ ] Get `#524924` accepted.
 - [ ] Once it is accepted, check `winget install opcs` on Windows, remove the
   "awaiting Microsoft's review" notes (`git grep 515228`, in every locale),
   and run `make publish`.
@@ -248,7 +248,8 @@ submit them to `microsoft/winget-pkgs` as one pull request per version.
 
 ## Debian and Ubuntu
 
-- [ ] Publish 0.6.1 to the apt repository, which still serves 0.6.0-1.
+- [x] Publish 0.6.2 to the apt repository (2027-01-01), linked with Alpine musl
+  1.2.6-r9.
 - [x] Publish `../apt` as the public repository `opcs-rust/apt`: bumped to
   0.6.0, signed with OpenPGP key `82BF111F447042D14B08AF68D2724C1A0E3153FD`,
   pushed `docs/`, enabled GitHub Pages at `https://opcs-rust.github.io/apt`,
